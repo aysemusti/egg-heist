@@ -4634,6 +4634,123 @@ function eggPalette(sid) {
   } catch (e) {}
   return (eggPalCache[sid] = out);
 }
+// ---------- eggs dressed up as their animal: ears, wings, beaks, horns... (no eyes) ----------
+// Which parts an animal's egg gets, picked from its name (and the animal it was drawn from).
+const EGG_RULES = [
+  [/bunny|hare|rabbit/, ['longEars', 'puffTail']],
+  [/squirrel/, ['pointEars', 'bushyTail']],
+  [/fox|wolf|hound|pup|lynx|cat\b|blackcat/, ['pointEars', 'bushyTail']],
+  [/tiger|lion/, ['roundEars', 'mane', 'thinTail']],
+  [/bear|gummy|monkey|gorilla|silverback|sloth|mole/, ['roundEars']],
+  [/deer|stag|kirin/, ['antlers', 'smallEars']],
+  [/ram\b|sheep/, ['curlyHorns', 'wool']],
+  [/unicorn/, ['unicornHorn', 'smallEars', 'mane']],
+  [/pegasus/, ['unicornHorn', 'featherWings', 'mane']],
+  [/rhino/, ['noseHorn', 'smallEars']],
+  [/owl/, ['owlTufts', 'featherWings', 'beak']],
+  [/rooster|chick|chicken/, ['comb', 'featherWings', 'beak']],
+  [/toucan/, ['featherWings', 'bigBeak']],
+  [/penguin/, ['flippers', 'beak']],
+  [/flamingo|swan/, ['featherWings', 'beak', 'longLegs']],
+  [/eagle|parrot|bird|raven|thunderbird|phoenix|stormbird|griffin/, ['featherWings', 'beak', 'crest']],
+  [/moth|butterfly/, ['butterflyWings', 'antennae']],
+  [/bat\b|emberbat|nightbat|crystalbat/, ['batWings', 'pointEars']],
+  [/dragon|wyrm/, ['dragonHorns', 'batWings', 'spikes']],
+  [/ptero/, ['batWings', 'bigBeak']],
+  [/stego/, ['plates', 'thinTail']],
+  [/triceratops/, ['triHorns', 'frill']],
+  [/rex|raptor|spino|brachio/, ['spikes', 'thinTail', 'feet']],
+  [/narwhal/, ['narwhalHorn', 'fins']],
+  [/fish|dolphin|whale|shark|seahorse|leviathan|sovereign/, ['fins', 'fishTail']],
+  [/octopus|kraken|jelly|squid/, ['tentacles']],
+  [/starfish/, ['starPoints']],
+  [/snail/, ['snailShell', 'antennae']],
+  [/turtle|tortoise/, ['turtleShell', 'feet']],
+  [/frog|toad|axolotl/, ['frogFeet', 'gills']],
+  [/croc|lizard|salamander|chameleon|rex\b/, ['spikes', 'thinTail', 'feet']],
+  [/cobra|serpent|snake|hydra/, ['hood', 'fangs']],
+  [/beetle|spider/, ['antennae', 'bugLegs']],
+  [/crab/, ['claws', 'bugLegs']],
+  [/camel/, ['humps', 'smallEars']],
+  [/mammoth|walrus/, ['tusks', 'roundEars']],
+  [/seal/, ['flippers', 'whiskerDots']],
+  [/sphinx/, ['mane', 'roundEars']],
+  [/golem|titan|geode/, ['crystals']],
+  [/hedgehog|shroomhog/, ['spikes', 'smallEars']],
+  [/worm/, ['antennae']],
+  [/king|queen|emperor/, ['crown']],
+];
+const eggPartCache = {};
+function eggParts(sid) {
+  if (eggPartCache[sid]) return eggPartCache[sid];
+  let names = sid; const sp = SPECIES[spIndex(sid)]; if (sp) names += ' ' + sp.name.toLowerCase();
+  let b = sid; for (let n = 0; n < 4 && VAR[b]; n++) { b = VAR[b].base; names += ' ' + b; }
+  const out = [];
+  for (const [re, parts] of EGG_RULES) if (re.test(names)) { for (const pt of parts) if (!out.includes(pt)) out.push(pt); if (out.length >= 3) break; }
+  if (!out.length) out.push('smallEars', 'feet');
+  if (sp && (sp.r === 'D' || VAR[sid] && VAR[sid].divine)) out.push('halo');
+  return (eggPartCache[sid] = out);
+}
+// draws the parts in egg space (the egg is about x 3.5..20.5, y 1.5..24.5); back parts go behind the shell
+function drawEggParts(c, parts, pal, back, t) {
+  const O = 'rgba(43,34,25,.85)', main = pal[0], second = pal[1];
+  const fs = (fill) => { c.fillStyle = fill; c.fill(); c.lineWidth = .9; c.strokeStyle = O; c.stroke(); };
+  const tri = (a, b, d, fill) => { c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.lineTo(...d); c.closePath(); fs(fill); };
+  const ell = (x, y, rx, ry, rot, fill) => { c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 7); fs(fill); };
+  const has = n => parts.includes(n);
+  const line = (pts, col, w) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.lineWidth = w + 1.2; c.strokeStyle = O; c.stroke(); c.lineWidth = w; c.strokeStyle = col; c.stroke(); };
+  if (back) {
+    if (has('halo')) { c.save(); c.strokeStyle = '#FFD23F'; c.lineWidth = 1.4; c.shadowColor = '#FFF1A8'; c.shadowBlur = 4; c.beginPath(); c.ellipse(12, -3.5, 6, 1.8, 0, 0, 7); c.stroke(); c.restore(); }
+    if (has('mane')) for (let k = 0; k < 9; k++) { const a = Math.PI + k / 8 * Math.PI; ell(12 + Math.cos(a) * 8.5, 11 + Math.sin(a) * 9, 2.6, 2.6, 0, second); }
+    if (has('wool')) for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; ell(12 + Math.cos(a) * 8.8, 13.5 + Math.sin(a) * 11, 2.4, 2.4, 0, '#FFFFFF'); }
+    if (has('longEars')) { ell(8.5, -1, 2.2, 6, -.25, main); ell(15.5, -1, 2.2, 6, .25, main); ell(8.5, -1, 1, 4.2, -.25, '#FFB3C6'); ell(15.5, -1, 1, 4.2, .25, '#FFB3C6'); }
+    if (has('pointEars')) { tri([5.5, 6], [6, -1.5], [10.5, 3], main); tri([18.5, 6], [18, -1.5], [13.5, 3], main); }
+    if (has('roundEars')) { ell(6.5, 4, 2.8, 2.8, 0, main); ell(17.5, 4, 2.8, 2.8, 0, main); }
+    if (has('smallEars')) { ell(7, 3.5, 1.6, 2.4, -.5, main); ell(17, 3.5, 1.6, 2.4, .5, main); }
+    if (has('featherWings')) { ell(2.5, 14, 3.5, 6, -.6, second); ell(21.5, 14, 3.5, 6, .6, second); line([[1, 13], [3.5, 17]], 'rgba(255,255,255,.6)', .5); line([[23, 13], [20.5, 17]], 'rgba(255,255,255,.6)', .5); }
+    if (has('batWings')) { for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(12 + sd * 7, 9); c.lineTo(12 + sd * 15, 5); c.lineTo(12 + sd * 14, 12); c.lineTo(12 + sd * 12, 11); c.lineTo(12 + sd * 11.5, 16); c.closePath(); fs(second); } }
+    if (has('butterflyWings')) { for (const sd of [-1, 1]) { ell(12 + sd * 9, 10, 5, 6.5, sd * .4, second); ell(12 + sd * 8, 19, 3.5, 4, -sd * .3, main); } }
+    if (has('fins')) tri([10, 3.5], [14, -3], [15.5, 4.5], second);
+    if (has('fishTail')) { tri([19.5, 18], [25, 14], [25, 23], second); }
+    if (has('bushyTail')) ell(21, 18, 3.6, 6.5, .5, second);
+    if (has('puffTail')) ell(20.5, 20.5, 2.6, 2.6, 0, '#FFFFFF');
+    if (has('thinTail')) line([[19, 20], [24, 18], [25.5, 14]], second, 1.2);
+    if (has('hood')) ell(12, 9, 10, 8, 0, second);
+    if (has('frill')) ell(12, 6, 10, 6, 0, second);
+    if (has('starPoints')) for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + k / 5 * 6.283; tri([12 + Math.cos(a - .35) * 7, 14 + Math.sin(a - .35) * 7], [12 + Math.cos(a) * 14, 14 + Math.sin(a) * 14], [12 + Math.cos(a + .35) * 7, 14 + Math.sin(a + .35) * 7], second); }
+    if (has('bugLegs')) for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) line([[12 + sd * 7, 12 + k * 4], [12 + sd * 11, 10 + k * 5]], '#2B2219', .7);
+    if (has('claws')) { ell(1.5, 10, 2.6, 2, -.5, second); ell(22.5, 10, 2.6, 2, .5, second); }
+    if (has('tentacles')) for (let k = 0; k < 5; k++) { const x0 = 6 + k * 3; line([[x0, 22], [x0 - 1 + Math.sin(t * 4 + k) * 1.5, 26], [x0 + 1, 29]], second, 1.4); }
+    if (has('longLegs')) { line([[10, 23], [9.5, 29]], '#FF8A3D', .8); line([[14, 23], [14.5, 29]], '#FF8A3D', .8); }
+  } else {
+    if (has('plates')) for (let k = 0; k < 4; k++) tri([6 + k * 3.5, 4 + Math.abs(1.5 - k) * 1.2], [7.7 + k * 3.5, -1 + Math.abs(1.5 - k) * 1.2], [9.4 + k * 3.5, 4 + Math.abs(1.5 - k) * 1.2], second);
+    if (has('spikes')) for (let k = 0; k < 4; k++) tri([6.5 + k * 3, 4.2 + Math.abs(1.5 - k)], [8 + k * 3, .5 + Math.abs(1.5 - k)], [9.5 + k * 3, 4.2 + Math.abs(1.5 - k)], second);
+    if (has('crystals')) for (const [x, h] of [[8, 5], [12, 7], [16, 5]]) tri([x - 1.6, 4], [x, 4 - h], [x + 1.6, 4], '#9FE8FF');
+    if (has('antlers')) { line([[9, 3], [7, -3], [4.5, -5]], '#8A5A35', .9); line([[7.4, -2], [8.5, -5.5]], '#8A5A35', .8); line([[15, 3], [17, -3], [19.5, -5]], '#8A5A35', .9); line([[16.6, -2], [15.5, -5.5]], '#8A5A35', .8); }
+    if (has('unicornHorn')) { tri([10.6, 3], [12, -6.5], [13.4, 3], '#FFE066'); line([[11.2, 0], [12.8, -.6]], '#C89A20', .4); line([[11.5, -2.5], [12.6, -3]], '#C89A20', .4); }
+    if (has('narwhalHorn')) tri([11, 3], [12, -7], [13, 3], '#F3EAD6');
+    if (has('noseHorn')) tri([10.8, 12], [12, 8], [13.2, 12], '#E8E2D0');
+    if (has('dragonHorns')) { tri([7, 4.5], [5, -2.5], [9.5, 3], '#F3EAD6'); tri([17, 4.5], [19, -2.5], [14.5, 3], '#F3EAD6'); }
+    if (has('triHorns')) { tri([7.5, 5], [6.5, -2], [9.5, 4.5], '#F3EAD6'); tri([16.5, 5], [17.5, -2], [14.5, 4.5], '#F3EAD6'); tri([11, 11], [12, 7.5], [13, 11], '#F3EAD6'); }
+    if (has('curlyHorns')) for (const sd of [-1, 1]) { c.beginPath(); c.arc(12 + sd * 7.5, 7, 2.6, 0, 7); fs('#C8A878'); c.beginPath(); c.arc(12 + sd * 7.5, 7, 1.2, 0, 7); c.lineWidth = .6; c.strokeStyle = O; c.stroke(); }
+    if (has('owlTufts')) { tri([6.5, 4], [6, -1], [9.5, 2.8], second); tri([17.5, 4], [18, -1], [14.5, 2.8], second); }
+    if (has('comb')) for (const [x, y] of [[10, 1.2], [12, .2], [14, 1.2]]) ell(x, y, 1.6, 1.9, 0, '#E8402C');
+    if (has('crest')) { tri([10.5, 2.5], [9, -2.5], [12, 1.8], second); tri([12, 1.8], [12.5, -3.5], [13.6, 2.4], second); }
+    if (has('beak')) tri([10.2, 12.5], [13.8, 12.5], [12, 16], '#F2A33A');
+    if (has('bigBeak')) { c.beginPath(); c.moveTo(9.5, 11); c.quadraticCurveTo(12, 9.5, 14.5, 11); c.quadraticCurveTo(13, 18, 12, 19.5); c.quadraticCurveTo(11, 18, 9.5, 11); c.closePath(); fs('#FF8A2A'); }
+    if (has('flippers')) { ell(4, 16, 1.6, 4, .4, second); ell(20, 16, 1.6, 4, -.4, second); }
+    if (has('snailShell')) { c.beginPath(); c.arc(17, 16, 5.2, 0, 7); fs(second); c.beginPath(); for (let a = 0; a < 12; a += .3) { const r = 4.6 - a * .36; c.lineTo(17 + Math.cos(a) * r, 16 + Math.sin(a) * r); } c.lineWidth = .7; c.strokeStyle = O; c.stroke(); }
+    if (has('turtleShell')) { c.save(); c.clip(EGG); c.fillStyle = second; c.globalAlpha = .85; c.beginPath(); c.ellipse(12, 13, 7.5, 8.5, 0, 0, 7); c.fill(); c.globalAlpha = 1; c.lineWidth = .7; c.strokeStyle = O; for (const [x, y] of [[12, 9], [8.5, 13.5], [15.5, 13.5], [12, 17.5]]) { c.beginPath(); for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283; c.lineTo(x + Math.cos(a) * 2.2, y + Math.sin(a) * 2.2); } c.closePath(); c.stroke(); } c.restore(); }
+    if (has('humps')) { ell(9, 3.5, 2.6, 2.2, 0, main); ell(15, 3.5, 2.6, 2.2, 0, main); }
+    if (has('tusks')) { line([[9, 15], [8.5, 19], [10, 21]], '#FFF8EC', 1); line([[15, 15], [15.5, 19], [14, 21]], '#FFF8EC', 1); }
+    if (has('fangs')) { tri([10, 13], [10.8, 15.8], [11.4, 13], '#FFFFFF'); tri([12.6, 13], [13.2, 15.8], [14, 13], '#FFFFFF'); }
+    if (has('gills')) for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) line([[12 + sd * 7.5, 9 + k * 2], [12 + sd * 10.5, 7.5 + k * 2.4]], '#FF8AB0', .8);
+    if (has('antennae')) { line([[10, 2.5], [8, -3]], '#2B2219', .5); line([[14, 2.5], [16, -3]], '#2B2219', .5); ell(8, -3.2, 1, 1, 0, second); ell(16, -3.2, 1, 1, 0, second); }
+    if (has('whiskerDots')) for (const [x, y] of [[9.5, 15], [10.5, 16.5], [14.5, 15], [13.5, 16.5]]) { c.beginPath(); c.arc(x, y, .5, 0, 7); c.fillStyle = O; c.fill(); }
+    if (has('feet') || has('frogFeet')) { const fc = has('frogFeet') ? second : main; ell(8.5, 24.5, 2.4, 1.3, 0, fc); ell(15.5, 24.5, 2.4, 1.3, 0, fc); }
+    if (has('crown')) { c.beginPath(); [[7.5, 3.5], [7, -1.5], [9.5, 1], [12, -2.5], [14.5, 1], [17, -1.5], [16.5, 3.5]].forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); fs('#FFD23F'); }
+  }
+}
 function drawEgg(x, y, w, rarity, base, t = 0, sid = null) {
   const pal = sid && spIndex(sid) >= 0 ? eggPalette(sid) : null;
   const col = rarity === 'M' ? rainbow(t) : rarity === 'D' ? `hsl(46,100%,${62 + Math.sin(t * 5) * 14}%)` : rarity === 'T' ? `hsl(186,90%,${55 + Math.sin(t * 4) * 15}%)` : rarity === 'S' ? `hsl(275,60%,${30 + Math.sin(t * 6) * 12}%)` : RAR[rarity].color;
@@ -4644,21 +4761,21 @@ function drawEgg(x, y, w, rarity, base, t = 0, sid = null) {
   if (rarity !== 'C') { ctx.fillStyle = col; ctx.globalAlpha = .25 + Math.sin(t * 4) * .1; ctx.beginPath(); ctx.ellipse(0, w * .55, w * 1.1, w * .45, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   if (rarity === 'L' || rarity === 'M' || rarity === 'D' || rarity === 'S' || rarity === 'T') { ctx.shadowColor = rarity === 'D' ? '#FFFFFF' : rarity === 'S' ? '#9A4AE0' : col; ctx.shadowBlur = rarity === 'D' ? 34 : rarity === 'M' || rarity === 'L' ? (rarity === 'M' ? 24 : 16) : 28; }
   const k = w / 17; ctx.scale(k, k); ctx.translate(-12, -13);
+  const parts = pal ? eggParts(sid) : null;
+  if (parts) { ctx.save(); ctx.shadowBlur = 0; drawEggParts(ctx, parts, pal, true, t); ctx.restore(); }
   ctx.fillStyle = base; ctx.fill(EGG); ctx.shadowBlur = 0;
   if (pal) {
-    // the shell takes the animal's colours, with a faint picture of it inside
+    // the shell is in the animal's colours: light at the top, deeper below
     ctx.save(); ctx.clip(EGG);
-    // a soft colour fade, light at the top
-    const gr = ctx.createLinearGradient(0, 1, 0, 25); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(.35, pal[0]); gr.addColorStop(1, pal[0]);
-    ctx.fillStyle = gr; ctx.globalAlpha = .85; ctx.fillRect(0, 0, 24, 26);
-    // the animal itself fills the egg, so the egg looks like what will hatch
-    ctx.globalAlpha = 1; ctx.drawImage(modelImg(sid), -.5, 3.5, 25, 25);
+    const gr = ctx.createLinearGradient(0, 1, 0, 25); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(.4, pal[0]); gr.addColorStop(1, pal[0]);
+    ctx.fillStyle = gr; ctx.globalAlpha = .9; ctx.fillRect(0, 0, 24, 26);
     ctx.globalAlpha = 1; ctx.restore();
   }
   ctx.lineWidth = rarity === 'C' ? 1.2 : 2; ctx.strokeStyle = rarity === 'C' ? 'rgba(0,0,0,.25)' : col; ctx.stroke(EGG);
   ctx.fillStyle = col;
   if (!pal) [[9, 11, 1.6], [15, 14, 1.3], [10, 19, 1.5], [16, 20, 1.1], [13, 7, 1]].forEach(([a, b, r]) => { ctx.beginPath(); ctx.arc(a, b, rarity === 'C' ? r * .7 : r, 0, 7); ctx.fill(); });
   ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(8.5, 8.5, 1.8, 3.4, -.4, 0, 7); ctx.fill();
+  if (parts) drawEggParts(ctx, parts, pal, false, t);
   ctx.restore();
 }
 function drawKid(x, y, fx, moving, step, carry, look, t, fade, c = ctx) {
