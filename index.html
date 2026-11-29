@@ -275,6 +275,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   const lobby = {};
   const ready = (async () => { try { const k = localStorage.getItem(ADMIN_KEY); if (k && await sha(k) === ADMIN_H2) { adminKey = k; adminOk = true; } } catch (e) {} })();
   const deliver = (topic, data, isMe) => (lobby[topic] || []).forEach(f => { try { f({ topic, data, isMe, peer: '', by: null, sameTab: isMe, kind: 'viewer', guest: false }); } catch (e) {} });
+  // an admin event can arrive twice (party and everyone channel): use each one once, and only if the owner signed it
+  const seenE = new Set();
+  const gotEvent = msg => {
+    if (!msg || typeof msg.topic !== 'string' || typeof msg.key !== 'string') return;
+    if (msg.eid) { if (seenE.has(msg.eid)) return; seenE.add(msg.eid); if (seenE.size > 500) seenE.clear(); }
+    sha(msg.key).then(x => { if (x === ADMIN_H2) deliver(msg.topic, msg.data, false); });
+  };
   window.__siteAdmin = { unlock: async () => {
     const pw = (window.prompt('Owner password') || '').trim();
     if (!pw || await sha(pw) !== ADMIN_H1) return false;
@@ -306,7 +313,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       if (msg.t === 'p' && typeof msg.id === 'string' && msg.p && typeof msg.p === 'object') { setPeer(msg.id, msg.p); if (isHost) sendAll(msg, from); }
       else if (msg.t === 'e' && typeof msg.topic === 'string' && typeof msg.key === 'string') {
         if (isHost) sendAll(msg, from);
-        sha(msg.key).then(x => { if (x === ADMIN_H2) deliver(msg.topic, msg.data, false); });
+        gotEvent(msg);
       }
       else if (msg.t === 'bye' && typeof msg.id === 'string') { dropPeer(msg.id); if (isHost) sendAll(msg, from); }
     };
@@ -349,7 +356,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       await ready;
       if (!adminOk) throw { code: 'not_permitted' };
       deliver(topic, data, true);
-      if (current) current.sendEvent({ t: 'e', topic, data, key: adminKey });
+      const eid = Math.random().toString(36).slice(2) + Date.now().toString(36); seenE.add(eid);
+      const m = { t: 'e', topic, data, key: adminKey, eid };
+      if (current) current.sendEvent(m);
+      globalSend(m);
     },
     join: name => new Promise((resolve, reject) => {
       if (!window.Peer) { reject({ code: 'upstream_error' }); return; }
@@ -383,6 +393,47 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       });
     }),
   };
+  // ---- the "everyone" channel: every open copy of the website joins it, so the owner's events reach all players ----
+  // The first page to claim the channel id passes messages between everyone; if it closes, the others take over.
+  const GLOBAL_ID = 'egg-heist-v1-everyone';
+  let gHost = null, gConn = null;
+  const gConns = new Set();
+  function globalSend(m) {
+    if (gHost) gConns.forEach(c => { if (c.open) { try { c.send(m); } catch (e) {} } });
+    else if (gConn && gConn.open) { try { gConn.send(m); } catch (e) {} }
+  }
+  // when someone new arrives, the owner's game sends what is running right now (admin abuse, meteor rain...)
+  const newcomer = () => { if (adminOk && window.__resendAdminState) setTimeout(window.__resendAdminState, 800 + Math.random() * 800); };
+  function startGlobal() {
+    if (!window.Peer) { setTimeout(startGlobal, 3000); return; }
+    const h = new Peer(GLOBAL_ID, ICE);
+    h.on('open', () => {
+      gHost = h;
+      h.on('connection', c => {
+        c.on('open', () => { gConns.add(c); gConns.forEach(o => { if (o !== c && o.open) { try { o.send({ t: 'hello' }); } catch (e) {} } }); newcomer(); });
+        c.on('data', d => { if (d && d.t === 'e') { gConns.forEach(o => { if (o !== c && o.open) { try { o.send(d); } catch (e) {} } }); gotEvent(d); } });
+        c.on('close', () => gConns.delete(c));
+        c.on('error', () => {});
+      });
+    });
+    h.on('disconnected', () => { try { h.reconnect(); } catch (e) {} });
+    h.on('error', e => {
+      if (gHost === h) return;
+      try { h.destroy(); } catch (er) {}
+      if (!e || e.type !== 'unavailable-id') { setTimeout(startGlobal, 8000 + Math.random() * 4000); return; }
+      // someone else runs the channel: connect to them
+      const me = new Peer(ICE);
+      me.on('open', () => {
+        const c = me.connect(GLOBAL_ID, { reliable: true });
+        c.on('open', () => { gConn = c; });
+        c.on('data', d => { if (d && d.t === 'e') gotEvent(d); else if (d && d.t === 'hello') newcomer(); });
+        c.on('close', () => { gConn = null; try { me.destroy(); } catch (er) {} setTimeout(startGlobal, 1500 + Math.random() * 3000); });
+        c.on('error', () => {});
+      });
+      me.on('error', () => { try { me.destroy(); } catch (er) {} setTimeout(startGlobal, 6000 + Math.random() * 6000); });
+    });
+  }
+  setTimeout(startGlobal, 1200);
   const siteUser = { isOwner: async () => { await ready; return adminOk; }, canEdit: async () => { await ready; return adminOk; }, id: async () => null, profiles: async () => ({}) };
   window.claude = { use: async n => (n === 'room' ? p2pRoom : n === 'user' ? siteUser : null) };
 })();
@@ -1778,7 +1829,7 @@ function onPartyPeers(ch) {
   partyPeers = ch.peers.filter(p => !p.isMe && p.kind === 'viewer');
   const ids = partyPeers.map(p => p.by).filter(Boolean);
   if (meUser && ids.length) meUser.profiles(ids).then(ps => { for (const id of ids) partyNames[id] = (ps[id] && ps[id].name) || ''; partyDirty = true; }).catch(() => {});
-  for (const p of ch.joined) if (!p.isMe && p.kind === 'viewer') { hatchSeen[p.peer] = (p.presence && p.presence.h) || ''; setTimeout(() => toast('👋', `${friendName(p)} joined the party`, 'Look for them in the world.'), 600); if (isAdmin && worldObjs.length) setTimeout(() => getRoom().then(r => r && r.emit('objs', { list: worldObjs })).catch(() => {}), 1500); if (isAdmin) setTimeout(() => getRoom().then(r => r && r.emit('times', { day: DAY, night: NIGHT })).catch(() => {}), 1700); if (isAdmin && evOn('money')) setTimeout(() => getRoom().then(r => r && r.emit('event', { name: 'money', until: evUntil.money })).catch(() => {}), 2100); if (isAdmin && meteorUntil > Date.now()) setTimeout(() => getRoom().then(r => r && r.emit('meteor', { until: meteorUntil, block: meteorBlock })).catch(() => {}), 2300); if (isAdmin && abuseOn()) setTimeout(() => getRoom().then(r => r && r.emit('abuse', { until: abuseUntil })).catch(() => {}), 1900); }
+  for (const p of ch.joined) if (!p.isMe && p.kind === 'viewer') { hatchSeen[p.peer] = (p.presence && p.presence.h) || ''; setTimeout(() => toast('👋', `${friendName(p)} joined the party`, 'Look for them in the world.'), 600); if (isAdmin) setTimeout(resendAdminState, 1500); }
   for (const p of ch.left) if (!p.isMe && p.kind === 'viewer') { delete partyViews[p.peer]; delete hatchSeen[p.peer]; toast('👋', `${friendName(p)} left the party`, ''); }
   for (const p of ch.updated) {
     if (p.isMe) continue;
@@ -2070,9 +2121,9 @@ async function adminAction(what) {
     // no shared gift list here (the website): send it live to everyone in your party
     if (!toName) { G.gifts = Array.isArray(G.gifts) ? G.gifts : []; G.gifts.push(g.id); applyGift(g, 'From your admin panel'); save(); cloudPush(); }
     const r = await getRoom(); let sent = false;
-    if (r && party) { try { await r.emit('gift', g); sent = true; } catch (e) {} }
+    if (r && (party || window.__siteAdmin)) { try { await r.emit('gift', g); sent = true; } catch (e) {} }
     if (toName) toast(sent ? '\ud83d\udce8' : '\u26a0\ufe0f', sent ? `Sent to ${toName}` : 'Could not send it', sent ? 'They get it right away.' : `${toName} is not in your party right now.`, !sent);
-    else toast(sent ? '\ud83d\udce8' : '\u26a0\ufe0f', sent ? 'Sent to everyone in your party' : 'Only you got it', sent ? 'Players who are not in your party right now do not get it.' : 'Make or join a party to send gifts to friends.', !sent);
+    else toast(sent ? '\ud83d\udce8' : '\u26a0\ufe0f', sent ? 'Sent to everyone' : 'Only you got it', sent ? 'Everyone who has the game open right now gets it.' : 'Make or join a party to send gifts to friends.', !sent);
     return;
   }
   try {
@@ -2110,7 +2161,7 @@ function adminHTML() {
   const f = admForm, sel = (id, opts) => `<select id="${id}">${opts.map(([v, t]) => `<option value="${esc(v)}"${String(f[id]) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const pets = BIOMES.map((b, bi) => `<optgroup label="${esc(b.name)}">${SPECIES.filter(sp => sp.b === bi).map(sp => `<option value="${sp.id}"${f.admPet === sp.id ? ' selected' : ''}>${esc(sp.name)} (${RAR[sp.r].name})</option>`).join('')}</optgroup>`).join('');
   return `
-    <div><h3>Admin panel</h3><p class="note">Only you can see this. On the website, gifts, spawned eggs and placed things reach the players in your party right now.</p></div>
+    <div><h3>Admin panel</h3><p class="note">Only you can see this. On the website, gifts, events, spawned eggs and placed things reach every player who has the website open right now.</p></div>
     <div class="adm send-to"><label>Send gifts to${sel('admTo', [['all', 'Everyone'], ['me', 'Just me'], ...partyPeers.map(p => [p.by ? 'u:' + p.by : 'p:' + p.peer, 'Only ' + friendName(p) + ' (in your party)'])])}</label></div>
     <div class="up events-box"><h3>Events</h3>
       <span class="note" style="font-size:12px">Start an event for everyone. Timed events last as many minutes as you choose.</span>
@@ -2572,6 +2623,18 @@ async function saveTimesForAll(d, n) {
   const r = await getRoom(); if (r) { try { await r.emit('times', { day: DAY, night: NIGHT }); } catch (e) {} }
   toast('🕑', 'Saved for everyone', `Day ${DAY} seconds, night ${NIGHT} seconds.`);
 }
+// the owner's game tells newcomers what is running right now (on the website it reaches every open copy)
+async function resendAdminState() {
+  if (!isAdmin) return;
+  const r = await getRoom(); if (!r) return;
+  const send = (topic, data) => r.emit(topic, data).catch(() => {});
+  if (worldObjs.length) send('objs', { list: worldObjs });
+  send('times', { day: DAY, night: NIGHT });
+  if (abuseOn()) send('abuse', { until: abuseUntil });
+  if (evOn('money')) send('event', { name: 'money', until: evUntil.money });
+  if (meteorUntil > Date.now() || meteorBlock > Date.now()) send('meteor', { until: meteorUntil, block: meteorBlock });
+}
+window.__resendAdminState = resendAdminState;
 // ================= WEBSITE: notice when a newer version has been put online =================
 // Browsers keep an old copy of the website for a few minutes; this checks for a newer one and offers to load it.
 async function checkForUpdate() {
@@ -2588,7 +2651,7 @@ setTimeout(checkForUpdate, 4000); setInterval(checkForUpdate, 120000);
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 89;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 90;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -2949,7 +3012,7 @@ const TR_EXACT = {
   'Small': 'Küçük', 'Giant': 'Devasa', 'Tree': 'Ağaç', 'Pine tree': 'Çam ağacı', 'Palm tree': 'Palmiye', 'Spooky tree': 'Ürkütücü ağaç', 'Bush': 'Çalı', 'Rock': 'Kaya', 'Cactus': 'Kaktüs',
   'Pond': 'Gölet', 'Ice block': 'Buz kütlesi', 'Lava pool': 'Lav havuzu', 'Lava rock': 'Lav kayası', 'Coral': 'Mercan', 'Anemone': 'Anemon', 'Crystal': 'Kristal', 'Cave rock': 'Mağara kayası',
   'Crater': 'Krater', 'Moon rock': 'Ay kayası', 'Lollipop': 'Lolipop', 'Gumdrop': 'Jelibon', 'Cloud': 'Bulut', 'Pillar': 'Sütun', 'Gravestone': 'Mezar taşı',
-  'JUMP': 'ZIPLA', 'HIT': 'VUR', 'or F': 'veya F', 'BONK!': 'BAM!', 'Ouch!': 'Ay!', 'Bonk!': 'Bam!', 'You dropped your egg!': 'Yumurtanı düşürdün!', '(no pets yet)': '(henüz hayvan yok)', 'DROPPED!': 'DÜŞTÜ!', 'DROP': 'BIRAK', 'or X': 'veya X', 'Dropped!': 'Bırakıldı!', 'Pen skins': 'Ağıl görünümleri', 'Farm pen': 'Çiftlik ağılı', 'Stone pen': 'Taş ağıl', 'Candy pen': 'Şeker ağıl', 'Ice pen': 'Buz ağıl', 'Lava pen': 'Lav ağıl', 'Crystal pen': 'Kristal ağıl', 'Galaxy pen': 'Galaksi ağıl', 'Golden pen': 'Altın ağıl', 'Rainbow pen': 'Gökkuşağı ağıl', 'Storm pen': 'Fırtına ağıl', 'Your pen has a new look.': 'Ağılın yeni bir görünüme kavuştu.', 'Every pen skin': 'Tüm ağıl görünümleri', 'Gift: every pen skin': 'Hediye: tüm ağıl görünümleri', 'Pick one at the trader in Thunder Peaks.': 'Gök Gürültüsü Tepeleri\'ndeki tüccardan birini seç.', '🔄 New version! Tap to update': '🔄 Yeni sürüm! Güncellemek için dokun', 'Ask them to refresh the page so eggs work right for everyone.': 'Yumurtaların herkes için düzgün çalışması için sayfayı yenilemesini söyle.', 'There is a newer version of the game': 'Oyunun daha yeni bir sürümü var', 'Refresh this page to get it.': 'Almak için bu sayfayı yenile.', "You dropped the egg, but it's too far from its home to take it. Grab it again!": 'Yumurtayı düşürdün ama bekçi onu almak için evinden çok uzakta. Tekrar al!', 'Safe zone': 'Güvenli bölge', 'You can\'t hit anyone at home. Go out into the biomes!': 'Evde kimseye vuramazsın. Biyomlara çık!', 'Bats': 'Sopalar', 'Use': 'Kullan', 'Using': 'Kullanılıyor', 'normal hit': 'normal vuruş', 'Every bat': 'Tüm sopalar', 'Gift: every bat': 'Hediye: tüm sopalar', 'Open the Shop to pick one.': 'Birini seçmek için Mağaza\'yı aç.', 'Hit friends in a party with F or the HIT button. Better bats knock them farther.': 'Partide arkadaşlarına F ya da VUR düğmesiyle vur. Daha iyi sopalar onları daha uzağa fırlatır.', 'Wooden bat': 'Tahta sopa', 'Stone bat': 'Taş sopa', 'Iron bat': 'Demir sopa', 'Golden bat': 'Altın sopa', 'Ruby bat': 'Yakut sopa', 'Ice bat': 'Buz sopa', 'Fire bat': 'Ateş sopa', 'Lightning bat': 'Şimşek sopa', 'Rainbow bat': 'Gökkuşağı sopa', 'Cosmic bat': 'Kozmik sopa', '🩵 ETERNAL egg inside!': '🩵 İçeride EBEDİ yumurta!', '🟣 SECRET egg inside!': '🟣 İçeride GİZLİ yumurta!', 'Meteor rocks': 'Meteor taşları', 'How many rocks': 'Kaç taş', 'Players trade rocks with the trader in Thunder Peaks.': 'Oyuncular taşları Gök Gürültüsü Tepeleri\'ndeki tüccarla takas eder.', 'Events': 'Etkinlikler', 'Start': 'Başlat', 'DOUBLE MONEY!': 'ÇİFT PARA!', 'Every pet earns 2× money while it lasts.': 'Sürdüğü sürece her hayvan 2 kat para kazandırır.', 'Double money is over': 'Çift para bitti', 'EGG STORM!': 'YUMURTA FIRTINASI!', 'Lots of extra eggs just appeared in every biome!': 'Her biyomda bir sürü yumurta belirdi!', 'Meteor rain stopped': 'Meteor yağmuru durdu', 'Double money stopped': 'Çift para durduruldu', '☄️ Meteor rain': '☄️ Meteor yağmuru', '💰 Double money': '💰 Çift para', '⚡ Admin abuse': '⚡ Yönetici çılgınlığı', '🥚 Egg storm': '🥚 Yumurta fırtınası', '🌙 Night now': '🌙 Şimdi gece', '☀️ Day now': '☀️ Şimdi gündüz', 'Makes it night for everyone': 'Herkes için gece yapar', 'Makes it morning for everyone': 'Herkes için sabah yapar', '10 extra eggs in every biome until night': 'Gece olana kadar her biyomda 10 ekstra yumurta', 'Start an event for everyone. Timed events last as many minutes as you choose.': 'Herkes için bir etkinlik başlat. Süreli etkinlikler seçtiğin kadar dakika sürer.', 'TRADER': 'TÜCCAR', 'TRADE': 'TAKAS', 'trade': 'takas', 'Mutations': 'Mutasyonlar', 'Meteor rain': 'Meteor yağmuru', 'Start meteor rain': 'Meteor yağmurunu başlat', 'Meteor rain started': 'Meteor yağmuru başladı', 'Thunder Peaks, for 1 minute.': 'Gök Gürültüsü Tepeleri, 1 dakika.', 'Meteor rain in Thunder Peaks!': 'Gök Gürültüsü Tepeleri\'nde meteor yağmuru!', 'The meteor rain stopped': 'Meteor yağmuru durdu', 'Not enough rocks': 'Yeterli taş yok', 'It is in your Bag.': 'Çantanda.', 'It is hatching in your pen.': 'Ağılında çıkıyor.', 'Storm rock': 'Fırtına kayası', 'Lightning rod': 'Paratoner', 'ride a pet': 'hayvana bin', 'Thunder Peaks eggs': 'Gök Gürültüsü Tepeleri yumurtaları', 'The trader': 'Tüccar', 'Admin abuse': 'Yönetici çılgınlığı', 'ADMIN ABUSE!': 'YÖNETİCİ ÇILGINLIĞI!', 'Admin abuse is over': 'Yönetici çılgınlığı bitti', 'Thanks for playing!': 'Oynadığın için teşekkürler!', 'How many minutes': 'Kaç dakika', 'Start for everyone': 'Herkes için başlat', 'Stop': 'Durdur', 'Not running.': 'Çalışmıyor.', '⚡ ADMIN TREADMILL ⚡': '⚡ YÖNETİCİ KOŞU BANDI ⚡', 'Day and night': 'Gece ve gündüz', 'Day (seconds)': 'Gündüz (saniye)', 'Night (seconds)': 'Gece (saniye)', 'Save for everyone': 'Herkes için kaydet', 'Day and night changed': 'Gece ve gündüz değişti', 'Saved for everyone': 'Herkes için kaydedildi', 'Got it back!': 'Geri aldı!', 'Your home': 'Senin evin',
+  'JUMP': 'ZIPLA', 'HIT': 'VUR', 'or F': 'veya F', 'BONK!': 'BAM!', 'Ouch!': 'Ay!', 'Bonk!': 'Bam!', 'You dropped your egg!': 'Yumurtanı düşürdün!', '(no pets yet)': '(henüz hayvan yok)', 'DROPPED!': 'DÜŞTÜ!', 'DROP': 'BIRAK', 'or X': 'veya X', 'Dropped!': 'Bırakıldı!', 'Sent to everyone': 'Herkese gönderildi', 'Everyone who has the game open right now gets it.': 'Şu an oyunu açık olan herkes alır.', 'Pen skins': 'Ağıl görünümleri', 'Farm pen': 'Çiftlik ağılı', 'Stone pen': 'Taş ağıl', 'Candy pen': 'Şeker ağıl', 'Ice pen': 'Buz ağıl', 'Lava pen': 'Lav ağıl', 'Crystal pen': 'Kristal ağıl', 'Galaxy pen': 'Galaksi ağıl', 'Golden pen': 'Altın ağıl', 'Rainbow pen': 'Gökkuşağı ağıl', 'Storm pen': 'Fırtına ağıl', 'Your pen has a new look.': 'Ağılın yeni bir görünüme kavuştu.', 'Every pen skin': 'Tüm ağıl görünümleri', 'Gift: every pen skin': 'Hediye: tüm ağıl görünümleri', 'Pick one at the trader in Thunder Peaks.': 'Gök Gürültüsü Tepeleri\'ndeki tüccardan birini seç.', '🔄 New version! Tap to update': '🔄 Yeni sürüm! Güncellemek için dokun', 'Ask them to refresh the page so eggs work right for everyone.': 'Yumurtaların herkes için düzgün çalışması için sayfayı yenilemesini söyle.', 'There is a newer version of the game': 'Oyunun daha yeni bir sürümü var', 'Refresh this page to get it.': 'Almak için bu sayfayı yenile.', "You dropped the egg, but it's too far from its home to take it. Grab it again!": 'Yumurtayı düşürdün ama bekçi onu almak için evinden çok uzakta. Tekrar al!', 'Safe zone': 'Güvenli bölge', 'You can\'t hit anyone at home. Go out into the biomes!': 'Evde kimseye vuramazsın. Biyomlara çık!', 'Bats': 'Sopalar', 'Use': 'Kullan', 'Using': 'Kullanılıyor', 'normal hit': 'normal vuruş', 'Every bat': 'Tüm sopalar', 'Gift: every bat': 'Hediye: tüm sopalar', 'Open the Shop to pick one.': 'Birini seçmek için Mağaza\'yı aç.', 'Hit friends in a party with F or the HIT button. Better bats knock them farther.': 'Partide arkadaşlarına F ya da VUR düğmesiyle vur. Daha iyi sopalar onları daha uzağa fırlatır.', 'Wooden bat': 'Tahta sopa', 'Stone bat': 'Taş sopa', 'Iron bat': 'Demir sopa', 'Golden bat': 'Altın sopa', 'Ruby bat': 'Yakut sopa', 'Ice bat': 'Buz sopa', 'Fire bat': 'Ateş sopa', 'Lightning bat': 'Şimşek sopa', 'Rainbow bat': 'Gökkuşağı sopa', 'Cosmic bat': 'Kozmik sopa', '🩵 ETERNAL egg inside!': '🩵 İçeride EBEDİ yumurta!', '🟣 SECRET egg inside!': '🟣 İçeride GİZLİ yumurta!', 'Meteor rocks': 'Meteor taşları', 'How many rocks': 'Kaç taş', 'Players trade rocks with the trader in Thunder Peaks.': 'Oyuncular taşları Gök Gürültüsü Tepeleri\'ndeki tüccarla takas eder.', 'Events': 'Etkinlikler', 'Start': 'Başlat', 'DOUBLE MONEY!': 'ÇİFT PARA!', 'Every pet earns 2× money while it lasts.': 'Sürdüğü sürece her hayvan 2 kat para kazandırır.', 'Double money is over': 'Çift para bitti', 'EGG STORM!': 'YUMURTA FIRTINASI!', 'Lots of extra eggs just appeared in every biome!': 'Her biyomda bir sürü yumurta belirdi!', 'Meteor rain stopped': 'Meteor yağmuru durdu', 'Double money stopped': 'Çift para durduruldu', '☄️ Meteor rain': '☄️ Meteor yağmuru', '💰 Double money': '💰 Çift para', '⚡ Admin abuse': '⚡ Yönetici çılgınlığı', '🥚 Egg storm': '🥚 Yumurta fırtınası', '🌙 Night now': '🌙 Şimdi gece', '☀️ Day now': '☀️ Şimdi gündüz', 'Makes it night for everyone': 'Herkes için gece yapar', 'Makes it morning for everyone': 'Herkes için sabah yapar', '10 extra eggs in every biome until night': 'Gece olana kadar her biyomda 10 ekstra yumurta', 'Start an event for everyone. Timed events last as many minutes as you choose.': 'Herkes için bir etkinlik başlat. Süreli etkinlikler seçtiğin kadar dakika sürer.', 'TRADER': 'TÜCCAR', 'TRADE': 'TAKAS', 'trade': 'takas', 'Mutations': 'Mutasyonlar', 'Meteor rain': 'Meteor yağmuru', 'Start meteor rain': 'Meteor yağmurunu başlat', 'Meteor rain started': 'Meteor yağmuru başladı', 'Thunder Peaks, for 1 minute.': 'Gök Gürültüsü Tepeleri, 1 dakika.', 'Meteor rain in Thunder Peaks!': 'Gök Gürültüsü Tepeleri\'nde meteor yağmuru!', 'The meteor rain stopped': 'Meteor yağmuru durdu', 'Not enough rocks': 'Yeterli taş yok', 'It is in your Bag.': 'Çantanda.', 'It is hatching in your pen.': 'Ağılında çıkıyor.', 'Storm rock': 'Fırtına kayası', 'Lightning rod': 'Paratoner', 'ride a pet': 'hayvana bin', 'Thunder Peaks eggs': 'Gök Gürültüsü Tepeleri yumurtaları', 'The trader': 'Tüccar', 'Admin abuse': 'Yönetici çılgınlığı', 'ADMIN ABUSE!': 'YÖNETİCİ ÇILGINLIĞI!', 'Admin abuse is over': 'Yönetici çılgınlığı bitti', 'Thanks for playing!': 'Oynadığın için teşekkürler!', 'How many minutes': 'Kaç dakika', 'Start for everyone': 'Herkes için başlat', 'Stop': 'Durdur', 'Not running.': 'Çalışmıyor.', '⚡ ADMIN TREADMILL ⚡': '⚡ YÖNETİCİ KOŞU BANDI ⚡', 'Day and night': 'Gece ve gündüz', 'Day (seconds)': 'Gündüz (saniye)', 'Night (seconds)': 'Gece (saniye)', 'Save for everyone': 'Herkes için kaydet', 'Day and night changed': 'Gece ve gündüz değişti', 'Saved for everyone': 'Herkes için kaydedildi', 'Got it back!': 'Geri aldı!', 'Your home': 'Senin evin',
   'Press F or tap HIT to swing your bat. A friend you hit drops their egg!': 'Sopanı sallamak için F\'ye bas ya da VUR\'a dokun. Vurduğun arkadaşın yumurtasını düşürür!',
   'Skin 1': 'Ten 1', 'Skin 2': 'Ten 2', 'Skin 3': 'Ten 3', 'Skin 4': 'Ten 4',
   // Admin
