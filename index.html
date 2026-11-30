@@ -129,6 +129,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .runbtn.dropbtn{right:calc(max(18px,env(safe-area-inset-right,0px)) + 106px);bottom:calc(112px + env(safe-area-inset-bottom,0px));width:66px;height:66px;font-size:15px;background:#E8402C;box-shadow:0 5px 0 #A82A1E}
 .runbtn.jumpbtn{bottom:calc(124px + env(safe-area-inset-bottom,0px));width:66px;height:66px;font-size:16px;background:#3B95F0;box-shadow:0 5px 0 #24539E}
 @media (hover:hover) and (pointer:fine){.runbtn.jumpbtn{display:none}}
+.emote-pop{position:absolute;left:50%;top:110px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,56px);gap:6px;background:var(--panel);border-radius:18px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:9;pointer-events:auto}
+.emote-pop button{border:0;background:var(--panel-2);border-radius:12px;height:56px;font-size:28px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.emote-pop button small{font-family:var(--body);font-size:10px;font-weight:800;color:var(--muted);margin-top:2px}
 .runbtn small{display:block;font-family:var(--body);font-size:11px;font-weight:700;opacity:.9}
 .runbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #1F6CBF}
 
@@ -226,6 +229,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <button class="hbtn" id="bagBtn">Bag <span class="cnt" id="bagCnt">0</span></button>
     <button class="hbtn" id="indexBtn">Index <span class="cnt" id="idxCnt">0/18</span></button>
     <button class="hbtn admin" id="adminBtn" hidden>Admin</button>
+    <button class="hbtn" id="emoteBtn" aria-label="Emotes">😀</button>
     <button class="hbtn" id="styleBtn">Style</button>
     <button class="hbtn" id="langBtn" aria-label="Language">TR</button>
     <button class="hbtn" id="partyBtn">Party <span class="cnt" id="partyCnt" hidden></span></button>
@@ -238,6 +242,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div class="toasts" id="toasts"></div>
   <div class="placebar" id="placeBar" hidden><span id="placeTxt"></span><button class="sell" id="placeDone">Done</button></div>
   <div class="hint" id="hint"></div>
+  <div class="emote-pop" id="emotePop" hidden></div>
   <button class="runbtn" id="runBtn" hidden>RUN<small>tap fast</small></button>
   <button class="runbtn hitbtn" id="hitBtn" hidden>HIT<small>or F</small></button>
   <button class="runbtn dropbtn" id="dropBtn" hidden>DROP<small>or X</small></button>
@@ -1044,6 +1049,7 @@ addEventListener('keydown', ev => {
   if ((ev.key === 'q' || ev.key === 'Q') && !ev.repeat) toggleSlow();
   if ((ev.key === 'f' || ev.key === 'F') && !ev.repeat) swingBat();
   if ((ev.key === 'x' || ev.key === 'X') && !ev.repeat) dropCarry();
+  if (/^[1-8]$/.test(ev.key) && !ev.repeat) doEmote(EMOTE_IDS[+ev.key - 1]);
 });
 addEventListener('keyup', ev => { keys[ev.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; joy = null; });
@@ -1188,6 +1194,7 @@ function update(dt) {
 
   // movement
   let [ix, iy] = inputVec();
+  if (player.emote) { player.emote.t -= dt; if (player.emote.t <= 0) player.emote = null; }
   player.batCd = Math.max(0, player.batCd - dt); player.swingT = Math.max(0, player.swingT - dt);
   if (player.vz || player.jz > 0) { player.vz -= 1700 * dt; player.jz = Math.max(0, player.jz + player.vz * dt); if (player.jz === 0) player.vz = 0; }
   if (player.fly) {
@@ -1867,7 +1874,7 @@ function sendPresence(force) {
   const pres = { x: Math.round(player.x), y: Math.round(player.y), f: player.fx < 0 ? -1 : 1, m: player.moving ? 1 : 0,
     z: scene === 'hub' ? -1 : scene, c: player.carry ? [player.carry.r, player.carry.b, player.carry.es || 0, player.carry.sid || ''] : null, h: lastHatch || null,
     lk: [G.cos.shirt, G.cos.hat, G.cos.back, G.cos.tone], rd: rideP() ? [rideP().sid, rideP().f || 0, rideP().mut || '', rideP().z || 0] : null,
-    j: Math.round(player.jz), v: GAME_VERSION, bt: G.bat || 'wood', ps: G.penSkin || 'default', tk: myTaken.slice(-30), dr: myDrops.slice(-6), hb: myHit, sw: swingSeq,
+    j: Math.round(player.jz), em: player.emote ? [player.emote.id, emoteSeq] : null, v: GAME_VERSION, bt: G.bat || 'wood', ps: G.penSkin || 'default', tk: myTaken.slice(-30), dr: myDrops.slice(-6), hb: myHit, sw: swingSeq,
     ck: [Math.floor(G.clock), partyDay], tl: G.tL, pl: G.pL,
     pe: G.pen.filter(q => q.egg).slice(0, 24).map(q => [q.r, q.b, q.es || 0, q.mut || '', Math.round(clamp(1 - q.left / RAR[q.r].hatch, 0, 1) * 10), q.sid || '']),
     pp: G.pen.filter(q => !q.egg).slice(0, 24).map(q => [q.sid, q.f || 0, q.z || 0, q.mut || '']) };
@@ -1887,6 +1894,10 @@ function partyFriends(dt) {
     const k = Math.min(1, dt * 12); v.x += (st.x - v.x) * k; v.y += (st.y - v.y) * k;
     if (st.m) v.step += dt * 12;
     v.swingT = Math.max(0, (v.swingT || 0) - dt);
+    const pe = p.presence && p.presence.em;
+    if (v.emSeq === undefined) v.emSeq = Array.isArray(pe) ? pe[1] : null;   // an emote already going when you arrive is not replayed
+    else if (Array.isArray(pe) && EMOTE_IDS.includes(pe[0]) && pe[1] !== v.emSeq) { v.emote = { id: pe[0], t: pe[0] === 'dance' ? 4 : 3 }; v.emSeq = pe[1]; }
+    if (v.emote) { v.emote.t -= dt; if (v.emote.t <= 0) v.emote = null; }
     out.push({ p, st, v });
   }
   lastFriends = out;
@@ -1901,10 +1912,12 @@ function drawFriend(fr, t) {
     label(friendName(fr.p), fr.v.x, fr.v.y - lift - (fr.st.c ? 100 : 68), 15, '#FFE066');
     return;
   }
-  const jz = fr.st.j || 0;
+  const fem = fr.v.emote, fdance = fem && fem.id === 'dance' ? Math.abs(Math.sin(t * 10)) * 10 : 0;
+  const jz = (fr.st.j || 0) + fdance;
   if (jz) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(fr.v.x, fr.v.y + 4, 14, 5, 0, 0, 7); ctx.fill(); }
-  drawKid(fr.v.x, fr.v.y - jz, fr.st.f, fr.st.m, fr.v.step, fr.st.c, Object.assign(friendLook(fr.p), { bat: party ? (fr.v.swingT ? 1 - fr.v.swingT / .28 : -1) : undefined, ns: jz ? 1 : 0 }), t, 0);
+  drawKid(fr.v.x, fr.v.y - jz, fdance ? (Math.sin(t * 5) > 0 ? 1 : -1) : fr.st.f, fr.st.m, fr.v.step, fr.st.c, Object.assign(friendLook(fr.p), { bat: party ? (fr.v.swingT ? 1 - fr.v.swingT / .28 : -1) : undefined, ns: jz ? 1 : 0 }), t, 0);
   label(friendName(fr.p), fr.v.x, fr.v.y - jz - (fr.st.c ? 100 : 68), 15, '#FFE066');
+  if (fem) drawEmoteBubble(fr.v.x, fr.v.y - jz - (fr.st.c ? 140 : 108), fem.id, fem.t);
 }
 // friends off screen get an arrow at the edge
 function drawFriendArrows() {
@@ -2679,12 +2692,34 @@ async function checkForUpdate() {
   } catch (e) {}
 }
 setTimeout(checkForUpdate, 4000); setInterval(checkForUpdate, 120000);
+// ================= EMOTES (keys 1-8 or the 😀 button; friends in a party see them) =================
+const EMOTES = [['wave', '👋', 'Hi!'], ['laugh', '😂', 'Haha'], ['love', '❤️', 'Love'], ['cool', '😎', 'Cool'], ['angry', '😡', 'Grr'], ['cry', '😭', 'Sad'], ['dance', '💃', 'Dance'], ['gg', '👍', 'GG']];
+const EMOTE_IDS = EMOTES.map(e => e[0]);
+let emoteSeq = 0;
+function doEmote(id) {
+  if (!EMOTE_IDS.includes(id)) return;
+  player.emote = { id, t: id === 'dance' ? 4 : 3 }; emoteSeq++; sfx.jump();
+  $('emotePop').hidden = true; sendPresence(true);
+}
+function drawEmoteBubble(x, y, id, left) {
+  const e = EMOTES.find(q => q[0] === id); if (!e) return;
+  const pop = Math.min(1, (3 - Math.min(3, left)) * 6 + .2), a = Math.min(1, left * 2);
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(pop, pop);
+  ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2;
+  roundRect(ctx, -26, -26, 52, 44, 16); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-6, 17); ctx.lineTo(0, 27); ctx.lineTo(6, 17); ctx.closePath(); ctx.fill();
+  ctx.font = '28px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000';
+  ctx.fillText(e[1], 0, -3); ctx.restore(); ctx.textBaseline = 'alphabetic';
+}
+$('emotePop').innerHTML = EMOTES.map(([id, em, word], k) => `<button data-emote="${id}" aria-label="${word}">${em}<small>${k + 1}</small></button>`).join('');
+$('emotePop').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) doEmote(b.dataset.emote); });
+$('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // ================= SHARED PARTY WORLD =================
 // In a party everyone sees the same eggs: each biome has 10 egg spots, and what grows in a spot comes from the
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 93;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 94;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -4997,9 +5032,11 @@ function drawKid(x, y, fx, moving, step, carry, look, t, fade, c = ctx) {
 function drawPlayer(t) {
   const rq = rideP(), mv = player.moving || onTread;
   if (rq) { const lift = drawMount(rq, player.x, player.y, player.fx, mv, player.step, t); drawKid(player.x, player.y - lift, player.fx, false, 0, player.carry, Object.assign(myLook(), { ns: 1 }), t, player.invuln > 0 && Math.floor(t * 12) % 2 ? .45 : 0); return; }
-  const jz = player.jz;
+  const em = player.emote, dance = em && em.id === 'dance' ? Math.abs(Math.sin(t * 10)) * 10 : 0;
+  const jz = player.jz + dance;
   if (jz) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(player.x, player.y + 4, 14, 5, 0, 0, 7); ctx.fill(); }
-  drawKid(player.x, player.y - jz, player.fx, (player.moving || onTread) && !jz, player.step, player.carry, Object.assign(myLook(), { bat: party ? (player.swingT ? 1 - player.swingT / .28 : -1) : undefined, ns: jz ? 1 : 0 }), t, player.invuln > 0 && Math.floor(t * 12) % 2 ? .45 : 0);
+  drawKid(player.x, player.y - jz, dance ? (Math.sin(t * 5) > 0 ? 1 : -1) : player.fx, (player.moving || onTread) && !jz, player.step, player.carry, Object.assign(myLook(), { bat: party ? (player.swingT ? 1 - player.swingT / .28 : -1) : undefined, ns: jz ? 1 : 0 }), t, player.invuln > 0 && Math.floor(t * 12) % 2 ? .45 : 0);
+  if (em) drawEmoteBubble(player.x, player.y - jz - (player.carry ? 132 : 98), em.id, em.t);
 }
 
 function drawPortal(x, y, color, label, sub, locked, t) {
