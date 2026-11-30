@@ -1119,7 +1119,7 @@ function tryGrab() {
 }
 function tap() {
   if (modalOpen) return;
-  if (nearEgg) tryGrab(); else if (nearPet) adoptPet(); else if (nearTrader) openModal('trade'); else jump();
+  if (nearEgg) tryGrab(); else if (nearPet) adoptPet(); else if (nearTrader) openTrader(); else jump();
 }
 // put down the egg you are carrying, right where you stand (in a party everyone sees it)
 function dropCarry() {
@@ -1610,7 +1610,7 @@ function syncHud() {
     if (chased) h = 'A guardian is chasing you! Run all the way home.';
     else if (player.carry) h = `Got a ${RAR[player.carry.r].name.toLowerCase()} egg. Run left, back home to your pen. (X drops it.)`;
     else if (nearEgg) h = 'Press Space or tap GRAB to pick up the egg.';
-    else if (nearTrader) h = 'Press Space or tap TRADE to swap meteor rocks for mutations and eggs.';
+    else if (nearTrader) h = G.speed < TRADER_SPEED ? `The trader only trades with players who have ${fmt(TRADER_SPEED)} speed.` : 'Press Space or tap TRADE to swap meteor rocks for mutations and eggs.';
     else if (scene === THUNDER && meteorOn()) h = 'Meteor rain! Walk over the glowing rocks to collect them.';
     else if (party && lastFriends.some(fr => Math.abs(fr.v.x - player.x) < 400)) h = 'Press F or tap HIT to swing your bat. A friend you hit drops their egg!';
     else h = `Walk up to an egg. The ${B.guard.name.toLowerCase()} only chases you once you take one of its eggs, and the rarest sit by its nest.`;
@@ -2354,7 +2354,7 @@ function drawThunder(t, xs, xe) {
   ctx.fillStyle = 'rgba(255,224,102,.25)'; ctx.beginPath(); ctx.ellipse(tp.x, tp.y + 14, 50, 16, 0, 0, 7); ctx.fill();
   ctx.fillStyle = '#6B4A2F'; roundRect(ctx, tp.x - 70, tp.y + 18, 140, 18, 6); ctx.fill();
   drawModel('g-trader', tp.x, tp.y + 16, 96, -1);
-  if (nearTrader) drawGrabPrompt({ x: tp.x, y: tp.y - 50, es: 0 }, t, 'trade'); else label('TRADER', tp.x, tp.y - 88, 18, '#FFE066');
+  if (nearTrader) drawGrabPrompt({ x: tp.x, y: tp.y - 50, es: 0 }, t, 'trade'); else { label('TRADER', tp.x, tp.y - 88, 18, '#FFE066'); if (G.speed < TRADER_SPEED) label(`🔒 needs speed ${fmt(TRADER_SPEED)}`, tp.x, tp.y - 68, 14, '#FFC9B8'); }
   // rocks on the ground
   for (const rk of rocksOnGround) {
     if (rk.x < xs - 40 || rk.x > xe + 40) continue;
@@ -2461,7 +2461,14 @@ function tradeHTML() {
     <h3>Thunder Peaks eggs</h3><div class="cos-grid">${TRADE_EGG.map(([r, c]) => `<div class="cos"><span class="eggic" style="background:${r === 'S' ? '#2A2236' : r === 'T' ? '#E4FBFF' : r === 'D' ? '#FFF6D6' : BIOMES[THUNDER].egg};box-shadow:inset -3px -3px 0 rgba(0,0,0,.1),0 0 0 3px ${RAR[r].color}"></span><b>${RAR[r].name} egg</b>${btn('egg:' + r, c)}</div>`).join('')}</div>
     <p class="note">Collect meteor rocks in Thunder Peaks during meteor rain. Eggs go into your pen, or your bag if the pen is full.</p>`;
 }
+// the trader only deals with fast players
+const TRADER_SPEED = 85000;
+function openTrader() {
+  if (G.speed < TRADER_SPEED) { sfx.deny(); gateToast('trader', '🧙', `The trader only trades with players who have ${fmt(TRADER_SPEED)} speed`, `You have ${fmt(G.speed)}. Train on the treadmill and come back!`, true); return; }
+  openModal('trade');
+}
 function doTrade(v) {
+  if (G.speed < TRADER_SPEED) { closeModal(); openTrader(); return; }
   const [kind, k] = String(v).split(':');
   if (kind === 'skin') {
     const sk = penSkin(k); if (sk.id !== k) return;
@@ -2651,7 +2658,7 @@ setTimeout(checkForUpdate, 4000); setInterval(checkForUpdate, 120000);
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 90;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 91;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -3138,6 +3145,7 @@ const TR_RULES = [
   [/^The (.+) in the (.+) runs at speed (.+)\. Train on the treadmill to outrun it\.$/, '$2 içindeki $1 $3 hızla koşar. Onu geçmek için koşu bandında çalış.'],
   [/^(.+) has an older version of the game$/, '$1 oyunun eski bir sürümünü oynuyor'],
   [/^All (\d+) pen skins from the trader$/, 'Tüccardaki $1 ağıl görünümünün hepsi'],
+  [/^The trader only trades with players who have (.+) speed\.?$/, 'Tüccar sadece $1 hızı olan oyuncularla takas eder.'], [/^You have (.+)\. Train on the treadmill and come back!$/, 'Hızın $1. Koşu bandında çalış ve geri gel!'], [/^🔒 needs speed (.+)$/, '🔒 hız $1 gerekli'],
   [/^Gift: (.+)$/, 'Hediye: $1'], [/^You found an? (.+) mutation!$/, '$1 mutasyonu buldun!'],
   [/^Open your Bag to put it on an egg\. (.+) animals earn ×(.+)\.$/, 'Bir yumurtaya koymak için Çantanı aç. $1 hayvanlar ×$2 kazandırır.'],
   [/^Your egg is now (.+)!$/, 'Yumurtan artık $1!'], [/^The (\w*) ?animal inside will hatch (.+) and earn ×(.+)\.$/, 'İçindeki hayvan $2 olarak çıkacak ve ×$3 kazandıracak.'],
