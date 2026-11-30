@@ -1818,16 +1818,35 @@ async function joinParty(raw, how) {
 }
 async function leaveParty(quiet) {
   const hadParty = !!party;
-  const rm = party; party = null; partyPeers = []; partyViews = {}; hatchSeen = {}; partyCode = '';
+  const rm = party; party = null; partyPeers = []; allPeers = []; seenAt = {}; partyViews = {}; hatchSeen = {}; partyCode = '';
   try { localStorage.removeItem(PARTY_KEY); } catch (e) {}
   if (rm) { try { await rm.leave(); } catch (e) {} }
   if (hadParty) { randomEggsAgain(); setHomeOff(0); }
   syncParty();
   if (!quiet) { toast('👋', 'You left the party', 'You can make or join another one any time.'); renderTab(); }
 }
+// A player who closed the game can stay in the list for a while before the connection notices.
+// An open game sends news every second, so anyone silent for 20 seconds is hidden, and if the same
+// player comes back (same account or name), only their newest copy is shown: no clones.
+let allPeers = [], seenAt = {};
+function refreshPeers(quiet) {
+  const now = Date.now(), key = p => p.by ? 'u:' + p.by : (p.presence && typeof p.presence.n === 'string' ? 'n:' + p.presence.n : 'p:' + p.peer);
+  let list = allPeers.filter(p => now - (seenAt[p.peer] || 0) < 20000);
+  const newest = {};
+  for (const p of list) { const k = key(p), o = newest[k]; if (!o || (seenAt[p.peer] || 0) > (seenAt[o.peer] || 0)) newest[k] = p; }
+  list = list.filter(p => newest[key(p)] === p || now - (seenAt[p.peer] || 0) < 3000);
+  const changed = list.length !== partyPeers.length || list.some((p, i) => p !== partyPeers[i]);
+  partyPeers = list;
+  if (changed && !quiet) { partyDirty = true; updateHomeSlot(); syncParty(); }
+}
 function onPartyPeers(ch) {
   const meP = ch.peers.find(p => p.isMe); myPeerId = meP ? meP.peer : (window.__partyMe || myPeerId);
-  partyPeers = ch.peers.filter(p => !p.isMe && p.kind === 'viewer');
+  allPeers = ch.peers.filter(p => !p.isMe && p.kind === 'viewer');
+  const now = Date.now();
+  for (const p of ch.joined.concat(ch.updated)) seenAt[p.peer] = now;
+  for (const p of allPeers) if (!seenAt[p.peer]) seenAt[p.peer] = now;
+  for (const p of ch.left) delete seenAt[p.peer];
+  refreshPeers(true);
   const ids = partyPeers.map(p => p.by).filter(Boolean);
   if (meUser && ids.length) meUser.profiles(ids).then(ps => { for (const id of ids) partyNames[id] = (ps[id] && ps[id].name) || ''; partyDirty = true; }).catch(() => {});
   for (const p of ch.joined) if (!p.isMe && p.kind === 'viewer') { hatchSeen[p.peer] = (p.presence && p.presence.h) || ''; setTimeout(() => toast('👋', `${friendName(p)} joined the party`, 'Look for them in the world.'), 600); if (isAdmin) setTimeout(resendAdminState, 1500); }
@@ -2665,7 +2684,7 @@ setTimeout(checkForUpdate, 4000); setInterval(checkForUpdate, 120000);
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 92;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 93;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -5263,7 +5282,7 @@ function frame(now) {
   hudT += dt; if (hudT > .1) { hudT = 0; syncHud(); }
   presT += dt; if (presT > .066) { presT = 0; sendPresence(false); }
   if (THUNDER >= 0) updateMeteors(dt);
-  clockT += dt; if (clockT > .5) { clockT = 0; checkAbuse(); checkEvents(); if (party) { readFriends(); syncPartyClock(); } }
+  clockT += dt; if (clockT > .5) { clockT = 0; checkAbuse(); checkEvents(); if (party) refreshPeers(); if (party) { readFriends(); syncPartyClock(); } }
   saveT += dt; if (saveT > 4) { saveT = 0; save(); }
 
   // while a menu covers the screen, redraw the world only 4 times a second (the game keeps running)
