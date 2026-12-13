@@ -605,9 +605,9 @@ const rainbow = t => `hsl(${(t * 140) % 360},95%,62%)`;
 const spIndex = id => SPECIES.findIndex(s => s.id === id);
 
 // upgrades
-const TREAD_MAX = 30, PEN_MAX = 22;
+const TREAD_MAX = 31, PEN_MAX = 22;
 // speed you gain every second while standing on the treadmill (no limit on how high it goes)
-const TREAD_GAIN = [0, 1, 5, 10, 15, 20, 30, 40, 50, 65, 80, 100, 120, 145, 170, 200, 240, 280, 330, 380, 450, 520, 600, 700, 800, 950, 1100, 1300, 1500, 1750, 2000];
+const TREAD_GAIN = [0, 1, 5, 10, 15, 20, 30, 40, 50, 65, 80, 100, 120, 145, 170, 200, 240, 280, 330, 380, 450, 520, 600, 700, 800, 950, 1100, 1300, 1500, 1750, 2000, 2500];
 const treadIdle = L => TREAD_GAIN[L] || 1;
 const treadCost = L => (L <= 1 ? 2.5 : 100) * [0, 40, 300, 1800, 9000, 40000, 180000, 800000, 3500000, 15000000, 70e6, 300e6, 1.3e9, 6e9, 30e9, 150e9, 800e9, 4e12, 20e12, 100e12,
   500e12, 2.5e15, 12e15, 60e15, 300e15, 1.5e18, 7.5e18, 40e18, 200e18, 1e21][L];       // cost to go from L to L+1
@@ -2536,6 +2536,7 @@ const PEN_SKINS = [
   { id: 'gold', name: 'Golden pen', price: 500, floor: '#F7E3A0', bed: '#F2C230', fence: '#C89A20', post: '#FFF1A8' },
   { id: 'rainbow', name: 'Rainbow pen', price: 800, floor: '#FFF4FA', bed: '#FFFFFF', fence: 'rainbow', post: '#FFFFFF' },
   { id: 'storm', name: 'Storm pen', price: 1200, floor: '#2A3348', bed: '#3A4256', fence: '#5A6478', post: '#FFE066' },
+  { id: 'winter', name: 'Winter pen', price: 1500, floor: '#F4FAFF', bed: '#D6ECFA', fence: '#FFFFFF', post: '#E8402C' },
 ];
 const penSkin = id => PEN_SKINS.find(k => k.id === id) || PEN_SKINS[0];
 // draws a pen skin over the pen (P is the pen box to use)
@@ -2558,6 +2559,7 @@ function drawPenSkin(id, t, P = PEN) {
     else if (sk.id === 'galaxy') { ctx.fillStyle = `rgba(255,255,255,${.4 + .6 * Math.abs(Math.sin(t * 2 + k))})`; ctx.beginPath(); ctx.arc(x, y, 1 + (k % 3), 0, 7); ctx.fill(); }
     else if (sk.id === 'gold') { ctx.fillStyle = `rgba(255,255,255,${.25 + .5 * Math.abs(Math.sin(t * 2 + k))})`; ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); }
     else if (sk.id === 'rainbow') { ctx.fillStyle = `hsl(${(k * 40 + hue) % 360},90%,70%)`; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill(); }
+    else if (sk.id === 'winter') { if (k % 3 === 0) { ctx.fillStyle = 'rgba(190,215,235,.5)'; ctx.beginPath(); ctx.ellipse(x, y, s2 * 3, s2 * 1.1, 0, 0, 7); ctx.fill(); } else { ctx.strokeStyle = 'rgba(127,190,230,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let a = 0; a < 3; a++) { const an = a * Math.PI / 3; ctx.moveTo(x - Math.cos(an) * s2 * .6, y - Math.sin(an) * s2 * .6); ctx.lineTo(x + Math.cos(an) * s2 * .6, y + Math.sin(an) * s2 * .6); } ctx.stroke(); } }
     else if (sk.id === 'storm') { ctx.strokeStyle = 'rgba(127,216,245,.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8, y + 10); ctx.lineTo(x + 3, y + 12); ctx.lineTo(x + 12, y + 24); ctx.stroke(); }
   }
   // the incubator bed
@@ -2568,15 +2570,29 @@ function drawPenSkin(id, t, P = PEN) {
   const fc = sk.fence === 'rainbow' ? `hsl(${hue},85%,60%)` : sk.fence;
   const gx1 = P.x + P.w / 2 - 38, gx2 = P.x + P.w / 2 + 38, by = P.y + P.h;
   ctx.lineCap = 'butt'; ctx.lineWidth = 8; ctx.strokeStyle = fc;
-  if (sk.id === 'candy') ctx.setLineDash([14, 10]);
+  if (sk.id === 'candy' || sk.id === 'winter') ctx.setLineDash([14, 10]);
   ctx.beginPath(); ctx.moveTo(gx1, by); ctx.lineTo(P.x, by); ctx.lineTo(P.x, P.y); ctx.lineTo(P.x + P.w, P.y); ctx.lineTo(P.x + P.w, by); ctx.lineTo(gx2, by); ctx.stroke();
-  if (sk.id === 'candy') { ctx.strokeStyle = '#FF4F8A'; ctx.lineDashOffset = 12; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; }
+  if (sk.id === 'candy' || sk.id === 'winter') { ctx.strokeStyle = sk.id === 'winter' ? '#E8402C' : '#FF4F8A'; ctx.lineDashOffset = 12; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; }
   ctx.fillStyle = sk.post;
   if (sk.id === 'lava' || sk.id === 'storm' || sk.id === 'galaxy' || sk.id === 'gold') { ctx.shadowColor = sk.post; ctx.shadowBlur = 10; }
   const post = (x, y) => { ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); };
   for (let x = P.x; x <= P.x + P.w + 1; x += P.w / 6) { post(x, P.y); if (x < gx1 || x > gx2) post(x, by); }
   for (let y = P.y; y <= by + 1; y += P.h / 4) { post(P.x, y); post(P.x + P.w, y); }
   post(gx1, by); post(gx2, by); ctx.shadowBlur = 0;
+  if (sk.id === 'winter') {
+    // snow caps on the posts, blinking lights along the fence and a little tree in each top corner
+    ctx.fillStyle = '#FFFFFF';
+    for (let x = P.x; x <= P.x + P.w + 1; x += P.w / 6) { ctx.beginPath(); ctx.arc(x, P.y - 5, 6, Math.PI, 0); ctx.fill(); }
+    const cols = ['#E8402C', '#2FA35A', '#FFD23F', '#3FA8F0'];
+    for (let k = 0; k < 24; k++) { const x = P.x + (k + .5) * P.w / 24, on = Math.floor(t * 3 + k) % 2; ctx.globalAlpha = on ? 1 : .35; ctx.fillStyle = cols[k % 4]; ctx.beginPath(); ctx.ellipse(x, P.y + 7 + (k % 2) * 2, 3, 4, 0, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    for (const tx of [P.x + 30, P.x + P.w - 30]) {
+      const ty = P.y + 50;
+      ctx.fillStyle = '#7A4A26'; ctx.fillRect(tx - 3, ty + 16, 6, 10);
+      [[22, 18, '#1E7A3A'], [17, 4, '#24904A'], [11, -10, '#2CA458']].forEach(([w, yy, col]) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(tx - w, ty + yy); ctx.lineTo(tx, ty + yy - 22); ctx.lineTo(tx + w, ty + yy); ctx.closePath(); ctx.fill(); });
+      ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.arc(tx, ty - 32, 4.5, 0, 7); ctx.fill();
+    }
+  }
 }
 function penSkinsHTML() {
   const rocks = G.rocks || 0, cur = G.penSkin || 'default';
@@ -3144,7 +3160,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 105;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 106;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -3423,7 +3439,7 @@ const TR_NAMES = {
   'Shark': 'Köpekbalığı', 'Giant Spider': 'Dev Örümcek', 'Alien': 'Uzaylı', 'Gingerbread Giant': 'Zencefilli Dev', 'Storm Griffin': 'Fırtına Grifonu',
   'T-Rex': 'T-Rex', 'Giant Ghost': 'Dev Hayalet', 'Prism Golem': 'Prizma Golemi',
   // rarities, sizes, fusions, mutations
-  'Common': 'Sıradan', 'Rare': 'Nadir', 'Epic': 'Destansı', 'Legendary': 'Efsanevi', 'Mythic': 'Mitik', 'Divine': 'İlahi', 'Secret': 'Gizli', 'Eternal': 'Ebedi', 'Thunder Peaks': 'Gök Gürültüsü Tepeleri', 'Christmas Village': 'Noel Köyü', 'Giant Snowman': 'Dev Kardan Adam', 'Frost Giant': 'Buz Devi', 'Thunder Titan': 'Gök Gürültüsü Titanı',
+  'Common': 'Sıradan', 'Rare': 'Nadir', 'Epic': 'Destansı', 'Legendary': 'Efsanevi', 'Mythic': 'Mitik', 'Divine': 'İlahi', 'Winter pen': 'Kış ağılı', 'Candy Cane bat': 'Baston Şeker sopası', 'Winter sweater': 'Kış kazağı', 'Winter beanie': 'Kış beresi', 'Santa hat': 'Noel Baba şapkası', 'Reindeer antlers': 'Ren geyiği boynuzları', 'Gift sack': 'Hediye çuvalı', 'Snowflake wings': 'Kar tanesi kanatları', 'Snowflake trail': 'Kar tanesi izi', 'Secret': 'Gizli', 'Eternal': 'Ebedi', 'Thunder Peaks': 'Gök Gürültüsü Tepeleri', 'Christmas Village': 'Noel Köyü', 'Giant Snowman': 'Dev Kardan Adam', 'Frost Giant': 'Buz Devi', 'Thunder Titan': 'Gök Gürültüsü Titanı',
   'Big': 'Büyük', 'Huge': 'Dev', 'Fused': 'Birleşik', 'Mega': 'Mega',
   'Bronze': 'Bronz', 'Silver': 'Gümüş', 'Golden': 'Altın', 'Singer': 'Şarkıcı', 'Enchanted': 'Büyülü', 'Dark': 'Karanlık',
 };
@@ -3715,19 +3731,23 @@ const COS = {
     { id: 'green', name: 'Green shirt', price: 200, c: '#3DBB5C' }, { id: 'purple', name: 'Purple shirt', price: 1000, c: '#8A5CF0' },
     { id: 'pink', name: 'Pink shirt', price: 1000, c: '#FF7AB8' }, { id: 'black', name: 'Black shirt', price: 25000, c: '#2B2B33' },
     { id: 'gold', name: 'Gold shirt', price: 5e6, c: '#F2C230' }, { id: 'rainbow', name: 'Rainbow shirt', price: 5e8, c: 'rainbow' },
+    { id: 'sweater', name: 'Winter sweater', price: 2e9, c: '#C8322A' },
   ],
   hat: [
     { id: 'cap', name: 'Blue cap', price: 0 }, { id: 'none', name: 'No hat', price: 0 }, { id: 'party', name: 'Party hat', price: 500 },
     { id: 'cowboy', name: 'Cowboy hat', price: 5000 }, { id: 'wizard', name: 'Wizard hat', price: 50000 }, { id: 'viking', name: 'Viking helmet', price: 5e5 },
     { id: 'tophat', name: 'Top hat', price: 5e6 }, { id: 'bunny', name: 'Bunny ears', price: 5e7 }, { id: 'crown', name: 'Crown', price: 1e9 }, { id: 'halo', name: 'Halo', price: 5e10 },
+    { id: 'beanie', name: 'Winter beanie', price: 3e7 }, { id: 'santa', name: 'Santa hat', price: 5e8 }, { id: 'antlers', name: 'Reindeer antlers', price: 8e9 },
   ],
   back: [
     { id: 'none', name: 'Nothing', price: 0 }, { id: 'backpack', name: 'Backpack', price: 2000 }, { id: 'cape', name: 'Hero cape', price: 2e5 },
     { id: 'jetpack', name: 'Jetpack', price: 2e7 }, { id: 'wings', name: 'Angel wings', price: 2e9 },
+    { id: 'giftsack', name: 'Gift sack', price: 4e9 }, { id: 'snowwings', name: 'Snowflake wings', price: 3e10 },
   ],
   trail: [
     { id: 'none', name: 'No trail', price: 0 }, { id: 'sparkle', name: 'Sparkle trail', price: 1e4 }, { id: 'hearts', name: 'Heart trail', price: 1e6 },
     { id: 'fire', name: 'Fire trail', price: 1e8 }, { id: 'rainbow', name: 'Rainbow trail', price: 1e10 },
+    { id: 'snow', name: 'Snowflake trail', price: 2e9 },
   ],
   tone: [
     { id: 't1', name: 'Skin 1', price: 0, c: '#F5CBA7' }, { id: 't2', name: 'Skin 2', price: 0, c: '#E0A97E' },
@@ -3744,6 +3764,16 @@ function drawBack(c, id, step, moving, t) {
   else if (id === 'jetpack') {
     c.fillStyle = '#8E99A8'; roundRect(c, -22, -33, 10, 21, 4); c.fill(); c.fillStyle = '#5E6874'; c.fillRect(-22, -26, 10, 3);
     if (moving) { const f = 6 + Math.random() * 6; c.fillStyle = '#FF7A2A'; c.beginPath(); c.moveTo(-21, -12); c.lineTo(-13, -12); c.lineTo(-17, -12 + f); c.closePath(); c.fill(); c.fillStyle = '#FFE066'; c.beginPath(); c.moveTo(-19, -12); c.lineTo(-15, -12); c.lineTo(-17, -12 + f * .6); c.closePath(); c.fill(); }
+  } else if (id === 'giftsack') {
+    c.fillStyle = '#C8322A'; c.beginPath(); c.ellipse(-17, -22, 10, 13, -.2, 0, 7); c.fill();
+    c.fillStyle = '#FFD23F'; c.fillRect(-21, -36, 8, 4);
+    [['#2FA35A', -22, -40], ['#3FA8F0', -15, -42]].forEach(([col, bx, by2]) => { c.fillStyle = col; c.fillRect(bx - 3, by2 - 3, 7, 7); c.fillStyle = '#FFD23F'; c.fillRect(bx - .5, by2 - 3, 1.5, 7); });
+  } else if (id === 'snowwings') {
+    const fl = Math.sin(t * 6) * .2;
+    for (const sd of [-1, 1]) { c.save(); c.translate(sd * 8, -27); c.rotate(sd * (.5 - fl));
+      c.fillStyle = 'rgba(200,235,255,.9)'; c.strokeStyle = '#7FBEDD'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, 0); c.lineTo(sd * 22, -12); c.lineTo(sd * 26, 2); c.lineTo(sd * 18, 12); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = '#FFFFFF'; c.lineWidth = 1.2; c.beginPath(); for (let a = 0; a < 3; a++) { const an = a * Math.PI / 3; c.moveTo(sd * 16 - Math.cos(an) * 5, -Math.sin(an) * 5); c.lineTo(sd * 16 + Math.cos(an) * 5, Math.sin(an) * 5); } c.stroke();
+      c.restore(); }
   } else if (id === 'wings') {
     const fl = Math.sin(t * 8) * .25;
     for (const sd of [-1, 1]) { c.save(); c.translate(sd * 9, -27); c.rotate(sd * (.55 - fl)); c.fillStyle = '#FFFFFF'; c.strokeStyle = '#D9D2C0'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(sd * 13, 0, 15, 6.5, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.ellipse(sd * 9, 5, 10, 4.5, 0, 0, 7); c.fill(); c.stroke(); c.restore(); }
@@ -3764,6 +3794,13 @@ function drawHat(c, id, capColor) {
   else if (id === 'tophat') { c.fillStyle = '#1E1A16'; c.beginPath(); c.ellipse(0, -52, 16, 3.5, 0, 0, 7); c.fill(); c.fillRect(-9, -76, 18, 24); c.fillStyle = '#D9443A'; c.fillRect(-9, -58, 18, 4); }
   else if (id === 'bunny') { for (const sd of [-1, 1]) { c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(sd * 6, -64, 4.5, 14, sd * .15, 0, 7); c.fill(); c.fillStyle = '#FFB3C6'; c.beginPath(); c.ellipse(sd * 6, -63, 2, 10, sd * .15, 0, 7); c.fill(); } }
   else if (id === 'crown') { c.fillStyle = '#F2C230'; c.beginPath(); [[-11, -50], [-12, -64], [-6, -56], [0, -67], [6, -56], [12, -64], [11, -50]].forEach(([a, b], k) => k ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.fill(); c.fillStyle = '#E8402C'; c.beginPath(); c.arc(0, -54, 2.2, 0, 7); c.fill(); c.fillStyle = '#3B95F0'; c.beginPath(); c.arc(-6, -53, 1.8, 0, 7); c.arc(6, -53, 1.8, 0, 7); c.fill(); }
+  else if (id === 'beanie') { c.fillStyle = '#2FA35A'; c.beginPath(); c.arc(0, -46, 13, Math.PI, 0); c.fill(); c.fillStyle = '#FFFFFF'; c.fillRect(-13.5, -49, 27, 5); c.fillStyle = '#E8402C'; c.fillRect(-13, -54, 26, 2.5); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(0, -60, 4.5, 0, 7); c.fill(); }
+  else if (id === 'santa') { c.fillStyle = '#E8402C'; c.beginPath(); c.moveTo(-12, -50); c.quadraticCurveTo(-4, -72, 16, -66); c.quadraticCurveTo(6, -60, 12, -50); c.closePath(); c.fill(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(0, -50, 14, 4, 0, 0, 7); c.fill(); c.beginPath(); c.arc(17, -66, 4, 0, 7); c.fill(); }
+  else if (id === 'antlers') {
+    c.strokeStyle = '#8A5A35'; c.lineWidth = 3; c.lineCap = 'round';
+    for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(sd * 6, -52); c.lineTo(sd * 12, -66); c.lineTo(sd * 10, -76); c.moveTo(sd * 11, -63); c.lineTo(sd * 19, -68); c.moveTo(sd * 12, -70); c.lineTo(sd * 18, -78); c.stroke(); }
+    c.fillStyle = '#E8402C'; c.beginPath(); c.arc(9, -40, 3, 0, 7); c.fill();
+  }
   else if (id === 'halo') { c.save(); c.strokeStyle = '#FFD23F'; c.lineWidth = 3; c.shadowColor = '#FFF1A8'; c.shadowBlur = 8; c.beginPath(); c.ellipse(0, -64, 12, 4, 0, 0, 7); c.stroke(); c.restore(); }
 }
 let trailT = 0;
@@ -3771,6 +3808,7 @@ function spawnTrail(x, y, id, t) {
   if (id === 'sparkle') parts.push({ x: x + rand(-8, 8), y: y + rand(-6, 2), vx: rand(-15, 15), vy: rand(-40, -15), t: 0, life: .6, color: '#FFE066', size: rand(2, 3.5), g: 0 });
   else if (id === 'hearts') parts.push({ x: x + rand(-8, 8), y: y - 6, vx: rand(-10, 10), vy: rand(-50, -25), t: 0, life: .9, color: '#FF7AB0', size: rand(3, 4.5), g: -20 });
   else if (id === 'fire') parts.push({ x: x + rand(-7, 7), y: y + rand(-4, 2), vx: rand(-20, 20), vy: rand(-70, -30), t: 0, life: .5, color: ['#FF7A2A', '#FFB13B', '#E8402C'][Math.floor(Math.random() * 3)], size: rand(3, 5), g: -60 });
+  else if (id === 'snow') parts.push({ x: x + rand(-9, 9), y: y + rand(-6, 2), vx: rand(-12, 12), vy: rand(-30, -8), t: 0, life: 1, color: Math.random() < .5 ? '#FFFFFF' : '#CFEFFF', size: rand(2.5, 4), g: 10 });
   else if (id === 'rainbow') parts.push({ x: x + rand(-4, 4), y: y + rand(-3, 3), vx: 0, vy: rand(-10, 0), t: 0, life: .8, color: `hsl(${(t * 220) % 360},90%,62%)`, size: 4.5, g: 0 });
 }
 const cosThumbCache = {};
@@ -3778,7 +3816,7 @@ function cosThumb(cat, id) {
   const k = cat + ':' + id; if (cosThumbCache[k]) return cosThumbCache[k];
   const cv2 = document.createElement('canvas'); cv2.width = 96; cv2.height = 112; const c = cv2.getContext('2d');
   const look = { shirt: 'orange', hat: 'cap', back: 'none', tone: 't1', [cat]: id };
-  if (cat === 'trail' && id !== 'none') { for (let i = 0; i < 9; i++) { const col = id === 'sparkle' ? '#FFE066' : id === 'hearts' ? '#FF7AB0' : id === 'fire' ? ['#FF7A2A', '#FFB13B', '#E8402C'][i % 3] : `hsl(${i * 40},90%,62%)`; c.fillStyle = col; c.beginPath(); c.arc(14 + i * 4, 98 - (i % 3) * 5 - i * 1.5, 3.2, 0, 7); c.fill(); } }
+  if (cat === 'trail' && id !== 'none') { for (let i = 0; i < 9; i++) { const col = id === 'sparkle' ? '#FFE066' : id === 'hearts' ? '#FF7AB0' : id === 'fire' ? ['#FF7A2A', '#FFB13B', '#E8402C'][i % 3] : id === 'snow' ? ['#FFFFFF', '#BFE6FF'][i % 2] : `hsl(${i * 40},90%,62%)`; c.fillStyle = col; c.beginPath(); c.arc(14 + i * 4, 98 - (i % 3) * 5 - i * 1.5, 3.2, 0, 7); c.fill(); } }
   c.save(); c.translate(56, 102); c.scale(1.2, 1.2); drawKid(0, 0, 1, false, 0, null, look, 0, 0, c); c.restore();
   return (cosThumbCache[k] = cv2.toDataURL());
 }
@@ -3824,14 +3862,15 @@ const BATS = [
   { id: 'lightning', name: 'Lightning bat', price: 2e13, power: 3.2 },
   { id: 'rainbow', name: 'Rainbow bat', price: 1e15, power: 3.6 },
   { id: 'cosmic', name: 'Cosmic bat', price: 5e16, power: 4 },
+  { id: 'candycane', name: 'Candy Cane bat', price: 2e18, power: 4.5 },
 ];
 const batItem = id => BATS.find(b => b.id === id) || BATS[0];
 const batOwned = id => batItem(id).price === 0 || (G.bats || []).includes(id);
 // the bat shape, drawn along -y from the handle at (0, 0)
 function drawBatShape(c, type, t) {
   const body = () => { c.beginPath(); c.moveTo(-1.6, 0); c.lineTo(-3.8, -30); c.quadraticCurveTo(0, -35.5, 3.8, -30); c.lineTo(1.6, 0); c.closePath(); };
-  const fills = { wood: '#B07A45', stone: '#8E8E96', iron: '#C8D0DA', gold: '#F2C230', ruby: '#D8203C', ice: '#BFEFFF', fire: '#3A1A10', lightning: '#2B2E48', cosmic: '#2A1E5A' };
-  c.lineWidth = 1.5; c.strokeStyle = type === 'ice' ? '#5AB0E0' : type === 'gold' ? '#A87A10' : '#3A2418';
+  const fills = { wood: '#B07A45', stone: '#8E8E96', iron: '#C8D0DA', gold: '#F2C230', ruby: '#D8203C', ice: '#BFEFFF', fire: '#3A1A10', lightning: '#2B2E48', cosmic: '#2A1E5A', candycane: '#FFFFFF' };
+  c.lineWidth = 1.5; c.strokeStyle = type === 'candycane' ? '#B8322A' : type === 'ice' ? '#5AB0E0' : type === 'gold' ? '#A87A10' : '#3A2418';
   if (type === 'rainbow') { const g = c.createLinearGradient(0, 0, 0, -34); for (let k = 0; k <= 6; k++) g.addColorStop(k / 6, `hsl(${(k * 55 + t * 120) % 360},90%,60%)`); c.fillStyle = g; }
   else c.fillStyle = fills[type] || fills.wood;
   if (type === 'fire' || type === 'lightning' || type === 'cosmic' || type === 'rainbow' || type === 'gold') { c.shadowColor = type === 'fire' ? '#FF7A2A' : type === 'lightning' ? '#FFE066' : type === 'cosmic' ? '#B07AF2' : type === 'gold' ? '#FFE066' : '#FFFFFF'; c.shadowBlur = 8; }
@@ -3842,6 +3881,12 @@ function drawBatShape(c, type, t) {
   if (type === 'ruby') { c.fillStyle = '#FF8A9A'; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(0, -8 - k * 6); c.lineTo(2, -11 - k * 6); c.lineTo(0, -14 - k * 6); c.lineTo(-2, -11 - k * 6); c.closePath(); c.fill(); } }
   if (type === 'fire') { for (let k = 0; k < 5; k++) { c.fillStyle = ['#FF7A2A', '#FFB13B', '#E8402C'][k % 3]; c.beginPath(); c.ellipse(Math.sin(t * 9 + k) * 1.4, -6 - k * 6, 2.4, 3.6 + Math.sin(t * 12 + k), 0, 0, 7); c.fill(); } }
   if (type === 'lightning') { c.strokeStyle = '#FFE066'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(1.5, -4); c.lineTo(-1.5, -12); c.lineTo(1.8, -16); c.lineTo(-1.8, -24); c.lineTo(1.5, -30); c.stroke(); }
+  if (type === 'candycane') {
+    c.strokeStyle = '#E8402C'; c.lineWidth = 3; for (let k = -2; k < 9; k++) { c.beginPath(); c.moveTo(-5, -k * 4.5); c.lineTo(5, -k * 4.5 - 6); c.stroke(); }
+    c.strokeStyle = '#2FA35A'; c.lineWidth = 1.2; for (let k = -2; k < 9; k++) { c.beginPath(); c.moveTo(-5, -k * 4.5 - 2.4); c.lineTo(5, -k * 4.5 - 8.4); c.stroke(); }
+    c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(0, -31, 4.4, 3, 0, 0, 7); c.fill();
+    c.fillStyle = `rgba(255,255,255,${.5 + .5 * Math.sin(t * 6)})`; c.beginPath(); c.arc(-1.8, -20, 1.2, 0, 7); c.fill();
+  }
   if (type === 'cosmic') { [[-1, -8], [1.5, -14], [-1.8, -20], [1, -26], [0, -31]].forEach(([a, b], k) => { c.fillStyle = k % 2 ? '#FFFFFF' : '#FFE066'; c.globalAlpha = .5 + .5 * Math.sin(t * 6 + k); c.beginPath(); c.arc(a, b, .9, 0, 7); c.fill(); }); c.globalAlpha = 1; }
   c.restore();
   c.fillStyle = type === 'gold' ? '#A87A10' : '#2B2219'; c.fillRect(-2, -2, 4, 5);
@@ -5498,6 +5543,11 @@ function drawKid(x, y, fx, moving, step, carry, look, t, fade, c = ctx) {
   c.strokeStyle = '#2B3A55'; c.lineWidth = 6; c.lineCap = 'round';
   c.beginPath(); c.moveTo(-5, -10); c.lineTo(-5 + leg, 0); c.moveTo(5, -10); c.lineTo(5 - leg, 0); c.stroke();
   c.fillStyle = sh; roundRect(c, -12, -32, 24, 24, 8); c.fill();
+  if (!L.shirtColor && L.shirt === 'sweater') {
+    c.fillStyle = '#FFFFFF'; for (let k = -10; k <= 8; k += 6) { c.beginPath(); c.moveTo(k, -22); c.lineTo(k + 3, -25); c.lineTo(k + 6, -22); c.lineTo(k + 3, -19); c.closePath(); c.fill(); }
+    c.fillStyle = '#2FA35A'; c.fillRect(-12, -30, 24, 3); c.fillRect(-12, -15, 24, 3);
+    c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(0, -11, 1.6, 0, 7); c.fill();
+  }
   c.strokeStyle = tone; c.lineWidth = 5;
   c.beginPath(); c.moveTo(-11, -26); c.lineTo(-15, -16 - (carry ? 18 : leg)); c.moveTo(11, -26); c.lineTo(15, -16 - (carry ? 18 : -leg)); c.stroke();
   c.fillStyle = tone; c.beginPath(); c.arc(0, -42, 12, 0, 7); c.fill();
@@ -5517,7 +5567,7 @@ function drawPlayer(t) {
   const em = player.emote, dance = em && em.id === 'dance' ? Math.abs(Math.sin(t * 10)) * 10 : 0;
   const jz = player.jz + dance;
   if (jz) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(player.x, player.y + 4, 14, 5, 0, 0, 7); ctx.fill(); }
-  drawKid(player.x, player.y - jz, dance ? (Math.sin(t * 5) > 0 ? 1 : -1) : player.fx, (player.moving || onTread) && !jz, player.step, player.carry, Object.assign(myLook(), { bat: party ? (player.swingT ? 1 - player.swingT / .28 : -1) : undefined, ns: jz ? 1 : 0 }), t, player.invuln > 0 && Math.floor(t * 12) % 2 ? .45 : 0);
+  drawKid(player.x, player.y - jz, dance ? (Math.sin(t * 5) > 0 ? 1 : -1) : player.fx, (player.moving || onTread) && !jz, player.step, player.carry, Object.assign(myLook(), { bat: party || (boss && Math.abs(player.x - boss.x) < 1600) ? (player.swingT ? 1 - player.swingT / .28 : -1) : undefined, ns: jz ? 1 : 0 }), t, player.invuln > 0 && Math.floor(t * 12) % 2 ? .45 : 0);
   if (em) drawEmoteBubble(player.x, player.y - jz - (player.carry ? 132 : 98), em.id, em.t);
 }
 
@@ -5627,6 +5677,7 @@ const TREAD_SKINS = [null,
   ['#1FA86A', '#0A2A1C', '#2FD08A', 'gems'], ['#C81E3A', '#2A0810', '#FF3A5A', 'gems'], ['#1E4AD8', '#0A1440', '#3A7AFF', 'gems'], ['#9A2AD8', '#1E0A30', '#C85AFF', 'gems'],
   ['#E8F6FF', '#1A2A3A', '#BFE6FF', 'diamond'], ['#FFB13B', '#3A1A00', '#FFE066', 'sun'], ['#C8C8F0', '#10102A', '#8A8AD8', 'moon'], ['#3A2A7A', '#0A0820', '#6A5AC8', 'galaxy'],
   ['rainbow', '#F4F0FF', 'rainbow', 'prism'], ['#FFD23F', '#2A1A00', 'rainbow', 'legend'],
+  ['#EAF6FF', '#1E3A5A', '#FFFFFF', 'winter'],
 ];
 function drawTreadmill(t, Lv) {
   const L = clamp(Lv || G.tL, 1, TREAD_MAX), [fr, belt, st, fx] = TREAD_SKINS[L], hue = (t * 90) % 360;
@@ -5661,6 +5712,7 @@ function drawTreadmill(t, Lv) {
     else if (fx === 'gems' || fx === 'diamond') { ctx.fillStyle = fx === 'diamond' ? '#FFFFFF' : st; ctx.beginPath(); ctx.moveTo(ex, ey - 5); ctx.lineTo(ex + 4, ey); ctx.lineTo(ex, ey + 5); ctx.lineTo(ex - 4, ey); ctx.closePath(); ctx.fill(); if (fx === 'diamond') { ctx.fillStyle = `rgba(150,220,255,${tw})`; ctx.fillRect(ex - 1, ey - 8, 2, 16); } }
     else if (fx === 'fire') { ctx.fillStyle = ['#FFB13B', '#FF7A2A', '#FFE066'][q % 3]; ctx.beginPath(); ctx.ellipse(ex, ey - 4 - tw * 4, 3, 5 + tw * 3, 0, 0, 7); ctx.fill(); }
     else if (fx === 'stars' || fx === 'galaxy' || fx === 'moon') { ctx.fillStyle = `rgba(255,255,255,${tw})`; ctx.beginPath(); ctx.arc(ex, ey, 1.5 + tw * 1.5, 0, 7); ctx.fill(); }
+    else if (fx === 'winter') { const on = Math.floor(t * 3 + q) % 2; ctx.fillStyle = ['#E8402C', '#2FA35A', '#FFD23F', '#3FA8F0'][q % 4]; ctx.globalAlpha = on ? 1 : .35; ctx.beginPath(); ctx.ellipse(ex, ey, 3.5, 5, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
     else if (fx === 'snow') { ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(ex, ey, 3, 0, 7); ctx.fill(); }
     else if (fx === 'candy') { ctx.fillStyle = q % 2 ? '#FFFFFF' : '#FF4F8A'; ctx.beginPath(); ctx.arc(ex, ey, 3.5, 0, 7); ctx.fill(); }
     else if (fx === 'ghost') { ctx.fillStyle = `rgba(200,255,230,${tw * .7})`; ctx.beginPath(); ctx.arc(ex, ey - tw * 4, 3, 0, 7); ctx.fill(); }
@@ -5669,6 +5721,22 @@ function drawTreadmill(t, Lv) {
   }
   if (fx === 'moon') { ctx.fillStyle = '#FFF6D6'; ctx.beginPath(); ctx.arc(TM.x + TM.w + 4, TM.y - 2, 9, 0, 7); ctx.fill(); ctx.fillStyle = TREAD_SKINS[L][0]; ctx.beginPath(); ctx.arc(TM.x + TM.w + 8, TM.y - 5, 8, 0, 7); ctx.fill(); }
   if (fx === 'legend') label('👑', TM.x + TM.w / 2, TM.y - 70, 22);
+  if (fx === 'winter') {
+    // snow on top, icicles below, little trees at the sides and snow falling on the belt
+    ctx.fillStyle = '#FFFFFF';
+    for (let x = TM.x - 10; x <= TM.x + TM.w + 10; x += 14) { ctx.beginPath(); ctx.arc(x, TM.y - 5, 8, Math.PI, 0); ctx.fill(); }
+    ctx.fillRect(TM.x - 10, TM.y - 6, TM.w + 20, 4);
+    for (let x = TM.x - 2; x <= TM.x + TM.w + 2; x += 16) { const len = 8 + ((x * 7) % 9); ctx.fillStyle = 'rgba(200,235,255,.95)'; ctx.beginPath(); ctx.moveTo(x - 4, TM.y + TM.h + 4); ctx.lineTo(x + 4, TM.y + TM.h + 4); ctx.lineTo(x, TM.y + TM.h + 4 + len); ctx.closePath(); ctx.fill(); }
+    for (const sx of [TM.x - 30, TM.x + TM.w + 30]) {
+      ctx.fillStyle = '#7A4A26'; ctx.fillRect(sx - 4, TM.y + TM.h - 10, 8, 14);
+      [[26, TM.h - 12, '#1E7A3A'], [20, TM.h - 30, '#24904A'], [13, TM.h - 46, '#2CA458']].forEach(([w, yy, col]) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(sx - w, TM.y + yy); ctx.lineTo(sx, TM.y + yy - 26); ctx.lineTo(sx + w, TM.y + yy); ctx.closePath(); ctx.fill(); });
+      ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.arc(sx, TM.y + TM.h - 74, 5, 0, 7); ctx.fill();
+      for (let k = 0; k < 5; k++) { ctx.fillStyle = ['#E8402C', '#FFD23F', '#3FA8F0'][k % 3]; ctx.globalAlpha = .5 + .5 * Math.sin(t * 4 + k); ctx.beginPath(); ctx.arc(sx + ((k * 13) % 24) - 12, TM.y + TM.h - 20 - k * 10, 2.5, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    for (let k = 0; k < 10; k++) { const fx2 = TM.x + ((k * 53 + t * 20) % TM.w), fy = TM.y - 30 + ((k * 37 + t * 40) % (TM.h + 30)); ctx.beginPath(); ctx.arc(fx2, fy, 2, 0, 7); ctx.fill(); }
+    label('❄', TM.x + TM.w / 2, TM.y - 70, 22, '#BFE6FF');
+  }
 }
 function drawHub(t, dt) {
   drawPenSkin(G.penSkin, t);
