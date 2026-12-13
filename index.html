@@ -2699,7 +2699,7 @@ const timeLeft = ms => { ms = Math.max(0, ms); const d = Math.floor(ms / 864e5),
   return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}:${String(sec).padStart(2, '0')}`; };
 
 // ---------- the boss: comes every 10 minutes during the event, in a random biome, and stays until it is beaten ----------
-const BOSS_EVERY = 600000, BOSS_STAY = 600000, BOSS_HP = 400, BOSS_SHARDS = 20, SLAM_R = 240;
+const BOSS_EVERY = 600000, BOSS_STAY = 600000, BOSS_HP = 400, BOSS_SHARDS = 25, SLAM_R = 240;
 // In a party everyone shares one boss: the same place (the party leader moves it), the same health
 // (everyone's hits add up) and when it is beaten everyone in the party gets the shards.
 let boss = null, bossBalls = [], bossToastK = -1, bossKilledK = -1, bossDmg = { k: -1, d: 0 }, slamSeq = 0, seenSlam = null, lastTotal = 0;
@@ -2936,9 +2936,9 @@ function endMini() {
       <div style="height:14px;border-radius:7px;background:#EDE4D3;overflow:hidden;margin:6px 0"><div style="height:100%;width:${pc}%;background:linear-gradient(90deg,#E8402C,#2FA35A)"></div></div>
       <p class="note">Best score so far: ${ev.best} (20+ = Big pet, 40+ = Huge pet)</p>`;
   } else if (!ev.pet) {
-    const z = ev.best >= 40 ? 2 : ev.best >= 20 ? 1 : 0, it = giveEventPet(z), sh = Math.floor(sc / 4);
-    ev.pet = 1; ev.shards += sh; sfx.hatch(true);
-    msg = `<div class="mini-win">${modelTag(DROP.pet, 'em')}<div><b>You won a ${esc(petName(it))}!</b><br><span class="note">${G.pen.includes(it) ? 'It is in your pen.' : 'Your pen is full, so it went into your bag.'} And +${sh} ❄️ shards!</span></div></div>`;
+    const z = ev.best >= 40 ? 2 : ev.best >= 20 ? 1 : 0, it = giveEventPet(z);
+    ev.pet = 1; sfx.hatch(true);
+    msg = `<div class="mini-win">${modelTag(DROP.pet, 'em')}<div><b>You won a ${esc(petName(it))}!</b><br><span class="note">${G.pen.includes(it) ? 'It is in your pen.' : 'Your pen is full, so it went into your bag.'}</span></div></div>`;
     toast(DROP.pet, `You won a ${petName(it)}!`, 'Only the minigame gives this pet.', false, true, 'mythic');
   } else msg = `<p class="note">Your best score: ${ev.best}. Your ${SPECIES[spIndex(DROP.pet)].name} is already yours!</p>`;
   save(); syncHud(); miniScreen(); $('miniTop').innerHTML = `<h2>Time's up! Score: ${sc}</h2>${msg}`;
@@ -3160,7 +3160,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 106;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 107;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
