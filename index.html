@@ -1957,7 +1957,7 @@ function sendPresence(force) {
     z: scene === 'hub' ? -1 : scene, c: player.carry ? [player.carry.r, player.carry.b, player.carry.es || 0, player.carry.sid || ''] : null, h: lastHatch || null,
     lk: [G.cos.shirt, G.cos.hat, G.cos.back, G.cos.tone], rd: rideP() ? [rideP().sid, rideP().f || 0, rideP().mut || '', rideP().z || 0] : null,
     j: Math.round(player.jz), em: player.emote ? [player.emote.id, emoteSeq] : null, v: GAME_VERSION, bt: G.bat || 'wood', ps: G.penSkin || 'default', tk: myTaken.slice(-30), dr: myDrops.slice(-6), hb: myHit, sw: swingSeq,
-    ck: [Math.floor(G.clock), partyDay], tl: G.tL, pl: G.pL,
+    ck: [Math.floor(G.clock), partyDay], tl: G.tL, pl: G.pL, bs: bossPresence(),
     pe: G.pen.filter(q => q.egg).slice(0, 24).map(q => [q.r, q.b, q.es || 0, q.mut || '', Math.round(clamp(1 - q.left / RAR[q.r].hatch, 0, 1) * 10), q.sid || '']),
     pp: G.pen.filter(q => !q.egg).slice(0, 24).map(q => [q.sid, q.f || 0, q.z || 0, q.mut || '']) };
   const key = JSON.stringify(pres);
@@ -2669,44 +2669,86 @@ const timeLeft = ms => { ms = Math.max(0, ms); const d = Math.floor(ms / 864e5),
 
 // ---------- the boss: comes every 10 minutes during the event, waits in the Forest for 4 minutes ----------
 const BOSS_EVERY = 600000, BOSS_STAY = 600000, BOSS_HP = 400, BOSS_SHARDS = 20, SLAM_R = 240;
-let boss = null, bossBalls = [], bossSeen = -1;
+// In a party everyone shares one boss: the same place (the party leader moves it), the same health
+// (everyone's hits add up) and when it is beaten everyone in the party gets the shards.
+let boss = null, bossBalls = [], bossToastK = -1, bossKilledK = -1, bossDmg = { k: -1, d: 0 }, slamSeq = 0, seenSlam = null, lastTotal = 0;
 function bossSlot() { if (!eventOn()) return -1; const d = Date.now() - DROP.at, k = Math.floor(d / BOSS_EVERY); return d - k * BOSS_EVERY < BOSS_STAY ? k : -1; }
 const nextBossIn = () => { const d = Date.now() - DROP.at; return BOSS_EVERY - (d % BOSS_EVERY); };
-function updateBoss(dt) {
-  const k = bossSlot(), ev = evState();
-  if (k >= 0 && !boss && ev.bossDone !== k && bossSeen !== k) {
-    boss = { k, x: ZX(0) + 700, y: BH / 2, hp: BOSS_HP, hurt: 0, throwT: 2, fx: -1, slamT: 4, warn: 0, slamFx: 0, lastHit: 0 };
-    toast('g-frostgiant', `The ${DROP.boss} is in the Forest!`, `Hit it with your bat (F or HIT) to win ${BOSS_SHARDS} shards!`, false, true, 'mythic');
+// what the friends in my party say about boss k
+function partyBoss(k) {
+  const out = { alive: false, dmg: 0, lead: null };
+  if (!party) return out;
+  const L = leaderId();
+  for (const p of partyPeers) {
+    const b = p.presence && p.presence.bs; if (!Array.isArray(b) || b[0] !== k) continue;
+    if (b[1]) out.alive = true;
+    out.dmg += clamp(+b[2] || 0, 0, BOSS_HP * 2);
+    if (p.peer === L && b[1] && Number.isFinite(b[3]) && Number.isFinite(b[4])) out.lead = b;
   }
-  if (k >= 0) bossSeen = k;
-  if (boss && boss.k !== k) { boss = null; bossBalls = []; if (k < 0) toast('❄️', `The ${DROP.boss} went away`, 'The event is over.'); }
+  return out;
+}
+function bossPresence() {
+  const k = bossSlot(); if (k < 0) return null;
+  return boss ? [k, 1, Math.round(bossDmg.k === k ? bossDmg.d : 0), Math.round(boss.x), Math.round(boss.y), slamSeq] : [k, 0, Math.round(bossDmg.k === k ? bossDmg.d : 0)];
+}
+function updateBoss(dt) {
+  const k = bossSlot(), ev = evState(), pb = partyBoss(k);
+  if (bossDmg.k !== k) bossDmg = { k, d: 0 };
+  const want = k >= 0 && bossKilledK !== k && (ev.bossDone !== k || pb.alive);
+  if (want && !boss) {
+    boss = { k, x: pb.lead ? pb.lead[3] : ZX(0) + 700, y: pb.lead ? pb.lead[4] : BH / 2, hp: BOSS_HP, hurt: 0, throwT: 2, fx: -1, slamT: 4, warn: 0, slamFx: 0, lastHit: performance.now() };
+    if (bossToastK !== k) toast('g-frostgiant', `The ${DROP.boss} is in the Forest!`, `Hit it with your bat (F or HIT) to win ${BOSS_SHARDS} shards!${party ? ' Your party fights it together.' : ''}`, false, true, 'mythic');
+    bossToastK = k;
+  }
+  if (boss && !want) { const was = boss.k; boss = null; bossBalls = []; if (k < 0 && was >= 0) toast('❄️', `The ${DROP.boss} went away`, 'The event is over.'); }
   if (!boss) { bossBalls = []; return; }
   boss.hurt = Math.max(0, boss.hurt - dt);
-  const x0 = ZX(0), active = !modalOpen && zoneAt(player.x) !== 'hub' && dist(player.x, player.y, boss.x, boss.y) < 1000;
-  const tx = active ? player.x : x0 + 700, ty = active ? player.y : BH / 2, dx = tx - boss.x, dy = ty - boss.y, d = Math.hypot(dx, dy);
-  const angry = boss.hp < BOSS_HP / 2, now = performance.now();
-  // heals when nobody hits it for a while
-  if (now - boss.lastHit > 8000 && boss.hp < BOSS_HP) boss.hp = Math.min(BOSS_HP, boss.hp + 10 * dt);
+  // health = full health minus everyone's hits
+  const total = bossDmg.d + pb.dmg, now = performance.now();
+  if (total > lastTotal + .5) boss.lastHit = now;
+  lastTotal = total;
+  boss.hp = BOSS_HP - total;
+  if (boss.hp <= 0) { killBoss(); return; }
+  // heals when nobody hits it for a while (everyone heals their own share)
+  if (now - boss.lastHit > 8000 && bossDmg.d > 0) bossDmg.d = Math.max(0, bossDmg.d - 10 * dt / (1 + partyPeers.length));
+  const angry = boss.hp < BOSS_HP / 2, x0 = ZX(0);
+  const meActive = !modalOpen && zoneAt(player.x) !== 'hub' && dist(player.x, player.y, boss.x, boss.y) < 1000;
   boss.slamFx = Math.max(0, boss.slamFx - dt);
-  if (d > 60 && boss.warn <= 0) { const v = (angry ? 270 : 200) * dt; boss.x += dx / d * v; boss.y += dy / d * v; }
+  const iLead = !party || leaderId() === myPeerId || !pb.lead;
+  if (iLead) {
+    // walk toward the closest player who is fighting it
+    const cands = (meActive ? [{ x: player.x, y: player.y }] : []).concat(party ? lastFriends.filter(fr => zoneAt(fr.v.x) !== 'hub' && dist(fr.v.x, fr.v.y, boss.x, boss.y) < 1000).map(fr => ({ x: fr.v.x, y: fr.v.y })) : []);
+    let tx = x0 + 700, ty = BH / 2, bd = 1e9;
+    for (const c of cands) { const dd = dist(c.x, c.y, boss.x, boss.y); if (dd < bd) { bd = dd; tx = c.x; ty = c.y; } }
+    const dx = tx - boss.x, dy = ty - boss.y, d = Math.hypot(dx, dy);
+    if (d > 60 && boss.warn <= 0) { const v = (angry ? 270 : 200) * dt; boss.x += dx / d * v; boss.y += dy / d * v; }
+    if (Math.abs(dx) > 5) boss.fx = Math.sign(dx);
+    if (cands.length && boss.warn <= 0) { boss.slamT -= dt; if (boss.slamT <= 0) { boss.slamT = angry ? 3 : 4.5; boss.warn = .9; slamSeq++; } }
+  } else {
+    // follow where the party leader says the boss is, and slam when the leader's boss slams
+    const lx = pb.lead[3], ly = pb.lead[4], kk = Math.min(1, dt * 8);
+    if (Math.abs(lx - boss.x) > 5) boss.fx = Math.sign(lx - boss.x);
+    boss.x += (lx - boss.x) * kk; boss.y += (ly - boss.y) * kk;
+    if (seenSlam === null) seenSlam = pb.lead[5];
+    else if (pb.lead[5] !== seenSlam) { seenSlam = pb.lead[5]; boss.warn = .9; }
+  }
   boss.x = clamp(boss.x, x0 + 200, x0 + 1900); boss.y = clamp(boss.y, 120, BH - 80);
-  if (Math.abs(dx) > 5) boss.fx = Math.sign(dx);
-  if (active) {
+  if (boss.warn > 0) {
+    boss.warn -= dt;
+    if (boss.warn <= 0) {
+      boss.slamFx = .45; if (!reduce && meActive) shake = Math.max(shake, 9); if (meActive) sfx.caught(); burst(boss.x, boss.y, '#CFE8F8', 26);
+      // ground slam: everyone on the ground inside the ring gets thrown. Jump to dodge it!
+      if (meActive && dist(player.x, player.y, boss.x, boss.y) < SLAM_R && player.jz < 6 && player.invuln <= 0 && !player.fly) knock(Math.sign(player.x - boss.x) || 1, 'GROUND SLAM!', 'Jump (Space) when the blue ring shows!', '❄️', 3, true);
+    }
+  }
+  if (meActive) {
     boss.throwT -= dt;
     if (boss.throwT <= 0) {
       boss.throwT = angry ? 1.1 : 1.6; const ax = player.x - boss.x, ay = player.y - 30 - (boss.y - 120), a0 = Math.atan2(ay, ax);
       for (const da of angry ? [-.22, 0, .22] : [0]) bossBalls.push({ x: boss.x, y: boss.y - 120, vx: Math.cos(a0 + da) * 660, vy: Math.sin(a0 + da) * 660, t: 0 });
       sfx.swing();
     }
-    // ground slam: a ring shows first, then everyone on the ground inside it gets thrown. Jump to dodge it!
-    if (boss.warn > 0) {
-      boss.warn -= dt;
-      if (boss.warn <= 0) {
-        boss.slamFx = .45; if (!reduce) shake = Math.max(shake, 9); sfx.caught(); burst(boss.x, boss.y, '#CFE8F8', 26);
-        if (dist(player.x, player.y, boss.x, boss.y) < SLAM_R && player.jz < 6 && player.invuln <= 0 && !player.fly) knock(Math.sign(player.x - boss.x) || 1, 'GROUND SLAM!', 'Jump (Space) when the blue ring shows!', '❄️', 3, true);
-      }
-    } else { boss.slamT -= dt; if (boss.slamT <= 0) { boss.slamT = angry ? 3 : 4.5; boss.warn = .9; } }
-    if (d < 85 && player.invuln <= 0 && !player.fly) knock(Math.sign(player.x - boss.x) || 1, `The ${DROP.boss} stomped you!`, '', '❄️', 2, true);
+    if (dist(player.x, player.y, boss.x, boss.y) < 85 && player.invuln <= 0 && !player.fly) knock(Math.sign(player.x - boss.x) || 1, `The ${DROP.boss} stomped you!`, '', '❄️', 2, true);
   }
   for (const b of bossBalls) {
     b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt;
@@ -2714,20 +2756,27 @@ function updateBoss(dt) {
   }
   bossBalls = bossBalls.filter(b => b.t < 2 && !b.hit);
 }
+function killBoss() {
+  const ev = evState(), k = boss.k, first = ev.bossDone !== k;
+  bossKilledK = k; ev.bossDone = k;
+  burst(boss.x, boss.y - 80, '#FFFFFF', 40); burst(boss.x, boss.y - 80, '#7FD8F5', 30); if (!reduce) shake = 10; sfx.hatch(true);
+  if (first) {
+    ev.shards += BOSS_SHARDS; ev.kills = (ev.kills || 0) + 1;
+    floatText(boss.x, boss.y - 200, `+${BOSS_SHARDS} ❄️`, '#7FD8F5', 1.6);
+    toast('g-frostgiant', party ? `Your party beat the ${DROP.boss}!` : `You beat the ${DROP.boss}!`, `+${BOSS_SHARDS} shards. Spend them in the Shard Shop (🎄 Event button).`, false, true);
+  } else toast('g-frostgiant', `Your party beat the ${DROP.boss}!`, 'You already got shards for this one.');
+  boss = null; bossBalls = []; save(); syncHud(); sendPresence(true);
+}
 // called by the bat: hit the boss if it is close
 function hitBoss() {
   if (!boss || modalOpen || player.batCd > 0 || dist(player.x, player.y, boss.x, boss.y) > 150) return false;
   player.batCd = .45; player.swingT = .28; player.fx = Math.sign(boss.x - player.x) || player.fx; sfx.swing();
   const dmg = Math.max(1, Math.round(batItem(G.bat).power * 2));
-  boss.hp -= dmg; boss.hurt = .2; boss.lastHit = performance.now(); sfx.bonk();
+  if (bossDmg.k !== boss.k) bossDmg = { k: boss.k, d: 0 };
+  bossDmg.d += dmg; boss.hp -= dmg; boss.hurt = .2; boss.lastHit = performance.now(); sfx.bonk(); swingSeq++;
   floatText(boss.x + rand(-30, 30), boss.y - 170, '-' + dmg, '#7FD8F5', .8); burst(boss.x, boss.y - 80, '#CFE8F8', 8);
-  if (boss.hp <= 0) {
-    const ev = evState(); ev.bossDone = boss.k; ev.shards += BOSS_SHARDS; ev.kills = (ev.kills || 0) + 1;
-    burst(boss.x, boss.y - 80, '#FFFFFF', 40); burst(boss.x, boss.y - 80, '#7FD8F5', 30); if (!reduce) shake = 10; sfx.hatch(true);
-    floatText(boss.x, boss.y - 200, `+${BOSS_SHARDS} ❄️`, '#7FD8F5', 1.6);
-    toast('g-frostgiant', `You beat the ${DROP.boss}!`, `+${BOSS_SHARDS} shards. Spend them in the Shard Shop (🎄 Event button).`, false, true);
-    boss = null; bossBalls = []; save(); syncHud();
-  }
+  if (boss.hp <= 0) killBoss();
+  sendPresence(true);
   return true;
 }
 function drawBoss(t, xs, xe) {
@@ -3049,7 +3098,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 99;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 100;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
