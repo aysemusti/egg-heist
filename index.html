@@ -1232,7 +1232,8 @@ function mineRock() {
 }
 function swingBat() {
   if (modalOpen || player.batCd > 0) return;
-  if (mineRock()) return;
+  const friendNear = party && zoneAt(player.x) !== 'hub' && lastFriends.some(fr => Math.abs(fr.v.y - player.y) <= 60 && Math.abs(fr.v.x - player.x) <= 95);
+  if (!friendNear && mineRock()) return;
   if (hitBoss()) return;
   if (!party) return;
   // homes are a safe zone: no hitting there
@@ -1933,7 +1934,7 @@ let allPeers = [], seenAt = {}, hbSeen = {};
 function refreshPeers(quiet) {
   const now = Date.now(), key = p => p.by ? 'u:' + p.by : (p.presence && typeof p.presence.n === 'string' ? 'n:' + p.presence.n : 'p:' + p.peer);
   // players who send a heartbeat must keep it ticking: an old copy of someone who went offline stops ticking and is hidden
-  let list = allPeers.filter(p => now - (seenAt[p.peer] || 0) < (p.presence && p.presence.hb !== undefined ? 10000 : 20000));
+  let list = allPeers.filter(p => now - (seenAt[p.peer] || 0) < (p.presence && p.presence.al !== undefined ? 10000 : 20000));
   const newest = {};
   for (const p of list) { const k = key(p), o = newest[k]; if (!o || (seenAt[p.peer] || 0) > (seenAt[o.peer] || 0)) newest[k] = p; }
   list = list.filter(p => newest[key(p)] === p || now - (seenAt[p.peer] || 0) < 3000);
@@ -1946,13 +1947,13 @@ function onPartyPeers(ch) {
   allPeers = ch.peers.filter(p => !p.isMe && p.kind === 'viewer');
   const now = Date.now();
   for (const p of ch.joined.concat(ch.updated)) {
-    const hb = p.presence && p.presence.hb;
+    const hb = p.presence && p.presence.al;
     // a player only counts as here once their heartbeat changes (a frozen copy never does)
     if (hb === undefined) seenAt[p.peer] = now;
     else if (hbSeen[p.peer] === undefined) hbSeen[p.peer] = hb;
     else if (hbSeen[p.peer] !== hb) { hbSeen[p.peer] = hb; seenAt[p.peer] = now; }
   }
-  for (const p of allPeers) if (!seenAt[p.peer] && !(p.presence && p.presence.hb !== undefined)) seenAt[p.peer] = now;
+  for (const p of allPeers) if (!seenAt[p.peer] && !(p.presence && p.presence.al !== undefined)) seenAt[p.peer] = now;
   for (const p of ch.left) { delete seenAt[p.peer]; delete hbSeen[p.peer]; }
   refreshPeers(true);
   const ids = partyPeers.map(p => p.by).filter(Boolean);
@@ -1976,7 +1977,7 @@ function sendPresence(force) {
     z: scene === 'hub' ? -1 : scene, c: player.carry ? [player.carry.r, player.carry.b, player.carry.es || 0, player.carry.sid || ''] : null, h: lastHatch || null,
     lk: [G.cos.shirt, G.cos.hat, G.cos.back, G.cos.tone], rd: rideP() ? [rideP().sid, rideP().f || 0, rideP().mut || '', rideP().z || 0] : null,
     j: Math.round(player.jz), em: player.emote ? [player.emote.id, emoteSeq] : null, v: GAME_VERSION, bt: G.bat || 'wood', ps: G.penSkin || 'default', tk: myTaken.slice(-30), dr: myDrops.slice(-6), hb: myHit, sw: swingSeq,
-    ck: [Math.floor(G.clock), partyDay], tl: G.tL, pl: G.pL, bs: bossPresence(), hb: Math.floor(Date.now() / 3000),
+    ck: [Math.floor(G.clock), partyDay], tl: G.tL, pl: G.pL, bs: bossPresence(), al: Math.floor(Date.now() / 3000),
     pe: G.pen.filter(q => q.egg).slice(0, 24).map(q => [q.r, q.b, q.es || 0, q.mut || '', Math.round(clamp(1 - q.left / RAR[q.r].hatch, 0, 1) * 10), q.sid || '']),
     pp: G.pen.filter(q => !q.egg).slice(0, 24).map(q => [q.sid, q.f || 0, q.z || 0, q.mut || '']) };
   const key = JSON.stringify(pres);
@@ -3178,7 +3179,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 109;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 110;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
