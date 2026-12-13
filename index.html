@@ -1215,7 +1215,8 @@ function update(dt) {
   }
   player.moving = ix !== 0 || iy !== 0;
   // carrying an egg takes speed away: its rarity and its size add together
-  const rq = rideP(), v = (G.slow ? 200 : speedPx(Math.max(0, Math.min(G.speed, MOVE_SPEED_CAP) - carryLoss(player.carry)))) * (rq && !G.slow ? RIDE_MULT[SPECIES[rq.sp].r] : 1);
+  const rq = rideP(); let v = (G.slow ? 200 : speedPx(Math.max(0, Math.min(G.speed, MOVE_SPEED_CAP) - carryLoss(player.carry)))) * (rq && !G.slow ? RIDE_MULT[SPECIES[rq.sp].r] : 1);
+  if (!G.slow) v = Math.min(v, speedPx(MOVE_SPEED_CAP));   // riding a mount can't go past the 80k top speed
   if (player.moving && G.cos.trail !== 'none') { trailT -= dt; if (trailT <= 0) { trailT = .045; spawnTrail(player.x, player.y, G.cos.trail, performance.now() / 1000); } }
   if (player.moving) { const n = Math.max(1, Math.ceil(v * dt / 14)); for (let k = 0; k < n; k++) { player.x += ix * v * dt / n; player.y += iy * v * dt / n; pushOut(player, 16); } if (Math.abs(ix) > .1) player.fx = Math.sign(ix); player.step += dt * (6 + v / 40); }
   player.x = clamp(player.x, plotMinX() + 20, worldW - 20); player.y = clamp(player.y, 30, worldH - 20);
@@ -2729,7 +2730,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 95;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 96;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
