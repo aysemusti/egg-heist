@@ -610,7 +610,7 @@ const TREAD_MAX = 31, PEN_MAX = 22;
 const TREAD_GAIN = [0, 1, 5, 10, 15, 20, 30, 40, 50, 65, 80, 100, 120, 145, 170, 200, 240, 280, 330, 380, 450, 520, 600, 700, 800, 950, 1100, 1300, 1500, 1750, 2000, 2500];
 const treadIdle = L => TREAD_GAIN[L] || 1;
 const treadCost = L => (L <= 1 ? 2.5 : 100) * [0, 40, 300, 1800, 9000, 40000, 180000, 800000, 3500000, 15000000, 70e6, 300e6, 1.3e9, 6e9, 30e9, 150e9, 800e9, 4e12, 20e12, 100e12,
-  500e12, 2.5e15, 12e15, 60e15, 300e15, 1.5e18, 7.5e18, 40e18, 200e18, 1e21][L];       // cost to go from L to L+1
+  500e12, 2.5e15, 12e15, 60e15, 300e15, 1.5e18, 7.5e18, 40e18, 200e18, 1e21, 5e21][L];       // cost to go from L to L+1
 // how running moves you: more speed is faster, but it levels off very high up
 const MOVE_SPEED_CAP = 80000;   // running speed stops growing at 80k, even if your speed number keeps going up
 const penSlots = L => 2 + L;
@@ -1195,7 +1195,7 @@ function tryGrab() {
 }
 function tap() {
   if (modalOpen) return;
-  if (nearEgg) tryGrab(); else if (nearPet) adoptPet(); else if (nearTrader) openTrader(); else jump();
+  if (nearEgg) tryGrab(); else if (nearPet) adoptPet(); else if (nearTrader) openTrader(); else if (nearRock) mineRock(); else jump();
 }
 // put down the egg you are carrying, right where you stand (in a party everyone sees it)
 function dropCarry() {
@@ -1219,8 +1219,20 @@ function knock(dir, title, sub, icon, power = 1, keepEgg = false) {
   if (title) toast(icon || '💥', title, sub || '', true);
   save();
 }
+function mineRock() {
+  const rk = nearRock; if (!rk || modalOpen || player.batCd > 0) return false;
+  if (rk.hp === undefined) { rk.hp = rk.n > 1 ? 6 : 3; rk.max = rk.hp; }
+  player.batCd = .32; player.swingT = .28; swingSeq++; player.fx = Math.sign(rk.x - player.x) || player.fx; sfx.swing();
+  rk.hp--; rk.hurt = .15; burst(rk.x, rk.y - 6, '#8A7A7A', 6); if (!reduce) shake = Math.max(shake, 1.5);
+  if (rk.hp <= 0) {
+    rocksOnGround.splice(rocksOnGround.indexOf(rk), 1); nearRock = null;
+    G.rocks = (G.rocks || 0) + rk.n; sfx.grab(); burst(rk.x, rk.y, '#FF9A3A', 16); floatText(rk.x, rk.y - 30, `+${rk.n} 🪨`, '#FFB13B', 1); save(); syncHud();
+  }
+  return true;
+}
 function swingBat() {
   if (modalOpen || player.batCd > 0) return;
+  if (mineRock()) return;
   if (hitBoss()) return;
   if (!party) return;
   // homes are a safe zone: no hitting there
@@ -1652,7 +1664,7 @@ function syncHud() {
   $('spdBar').style.width = (nextB ? (G.speed - prevReq) / (nextB.guard.lv - prevReq) * 100 : 100).toFixed(1) + '%';
   $('spdCap').textContent = '+' + fmt(treadIdle(G.tL)) + '/s';
   $('dropBtn').hidden = !player.carry;
-  $('hitBtn').hidden = !party && !(boss && Math.abs(player.x - boss.x) < 1400);
+  $('hitBtn').hidden = !party && !nearRock && !(boss && Math.abs(player.x - boss.x) < 1400);
   $('hitBtn').style.opacity = zoneAt(player.x) === 'hub' && !boss ? '.45' : '1';
   $('eventBtn').hidden = !eventOn();
   { const bp = $('bossPill'); bp.hidden = !eventOn() && !boss; if (!bp.hidden) bp.textContent = boss ? `❄️ ${DROP.boss} in the ${bossWhere()}! ${Math.max(0, Math.ceil(boss.hp))}/${BOSS_HP} HP` : `❄️ Next ${DROP.boss} in ${timeLeft(nextBossIn())}`; }
@@ -1697,7 +1709,7 @@ function syncHud() {
     else if (nearEgg) h = 'Press Space or tap GRAB to pick up the egg.';
     else if (boss && dist(player.x, player.y, boss.x, boss.y) < 600) h = `Hit the ${DROP.boss} with F or HIT. When the blue ring shows, JUMP (Space)! It heals if you stop hitting.`;
     else if (nearTrader) h = G.speed < TRADER_SPEED ? `The trader only trades with players who have ${fmt(TRADER_SPEED)} speed.` : 'Press Space or tap TRADE to swap meteor rocks for mutations and eggs.';
-    else if (scene === THUNDER && meteorOn()) h = 'Meteor rain! Walk over the glowing rocks to collect them.';
+    else if (scene === THUNDER && (meteorOn() || nearRock)) h = nearRock ? 'Hit the rock with your pickaxe (F, HIT or Space) until it breaks!' : 'Meteor rain! Walk to a glowing rock and break it with your pickaxe.';
     else if (party && lastFriends.some(fr => Math.abs(fr.v.x - player.x) < 400)) h = 'Press F or tap HIT to swing your bat. A friend you hit drops their egg!';
     else h = `Walk up to an egg. The ${B.guard.name.toLowerCase()} only chases you once you take one of its eggs, and the rarest sit by its nest.`;
   }
@@ -2432,7 +2444,7 @@ const traderPos = () => ({ x: ZX(THUNDER) + TRADER.x, y: TRADER.y });
 // Meteor rain comes now and then, at the same moments for everyone (it follows the real clock):
 // every 2.5 minutes there is a 1 in 3 chance of 45 seconds of meteors. The owner can also start one.
 const METEOR_WIN = 150000, METEOR_LEN = 45000;
-let meteorBlock = 0, meteorUntil = 0, meteors = [], rocksOnGround = [], meteorT = 0, meteorWas = false, nearTrader = false;
+let meteorBlock = 0, meteorUntil = 0, meteors = [], rocksOnGround = [], meteorT = 0, meteorWas = false, nearTrader = false, nearRock = null;
 function meteorOn() {
   if (isNight()) return false;
   const now = Date.now(), w = Math.floor(now / METEOR_WIN);
@@ -2470,16 +2482,14 @@ function updateMeteors(dt) {
   }
   for (const m of meteors) {
     m.t += dt;
-    if (m.t >= .9 && !m.landed) { m.landed = true; rocksOnGround.push({ x: m.x, y: m.y, n: m.big ? 3 : 1, age: 0 }); if (scene === THUNDER && Math.abs(m.x - player.x) < 900) { burst(m.x, m.y, '#FF9A3A', 14); shake = Math.max(shake, m.big ? 5 : 2); } }
+    if (m.t >= .9 && !m.landed) { m.landed = true; rocksOnGround.push({ x: m.x, y: m.y, n: m.big ? 3 : 1, age: 0, hp: m.big ? 6 : 3, max: m.big ? 6 : 3, hurt: 0 }); if (scene === THUNDER && Math.abs(m.x - player.x) < 900) { burst(m.x, m.y, '#FF9A3A', 14); shake = Math.max(shake, m.big ? 5 : 2); } }
   }
   meteors = meteors.filter(m => m.t < 1.2);
   for (const rk of rocksOnGround) rk.age += dt;
   rocksOnGround = rocksOnGround.filter(rk => rk.age < 75 && !isNight());
-  // walking over a rock picks it up
-  if (scene === THUNDER) for (let i = rocksOnGround.length - 1; i >= 0; i--) {
-    const rk = rocksOnGround[i];
-    if (dist(player.x, player.y, rk.x, rk.y) < 38) { rocksOnGround.splice(i, 1); G.rocks = (G.rocks || 0) + rk.n; sfx.grab(); floatText(rk.x, rk.y - 30, `+${rk.n} 🪨`, '#FFB13B', 1); }
-  }
+  // rocks must be broken with the pickaxe: stand next to one and hit it (F, HIT or Space)
+  nearRock = null;
+  if (scene === THUNDER) { let bd = 75; for (const rk of rocksOnGround) { rk.hurt = Math.max(0, (rk.hurt || 0) - dt); const d = dist(player.x, player.y, rk.x, rk.y); if (d < bd) { bd = d; nearRock = rk; } } }
   const tp = traderPos(); nearTrader = scene === THUNDER && dist(player.x, player.y, tp.x, tp.y) < 90;
 }
 function drawThunder(t, xs, xe) {
@@ -2498,6 +2508,14 @@ function drawThunder(t, xs, xe) {
     ctx.fillStyle = `rgba(255,140,40,${.25 + .2 * glow})`; ctx.beginPath(); ctx.arc(rk.x, rk.y, s2 + 10, 0, 7); ctx.fill();
     ctx.fillStyle = '#4A3A3A'; ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283; ctx.lineTo(rk.x + Math.cos(a) * s2 * (k % 2 ? .8 : 1), rk.y + Math.sin(a) * s2 * .8); } ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#FF9A3A'; ctx.beginPath(); ctx.arc(rk.x - s2 * .2, rk.y - s2 * .2, s2 * .35, 0, 7); ctx.fill();
+    if (rk.hp !== undefined && rk.hp < rk.max) {
+      ctx.strokeStyle = '#1A1010'; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let k = 0; k < rk.max - rk.hp; k++) { const a = k * 2.1 + 0.4; ctx.moveTo(rk.x, rk.y); ctx.lineTo(rk.x + Math.cos(a) * s2 * .9, rk.y + Math.sin(a) * s2 * .7); }
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(0,0,0,.45)'; roundRect(ctx, rk.x - 18, rk.y - s2 - 16, 36, 6, 3); ctx.fill();
+      ctx.fillStyle = '#FFB13B'; roundRect(ctx, rk.x - 18, rk.y - s2 - 16, 36 * rk.hp / rk.max, 6, 3); ctx.fill();
+    }
+    if (rk === nearRock) { ctx.strokeStyle = `rgba(255,255,255,${.5 + .4 * glow})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(rk.x, rk.y, s2 + 14, 0, 7); ctx.stroke(); }
   }
   // falling meteors
   for (const m of meteors) {
@@ -3160,7 +3178,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 107;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 108;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -3629,7 +3647,7 @@ const TR_RULES = [
   [/^The admin treadmill gives you (.+) speed every second!$/, 'Yönetici koşu bandı sana saniyede $1 hız veriyor!'],
   [/^🌟 DIVINE egg in (.+)$/, '🌟 İLAHİ yumurta: $1'],
   [/^Run there and collect the glowing meteor rocks.*$/, 'Oraya koş ve parlayan meteor taşlarını topla. Tüccar onları mutasyon ve yumurtayla takas eder.'],
-  [/^Rocks still on the ground.*$/, 'Yerde kalan taşlar bir süre daha toplanabilir.'], [/^You need (\d+) rocks\.$/, '$1 taş gerekiyor.'],
+  [/^Hit the rock with your pickaxe.*$/, 'Kazmanla taşa vur (F, VUR veya Boşluk), kırılana kadar!'], [/^Meteor rain! Walk to a glowing rock.*$/, 'Meteor yağmuru! Parlayan bir taşa git ve kazmanla kır.'], [/^Rocks still on the ground.*$/, 'Yerde kalan taşlar bir süre daha toplanabilir.'], [/^You need (\d+) rocks\.$/, '$1 taş gerekiyor.'],
   [/^Traded for an? (.+) mutation$/, 'Takas: $1 mutasyonu'], [/^Traded for an? (.+) egg$/, 'Takas: $1 yumurta'], [/^(.+) egg$/, '$1 yumurta'],
   [/^Press Space or tap TRADE.*$/, 'Meteor taşlarını mutasyon ve yumurtayla takas etmek için Boşluk\'a bas ya da TAKAS\'a dokun.'],
   [/^Meteor rain! Walk over.*$/, 'Meteor yağmuru! Toplamak için parlayan taşların üstünden yürü.'],
@@ -3868,6 +3886,11 @@ const batItem = id => BATS.find(b => b.id === id) || BATS[0];
 const batOwned = id => batItem(id).price === 0 || (G.bats || []).includes(id);
 // the bat shape, drawn along -y from the handle at (0, 0)
 function drawBatShape(c, type, t) {
+  if (type === 'pickaxe') {
+    c.fillStyle = '#8A5A35'; c.strokeStyle = '#3A2418'; c.lineWidth = 1.5; c.beginPath(); c.rect(-1.8, -32, 3.6, 32); c.fill(); c.stroke();
+    c.fillStyle = '#B8C2CC'; c.beginPath(); c.moveTo(-15, -26); c.quadraticCurveTo(0, -38, 15, -26); c.quadraticCurveTo(0, -33, -15, -26); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#6E7884'; c.fillRect(-3, -34, 6, 6); return;
+  }
   const body = () => { c.beginPath(); c.moveTo(-1.6, 0); c.lineTo(-3.8, -30); c.quadraticCurveTo(0, -35.5, 3.8, -30); c.lineTo(1.6, 0); c.closePath(); };
   const fills = { wood: '#B07A45', stone: '#8E8E96', iron: '#C8D0DA', gold: '#F2C230', ruby: '#D8203C', ice: '#BFEFFF', fire: '#3A1A10', lightning: '#2B2E48', cosmic: '#2A1E5A', candycane: '#FFFFFF' };
   c.lineWidth = 1.5; c.strokeStyle = type === 'candycane' ? '#B8322A' : type === 'ice' ? '#5AB0E0' : type === 'gold' ? '#A87A10' : '#3A2418';
@@ -5567,7 +5590,7 @@ function drawPlayer(t) {
   const em = player.emote, dance = em && em.id === 'dance' ? Math.abs(Math.sin(t * 10)) * 10 : 0;
   const jz = player.jz + dance;
   if (jz) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(player.x, player.y + 4, 14, 5, 0, 0, 7); ctx.fill(); }
-  drawKid(player.x, player.y - jz, dance ? (Math.sin(t * 5) > 0 ? 1 : -1) : player.fx, (player.moving || onTread) && !jz, player.step, player.carry, Object.assign(myLook(), { bat: party || (boss && Math.abs(player.x - boss.x) < 1600) ? (player.swingT ? 1 - player.swingT / .28 : -1) : undefined, ns: jz ? 1 : 0 }), t, player.invuln > 0 && Math.floor(t * 12) % 2 ? .45 : 0);
+  drawKid(player.x, player.y - jz, dance ? (Math.sin(t * 5) > 0 ? 1 : -1) : player.fx, (player.moving || onTread) && !jz, player.step, player.carry, Object.assign(myLook(), scene === THUNDER && (nearRock || rocksOnGround.length) && !(boss && Math.abs(player.x - boss.x) < 1600) ? { batType: 'pickaxe' } : {}, { bat: party || nearRock || (scene === THUNDER && rocksOnGround.length) || (boss && Math.abs(player.x - boss.x) < 1600) ? (player.swingT ? 1 - player.swingT / .28 : -1) : undefined, ns: jz ? 1 : 0 }), t, player.invuln > 0 && Math.floor(t * 12) % 2 ? .45 : 0);
   if (em) drawEmoteBubble(player.x, player.y - jz - (player.carry ? 132 : 98), em.id, em.t);
 }
 
