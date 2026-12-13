@@ -696,10 +696,19 @@ function drawMount(q, x, y, fx, moving, step, t) {
   return size * .3 + bob;
 }
 const mutOf = p => p && MUT[p.mut] ? MUT[p.mut] : null;
+// an egg can hold several different mutations: p.mut is the strongest (it sets the look), p.mx holds the others
+const mutsOf = p => p ? [p.mut].concat(Array.isArray(p.mx) ? p.mx : []).filter((k, i, a) => MUT[k] && a.indexOf(k) === i) : [];
+const mutMult = p => mutsOf(p).reduce((a, k) => a * MUT[k].mult, 1);
+function addMut(p, k) {
+  const all = mutsOf(p); if (!MUT[k] || all.includes(k)) return false;
+  all.push(k); all.sort((a, b) => MUT[b].mult - MUT[a].mult);
+  p.mut = all[0]; if (all.length > 1) p.mx = all.slice(1); else delete p.mx;
+  return true;
+}
 function pickMut() { let r = Math.random() * MUT_KEYS.reduce((a, k) => a + MUT[k].w, 0); for (const k of MUT_KEYS) { if ((r -= MUT[k].w) < 0) return k; } return 'bronze'; }
-const petInc = p => petIncome(SPECIES[p.sp]) * FUSE[p.f || 0].mult * SIZES[p.z || 0].mult * (mutOf(p) ? mutOf(p).mult : 1) * (evOn('money') ? 2 : 1);
-const petSell = p => sellValue(SPECIES[p.sp]) * FUSE[p.f || 0].mult * SIZES[p.z || 0].mult * (mutOf(p) ? mutOf(p).mult : 1);
-const petName = p => [SIZES[p.z || 0].name, mutOf(p) ? mutOf(p).name : '', FUSE[p.f || 0].name, SPECIES[p.sp].name].filter(Boolean).join(' ');
+const petInc = p => petIncome(SPECIES[p.sp]) * FUSE[p.f || 0].mult * SIZES[p.z || 0].mult * mutMult(p) * (evOn('money') ? 2 : 1);
+const petSell = p => sellValue(SPECIES[p.sp]) * FUSE[p.f || 0].mult * SIZES[p.z || 0].mult * mutMult(p);
+const petName = p => [SIZES[p.z || 0].name, mutsOf(p).map(k => MUT[k].name).join(' '), FUSE[p.f || 0].name, SPECIES[p.sp].name].filter(Boolean).join(' ');
 const FUSER = { x: 175, y: 640 };
 // Animal sizes: bigger animals look bigger and earn more
 const SIZES = [{ name: '', mult: 1, scale: 1 }, { name: 'Big', mult: 2, scale: 1.3 }, { name: 'Huge', mult: 5, scale: 1.65 }];
@@ -1450,24 +1459,26 @@ const mutForm = { mutPick: '', mutEgg: '', mountPet: '' };
 function applyMutation() {
   const k = mutForm.mutPick, id = +mutForm.mutEgg;
   if (!MUT[k] || !((G.muts || {})[k] > 0)) { toast('🧪', 'Pick a mutation you have', '', true); return; }
-  const egg = G.pen.concat(G.inv).find(q => q.id === id && q.egg && !q.mut);
-  if (!egg) { toast('🥚', 'Pick an egg first', 'Only eggs without a mutation can get one.', true); return; }
-  G.muts[k]--; egg.mut = k; sfx.hatch(true);
-  toast('🧪', `Your egg is now ${MUT[k].name}!`, `The ${SPECIES[egg.sp] && egg.r ? RAR[egg.r].name.toLowerCase() : ''} animal inside will hatch ${MUT[k].name} and earn ×${MUT[k].mult}.`);
+  const egg = G.pen.concat(G.inv).find(q => q.id === id && q.egg);
+  if (!egg) { toast('🥚', 'Pick an egg first', '', true); return; }
+  if (mutsOf(egg).includes(k)) { toast('🧪', `This egg is already ${MUT[k].name}`, 'Pick a different mutation for it.', true); return; }
+  G.muts[k]--; addMut(egg, k); sfx.hatch(true);
+  const names = mutsOf(egg).map(m => MUT[m].name).join(' + ');
+  toast('🧪', `Your egg is now ${names}!`, `The animal inside will earn ×${fmt(mutMult(egg))}${mutsOf(egg).length > 1 ? ' (the mutations multiply!)' : ''}.`);
   mutForm.mutEgg = ''; save(); renderTab();
 }
 function mutationsHTML() {
   const muts = G.muts || {}, owned = MUT_KEYS.filter(k => muts[k] > 0);
-  const eggs = G.pen.concat(G.inv).filter(q => q.egg && !q.mut);
   if (!owned.includes(mutForm.mutPick)) mutForm.mutPick = owned[0] || '';
+  const eggs = G.pen.concat(G.inv).filter(q => q.egg && !mutsOf(q).includes(mutForm.mutPick));
   if (!eggs.some(q => String(q.id) === String(mutForm.mutEgg))) mutForm.mutEgg = eggs[0] ? String(eggs[0].id) : '';
-  const eggLabel = q => `${q.es ? EGG_SIZES[q.es].name + ' ' : ''}${RAR[q.r].name} ${BIOMES[q.b].name} egg${G.pen.includes(q) ? ' (pen)' : ' (bag)'}`;
+  const eggLabel = q => `${q.es ? EGG_SIZES[q.es].name + ' ' : ''}${RAR[q.r].name} ${BIOMES[q.b].name} egg${mutsOf(q).length ? ' [' + mutsOf(q).map(m => MUT[m].name).join(' + ') + ']' : ''}${G.pen.includes(q) ? ' (pen)' : ' (bag)'}`;
   return `<div class="up mut-box"><h3>Mutations</h3>
     <div class="mut-list">${MUT_KEYS.map(k => `<span class="chip mut-${k}${muts[k] > 0 ? '' : ' none'}">${MUT[k].name} ×${MUT[k].mult} · ${muts[k] || 0}</span>`).join('')}</div>
     ${owned.length && eggs.length ? `<div class="adm adm-row"><label>Mutation<select id="mutPick">${owned.map(k => `<option value="${k}"${mutForm.mutPick === k ? ' selected' : ''}>${MUT[k].name} (you have ${muts[k]})</option>`).join('')}</select></label>
       <label>Egg<select id="mutEgg">${eggs.map(q => `<option value="${q.id}"${String(q.id) === mutForm.mutEgg ? ' selected' : ''}>${esc(eggLabel(q))}</option>`).join('')}</select></label></div>
       <button class="buy" data-mutapply="1">Apply to egg</button>`
-      : `<p class="note">${owned.length ? 'Get an egg first, then put a mutation on it here.' : 'You find mutations when your eggs hatch. Put one on an egg and the animal hatches with a new look and more money.'}</p>`}
+      : `<p class="note">${owned.length ? 'Every egg already has this mutation. Pick another one, or get a new egg.' : 'You find mutations when your eggs hatch. Put one on an egg and the animal hatches with a new look and more money.'}</p>`}
   </div>${mountHTML()}`;
 }
 function mountHTML() {
@@ -1483,8 +1494,8 @@ function bagHTML() {
   const carry = player.carry && scene === 'hub';
   const rows = G.inv.slice().reverse().map(p => {
     const sp = SPECIES[p.sp];
-    if (p.egg) return `<div class="row"><span class="eggic" style="background:${mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg};box-shadow:inset -3px -3px 0 rgba(0,0,0,.1),0 0 0 3px ${RAR[p.r].color}"></span><div class="info"><span class="nm">${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${BIOMES[p.b].name} egg <span class="chip ${p.r}">${RAR[p.r].name}</span>${mutOf(p) ? ` <span class="chip mut-${p.mut}">${mutOf(p).name}</span>` : ''}</span><span class="sub">Paused · hatches ${Math.ceil(p.left)}s after it goes in the pen</span></div><button class="sell" data-topen="${p.id}">Put in pen</button></div>`;
-    return `<div class="row">${modelTag(sp.id, 'em', p.f || 0, p.mut)}<div class="info"><span class="nm">${esc(petName(p))} <span class="chip ${sp.r}">${RAR[sp.r].name}</span>${p.f ? ` <span class="chip F${p.f}">${FUSE[p.f].name}</span>` : ''}${p.z ? ` <span class="chip Z${p.z}">${SIZES[p.z].name}</span>` : ''}${mutOf(p) ? ` <span class="chip mut-${p.mut}">${mutOf(p).name}</span>` : ''}${p.mt ? ' <span class="chip mut-mount">Mount</span>' : ''}</span><span class="sub">${BIOMES[sp.b].name} · earns $${fmt(petInc(p))}/s in the pen</span></div><div class="bag-btns">${p.mt ? `<button class="sell${G.ride === p.id ? ' riding' : ''}" data-ride="${p.id}">${G.ride === p.id ? 'Get off' : 'Ride'}</button>` : ''}<button class="sell" data-topen="${p.id}">Put in pen</button><button class="sell" data-bagsell="${p.id}">Sell $${fmt(petSell(p))}</button></div></div>`;
+    if (p.egg) return `<div class="row"><span class="eggic" style="background:${mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg};box-shadow:inset -3px -3px 0 rgba(0,0,0,.1),0 0 0 3px ${RAR[p.r].color}"></span><div class="info"><span class="nm">${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${BIOMES[p.b].name} egg <span class="chip ${p.r}">${RAR[p.r].name}</span>${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}</span><span class="sub">Paused · hatches ${Math.ceil(p.left)}s after it goes in the pen</span></div><button class="sell" data-topen="${p.id}">Put in pen</button></div>`;
+    return `<div class="row">${modelTag(sp.id, 'em', p.f || 0, p.mut)}<div class="info"><span class="nm">${esc(petName(p))} <span class="chip ${sp.r}">${RAR[sp.r].name}</span>${p.f ? ` <span class="chip F${p.f}">${FUSE[p.f].name}</span>` : ''}${p.z ? ` <span class="chip Z${p.z}">${SIZES[p.z].name}</span>` : ''}${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}${p.mt ? ' <span class="chip mut-mount">Mount</span>' : ''}</span><span class="sub">${BIOMES[sp.b].name} · earns $${fmt(petInc(p))}/s in the pen</span></div><div class="bag-btns">${p.mt ? `<button class="sell${G.ride === p.id ? ' riding' : ''}" data-ride="${p.id}">${G.ride === p.id ? 'Get off' : 'Ride'}</button>` : ''}<button class="sell" data-topen="${p.id}">Put in pen</button><button class="sell" data-bagsell="${p.id}">Sell $${fmt(petSell(p))}</button></div></div>`;
   }).join('');
   return `
     <div><h3>Your bag · ${G.inv.length}/${BAG_MAX}</h3><p class="note">Keep animals and eggs you are not using. In the bag, animals don't earn money and eggs don't hatch, but they don't take up pen slots either. Pen ${G.pen.length}/${penSlots(G.pL)}.</p></div>
@@ -1661,6 +1672,7 @@ function fuse(key) {
   const used = [...list].sort((a, b) => (a.z || 0) - (b.z || 0)).slice(0, 3), base = used[0];
   G.pen = G.pen.filter(p => !used.includes(p)); used.forEach(p => delete petPos[p.id]);
   const np = { id: G.nextId++, egg: false, sp: base.sp, sid: base.sid || SPECIES[base.sp].id, b: base.b, r: base.r, f: tier + 1, z: Math.max(...used.map(q => q.z || 0)), mut: used.map(q => q.mut).filter(k => MUT[k]).sort((a, b) => MUT[b].mult - MUT[a].mult)[0] };
+  for (const q of used) for (const k of mutsOf(q)) addMut(np, k);
   G.pen.push(np);
   const sid = SPECIES[np.sp].id; G.fusedFound[sid] = Math.max(G.fusedFound[sid] || 0, np.f);
   fuseFx = 1.2; sfx.hatch(true); if (scene === 'hub') burst(FUSER.x, FUSER.y - 40, np.f === 2 ? '#FFD23F' : '#C86AFF', 30);
@@ -1811,7 +1823,7 @@ $('placeDone').onclick = stopPlacing;
 $('bagBtn').onclick = () => openModal('bag');
 $('styleBtn').onclick = () => openModal('style');
 $('langBtn').onclick = () => setLang(LANG === 'tr' ? 'en' : 'tr');
-const keepAdm = ev => { if (ev.target.id && ev.target.id in admForm) admForm[ev.target.id] = ev.target.value; if (ev.target.id && ev.target.id in mutForm) mutForm[ev.target.id] = ev.target.value; };
+const keepAdm = ev => { if (ev.target.id && ev.target.id in admForm) admForm[ev.target.id] = ev.target.value; if (ev.target.id && ev.target.id in mutForm) { mutForm[ev.target.id] = ev.target.value; if (ev.target.id === 'mutPick' && ev.type === 'change') renderTab(); } };
 $('sheetBody').addEventListener('input', keepAdm); $('sheetBody').addEventListener('change', keepAdm);
 $('sheetBody').addEventListener('change', ev => { if (ev.target.id === 'admGiftAnimal' || ev.target.id === 'admSpawnAnimal') renderTab(); });
 $('sheetBody').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'partyCode') joinParty(ev.target.value, 'join'); });
@@ -1879,8 +1891,8 @@ function renderTab() {
       <div><h3>Your pen · ${G.pen.length}/${penSlots(G.pL)}</h3><p class="note">Earning $${fmt(rate)} every second. Sell a pet to free a slot for a better one.</p></div>
       <div class="penlist">${G.pen.length ? G.pen.map(p => {
         const sp = SPECIES[p.sp];
-        if (p.egg) return `<div class="row"><span class="eggic" style="background:${mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg};box-shadow:inset -3px -3px 0 rgba(0,0,0,.1),0 0 0 3px ${RAR[p.r].color}"></span><div class="info"><span class="nm">${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${BIOMES[p.b].name} egg <span class="chip ${p.r}">${RAR[p.r].name}</span>${mutOf(p) ? ` <span class="chip mut-${p.mut}">${mutOf(p).name}</span>` : ''}</span><span class="sub" data-left="${p.id}">Hatching in ${Math.ceil(p.left)}s</span></div><button class="sell" data-store="${p.id}">Store</button></div>`;
-        return `<div class="row">${modelTag(sp.id, 'em', p.f || 0, p.mut)}<div class="info"><span class="nm">${esc(petName(p))} <span class="chip ${sp.r}">${RAR[sp.r].name}</span>${p.f ? ` <span class="chip F${p.f}">${FUSE[p.f].name}</span>` : ''}${p.z ? ` <span class="chip Z${p.z}">${SIZES[p.z].name}</span>` : ''}${mutOf(p) ? ` <span class="chip mut-${p.mut}">${mutOf(p).name}</span>` : ''}${p.mt ? ' <span class="chip mut-mount">Mount</span>' : ''}</span><span class="sub">${BIOMES[sp.b].name} · $${fmt(petInc(p))}/s</span></div><div class="bag-btns">${p.mt ? `<button class="sell${G.ride === p.id ? ' riding' : ''}" data-ride="${p.id}">${G.ride === p.id ? 'Get off' : 'Ride'}</button>` : ''}<button class="sell" data-store="${p.id}">Store</button><button class="sell" data-sell="${p.id}">Sell $${fmt(petSell(p))}</button></div></div>`;
+        if (p.egg) return `<div class="row"><span class="eggic" style="background:${mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg};box-shadow:inset -3px -3px 0 rgba(0,0,0,.1),0 0 0 3px ${RAR[p.r].color}"></span><div class="info"><span class="nm">${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${BIOMES[p.b].name} egg <span class="chip ${p.r}">${RAR[p.r].name}</span>${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}</span><span class="sub" data-left="${p.id}">Hatching in ${Math.ceil(p.left)}s</span></div><button class="sell" data-store="${p.id}">Store</button></div>`;
+        return `<div class="row">${modelTag(sp.id, 'em', p.f || 0, p.mut)}<div class="info"><span class="nm">${esc(petName(p))} <span class="chip ${sp.r}">${RAR[sp.r].name}</span>${p.f ? ` <span class="chip F${p.f}">${FUSE[p.f].name}</span>` : ''}${p.z ? ` <span class="chip Z${p.z}">${SIZES[p.z].name}</span>` : ''}${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}${p.mt ? ' <span class="chip mut-mount">Mount</span>' : ''}</span><span class="sub">${BIOMES[sp.b].name} · $${fmt(petInc(p))}/s</span></div><div class="bag-btns">${p.mt ? `<button class="sell${G.ride === p.id ? ' riding' : ''}" data-ride="${p.id}">${G.ride === p.id ? 'Get off' : 'Ride'}</button>` : ''}<button class="sell" data-store="${p.id}">Store</button><button class="sell" data-sell="${p.id}">Sell $${fmt(petSell(p))}</button></div></div>`;
       }).join('') : '<p class="note">Your pen is empty. Bring an egg back from the Forest to get started.</p>'}</div>`;
   } else {
     const n = SPECIES.filter(s => !s.ev && G.found[s.id]).length;
@@ -3216,7 +3228,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 111;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 112;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -3550,6 +3562,7 @@ const TR_EXACT = {
   'Your bag is empty. Tap Store next to a pet or egg in the Pen tab to put it here.': 'Çantan boş. Buraya koymak için Ağıl sekmesinde bir hayvanın ya da yumurtanın yanındaki Sakla\'ya dokun.',
   'Mutations': 'Mutasyonlar', 'Mutation': 'Mutasyon', 'Egg': 'Yumurta', 'Apply to egg': 'Yumurtaya uygula',
   'Get an egg first, then put a mutation on it here.': 'Önce bir yumurta al, sonra buradan ona mutasyon koy.',
+  'Every egg already has this mutation. Pick another one, or get a new egg.': 'Her yumurtada bu mutasyon zaten var. Başka birini seç ya da yeni bir yumurta al.',
   'You find mutations when your eggs hatch. Put one on an egg and the animal hatches with a new look and more money.': 'Yumurtaların çıkınca mutasyon bulursun. Bir yumurtaya koyarsan hayvan yeni bir görünümle çıkar ve daha çok para kazandırır.',
   // Index
   '???': '???', 'Every animal you hatch is recorded here. Undiscovered ones show as shadows.': 'Çıkardığın her hayvan burada kaydedilir. Bulunmayanlar gölge olarak görünür.',
@@ -3706,7 +3719,7 @@ const TR_RULES = [
   [/^The trader only trades with players who have (.+) speed\.?$/, 'Tüccar sadece $1 hızı olan oyuncularla takas eder.'], [/^You have (.+)\. Train on the treadmill and come back!$/, 'Hızın $1. Koşu bandında çalış ve geri gel!'], [/^🔒 needs speed (.+)$/, '🔒 hız $1 gerekli'],
   [/^Gift: (.+)$/, 'Hediye: $1'], [/^You found an? (.+) mutation!$/, '$1 mutasyonu buldun!'],
   [/^Open your Bag to put it on an egg\. (.+) animals earn ×(.+)\.$/, 'Bir yumurtaya koymak için Çantanı aç. $1 hayvanlar ×$2 kazandırır.'],
-  [/^Your egg is now (.+)!$/, 'Yumurtan artık $1!'], [/^The (\w*) ?animal inside will hatch (.+) and earn ×(.+)\.$/, 'İçindeki hayvan $2 olarak çıkacak ve ×$3 kazandıracak.'],
+  [/^Your egg is now (.+)!$/, 'Yumurtan artık $1!'], [/^The animal inside will earn ×(.+?)( \(the mutations multiply!\))?\.$/, (m, x, y) => `İçindeki hayvan ×${x} kazandıracak${y ? ' (mutasyonlar çarpılır!)' : ''}.`], [/^This egg is already (.+)$/, 'Bu yumurta zaten $1'], [/^Pick a different mutation for it\.$/, 'Ona başka bir mutasyon seç.'], [/^The (\w*) ?animal inside will hatch (.+) and earn ×(.+)\.$/, 'İçindeki hayvan $2 olarak çıkacak ve ×$3 kazandıracak.'],
   [/^Sold an? (.+)$/, '$1 satıldı'], [/^You made an? (.+)!$/, '$1 yaptın!'], [/^Earns \$(.+)\/s · freed 2 pen slots$/, '$$$1/sn kazandırır · ağılda 2 yer açıldı'],
   [/^You adopted an? (.+)!$/, '$1 sahiplendin!'], [/^Stored (a|your) (.+)$/, '$2 saklandı'], [/^(.+) is back in the pen$/, '$1 ağıla döndü'], [/^Earning \$(.+)\/s again\.$/, 'Yine $$$1/sn kazandırıyor.'],
   [/^-(.+) speed$/, '-$1 hız'], [/^Treadmill level (\d+)$/, 'Koşu bandı seviye $1'], [/^You gain (.+) speed every second on it$/, 'Üstünde saniyede $1 hız kazanırsın'],
