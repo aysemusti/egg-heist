@@ -616,7 +616,7 @@ const MOVE_SPEED_CAP = 80000;   // running speed stops growing at 80k, even if y
 const penSlots = L => 2 + L;
 const penCost = L => Math.round(25 * Math.pow(2.6, L - 1));
 const penBonus = L => 1 + 0.15 * (L - 1);
-const EVENT_MULT = 1e8;   // event animals earn the same for everyone, so they help new players without breaking the game
+const EVENT_MULT = 1e6;   // event animals earn the same for everyone, so they help new players without breaking the game
 const spMult = sp => sp.ev ? EVENT_MULT : BIOMES[sp.b].mult;
 const petIncome = sp => RAR[sp.r].inc * spMult(sp) * penBonus(G.pL);
 const sellValue = sp => Math.round(RAR[sp.r].inc * spMult(sp) * 25);
@@ -3178,7 +3178,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 108;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 109;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
