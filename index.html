@@ -1655,7 +1655,7 @@ function syncHud() {
   $('hitBtn').hidden = !party && !(boss && Math.abs(player.x - boss.x) < 1400);
   $('hitBtn').style.opacity = zoneAt(player.x) === 'hub' && !boss ? '.45' : '1';
   $('eventBtn').hidden = !eventOn();
-  { const bp = $('bossPill'); bp.hidden = !eventOn() && !boss; if (!bp.hidden) bp.textContent = boss ? `❄️ ${DROP.boss} in the Forest! ${Math.max(0, Math.ceil(boss.hp))}/${BOSS_HP} HP` : `❄️ Next ${DROP.boss} in ${timeLeft(nextBossIn())}`; }
+  { const bp = $('bossPill'); bp.hidden = !eventOn() && !boss; if (!bp.hidden) bp.textContent = boss ? `❄️ ${DROP.boss} in the ${bossWhere()}! ${Math.max(0, Math.ceil(boss.hp))}/${BOSS_HP} HP` : `❄️ Next ${DROP.boss} in ${timeLeft(nextBossIn())}`; }
   { const ev = evState(); $('shardPill').hidden = !(eventOn() && ev.shards > 0); $('shards').textContent = fmt(ev.shards); }
   $('rockPill').hidden = !(G.rocks > 0 || scene === THUNDER); $('rocks').textContent = fmt(G.rocks || 0);
   $('penCnt').textContent = `${G.pen.length}/${penSlots(G.pL)}`;
@@ -2055,7 +2055,7 @@ function partyHTML() {
 // Every player's page claims each gift once, into their own save. Egg spawns go live to everyone
 // playing right now on the "spawn" room topic, which only owners and editors can send.
 let isAdmin = false, adminDb = null, giftList = [], giftsLoaded = false, myUid = null;
-const admForm = { admMoney: '1000000', admSpeed: '100', admPet: 'phoenix', admPetSize: '0', admPetFuse: '0', admPetN: '1', admBiome: '0', admRar: 'L', admEggSize: '0', admEggN: '3', admPlace: 'g:0', admPlaceSize: '0', admPlaceFuse: '0', admTo: 'all', admGiftBiome: '0', admGiftRar: 'L', admGiftSize: '0', admGiftN: '1', admGiftMut: '', admMutK: 'golden', admMutN: '1', admPetMut: '', admPlaceMut: '', admObj: 'tree', admObjSize: '1', admDay: '', admNight: '', admAbuseMin: '5', admEvMin: '5', admRocks: '100', admGiftAnimal: '', admSpawnAnimal: '' };
+const admForm = { admMoney: '1000000', admSpeed: '100', admPet: 'phoenix', admPetSize: '0', admPetFuse: '0', admPetN: '1', admBiome: '0', admRar: 'L', admEggSize: '0', admEggN: '3', admPlace: 'g:0', admPlaceSize: '0', admPlaceFuse: '0', admTo: 'all', admGiftBiome: '0', admGiftRar: 'L', admGiftSize: '0', admGiftN: '1', admGiftMut: '', admMutK: 'golden', admMutN: '1', admPetMut: '', admPlaceMut: '', admObj: 'tree', admObjSize: '1', admDay: '', admNight: '', admAbuseMin: '5', admEvMin: '5', admRocks: '100', admGiftAnimal: '', admSpawnAnimal: '', admBossBiome: '-1' };
 async function adminInit() {
   try {
     if (!window.claude || !window.claude.use) return;
@@ -2303,7 +2303,7 @@ function adminHTML() {
         <div class="ev"><b>☄️ Meteor rain</b><span>Rocks fall in Thunder Peaks${meteorOn() ? ' · running' : ''}</span><div class="adm-btns"><button class="buy" data-adm="ev:meteor">Start</button><button class="sell" data-adm="ev:meteorstop">Stop</button></div></div>
         <div class="ev"><b>💰 Double money</b><span>Every pet earns 2×${evOn('money') ? ' · running' : ''}</span><div class="adm-btns"><button class="buy" data-adm="ev:money">Start</button><button class="sell" data-adm="ev:moneystop">Stop</button></div></div>
         <div class="ev"><b>⚡ Admin abuse</b><span>Better eggs, 2× hatching, admin treadmill${abuseOn() ? ' · running' : ''}</span><div class="adm-btns"><button class="buy" data-adm="ev:abuse">Start</button><button class="sell" data-adm="abusestop">Stop</button></div></div>
-        <div class="ev"><b>❄️ Frost Giant</b><span>Spawns the boss in the Forest for everyone${boss ? ' · out now' : ''}</span><div class="adm-btns"><button class="buy" data-adm="ev:boss">Spawn</button></div></div>
+        <div class="ev"><b>❄️ Frost Giant</b><span>Spawns the boss for everyone${boss ? ' · out now in the ' + esc(bossWhere()) : ''}</span><label style="font-size:12px">Where${sel('admBossBiome', [['-1', 'Random biome'], ...BIOMES.map((b, i) => [i, b.name])])}</label><div class="adm-btns"><button class="buy" data-adm="ev:boss">Spawn</button></div></div>
         <div class="ev"><b>🥚 Egg storm</b><span>10 extra eggs in every biome until night</span><div class="adm-btns"><button class="buy" data-adm="ev:eggstorm">Start</button></div></div>
         <div class="ev"><b>🌙 Night now</b><span>Makes it night for everyone</span><div class="adm-btns"><button class="buy" data-adm="ev:night">Start</button></div></div>
         <div class="ev"><b>☀️ Day now</b><span>Makes it morning for everyone</span><div class="adm-btns"><button class="buy" data-adm="ev:day">Start</button></div></div>
@@ -2682,7 +2682,7 @@ function evState() { if (!G.ev || typeof G.ev !== 'object' || G.ev.id !== DROP.i
 const timeLeft = ms => { ms = Math.max(0, ms); const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4), sec = Math.floor(ms % 6e4 / 1000);
   return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}:${String(sec).padStart(2, '0')}`; };
 
-// ---------- the boss: comes every 10 minutes during the event, waits in the Forest for 4 minutes ----------
+// ---------- the boss: comes every 10 minutes during the event, in a random biome, and stays until it is beaten ----------
 const BOSS_EVERY = 600000, BOSS_STAY = 600000, BOSS_HP = 400, BOSS_SHARDS = 20, SLAM_R = 240;
 // In a party everyone shares one boss: the same place (the party leader moves it), the same health
 // (everyone's hits add up) and when it is beaten everyone in the party gets the shards.
@@ -2695,14 +2695,17 @@ function markBossDone(k) { const ev = evState(); bossDoneHas(k); ev.done.push(k)
 function setAdminBoss(d) {
   if (!d || typeof d.k !== 'string' || !/^a\d{1,15}$/.test(d.k) || d.k === adminBoss.k) return;
   const until = Math.min(+d.until || 0, Date.now() + BOSS_EVERY); if (!(until > Date.now())) return;
-  adminBoss = { k: d.k, until };
+  const z = Math.round(+d.z); adminBoss = { k: d.k, until, z: Number.isInteger(z) && z >= 0 && z < BIOMES.length ? z : -1 };
 }
 function onAdminBoss(msg) { const d = msg && msg.data; if (d && !msg.isMe) setAdminBoss(d); }
 async function spawnBossForAll() {
-  const d = { k: 'a' + Date.now(), until: Date.now() + BOSS_EVERY }; setAdminBoss(d);
+  const z = Math.round(+admForm.admBossBiome); const d = { k: 'a' + Date.now(), until: Date.now() + BOSS_EVERY, z: Number.isInteger(z) && z >= 0 && z < BIOMES.length ? z : -1 }; setAdminBoss(d);
   const r = await getRoom(); if (r) { try { await r.emit('boss', d); } catch (e) {} }
   if (adminDb) { try { await adminDb.doc('admin/boss').set(d); } catch (e) {} }
 }
+// which biome a boss is in: a different random one each time (the same for everyone), or the one the owner picked
+function bossBiome(k) { if (k === adminBoss.k && adminBoss.z >= 0) return adminBoss.z; return hashStr('boss:' + k) % BIOMES.length; }
+const bossWhere = () => boss ? BIOMES[boss.z].name : '';
 function curBossK() { if (adminBoss.k && Date.now() < adminBoss.until && !bossDoneHas(adminBoss.k)) return adminBoss.k; return bossSlot(); }
 const nextBossIn = () => { const d = Date.now() - DROP.at; return BOSS_EVERY - (d % BOSS_EVERY); };
 // what the friends in my party say about boss k
@@ -2728,8 +2731,9 @@ function updateBoss(dt) {
   if (boss && boss.k !== k) { boss = null; bossBalls = []; }   // a new boss (for example one the owner spawned) takes over
   const want = k !== -1 && bossKilledK !== k && (!bossDoneHas(k) || pb.alive);
   if (want && !boss) {
-    boss = { k, x: pb.lead ? pb.lead[3] : ZX(0) + 700, y: pb.lead ? pb.lead[4] : BH / 2, hp: BOSS_HP, hurt: 0, throwT: 2, fx: -1, slamT: 4, warn: 0, slamFx: 0, lastHit: performance.now() };
-    if (bossToastK !== k) toast('g-frostgiant', `The ${DROP.boss} is in the Forest!`, `Hit it with your bat (F or HIT) to win ${BOSS_SHARDS} shards!${party ? ' Your party fights it together.' : ''}`, false, true, 'mythic');
+    const bz = bossBiome(k);
+    boss = { k, z: bz, x: pb.lead ? pb.lead[3] : ZX(bz) + 700, y: pb.lead ? pb.lead[4] : BH / 2, hp: BOSS_HP, hurt: 0, throwT: 2, fx: -1, slamT: 4, warn: 0, slamFx: 0, lastHit: performance.now() };
+    if (bossToastK !== k) toast('g-frostgiant', `The ${DROP.boss} is in the ${BIOMES[bz].name}!`, `Hit it with your bat (F or HIT) to win ${BOSS_SHARDS} shards!${party ? ' Your party fights it together.' : ''}`, false, true, 'mythic');
     bossToastK = k;
   }
   if (boss && !want) { boss = null; bossBalls = []; if (k === -1) toast('❄️', `The ${DROP.boss} went away`, ''); }
@@ -2743,7 +2747,7 @@ function updateBoss(dt) {
   if (boss.hp <= 0) { killBoss(); return; }
   // heals when nobody hits it for a while (everyone heals their own share)
   if (now - boss.lastHit > 8000 && bossDmg.d > 0) bossDmg.d = Math.max(0, bossDmg.d - 10 * dt / (1 + partyPeers.length));
-  const angry = boss.hp < BOSS_HP / 2, x0 = ZX(0);
+  const angry = boss.hp < BOSS_HP / 2, x0 = ZX(boss.z);
   const meActive = !modalOpen && zoneAt(player.x) !== 'hub' && dist(player.x, player.y, boss.x, boss.y) < 1000;
   boss.slamFx = Math.max(0, boss.slamFx - dt);
   const iLead = !party || leaderId() === myPeerId || !pb.lead;
@@ -2839,7 +2843,7 @@ function eventIndexHTML() {
 function eventHTML() {
   if (!eventOn()) return `<div class="cloud-box"><p><b>${DROP.emoji} ${esc(DROP.name)}</b><br>The event is over. Thanks for playing!</p></div>` + eventIndexHTML();
   const ev = evState(), sh = ev.shards, v = shardValue(), slot = bossSlot();
-  const bossTxt = boss ? `The ${DROP.boss} is in the <b>Forest</b> right now! (${Math.max(0, Math.ceil(boss.hp))}/${BOSS_HP} HP)` : slot >= 0 && bossDoneHas(slot) ? `You beat this one! The next ${DROP.boss} comes in <b>${timeLeft(nextBossIn())}</b>.` : `The next ${DROP.boss} comes in <b>${timeLeft(nextBossIn())}</b>.`;
+  const bossTxt = boss ? `The ${DROP.boss} is in the <b>${esc(bossWhere())}</b> right now! (${Math.max(0, Math.ceil(boss.hp))}/${BOSS_HP} HP)` : slot >= 0 && bossDoneHas(slot) ? `You beat this one! The next ${DROP.boss} comes in <b>${timeLeft(nextBossIn())}</b>.` : `The next ${DROP.boss} comes in <b>${timeLeft(nextBossIn())}</b>.`;
   return `<div class="cloud-box xmasbox"><p><b>${DROP.emoji} ${esc(DROP.name)}</b><br>New biome: <b>${esc(DROP.biome)}</b> (at the far end of the map). The event ends in <b>${timeLeft(eventEnd() - Date.now())}</b>.</p><b style="font-size:22px">❄️ ${fmt(sh)}</b></div>
     <h3>🎁 ${DROP.game}</h3><div class="up"><span class="note">${ev.pet ? `You won your ${SPECIES[spIndex(DROP.pet)].name}! You can still play for fun (best: ${ev.best || 0}).` : `Catch presents and win a <b>${SPECIES[spIndex(DROP.pet)].name}</b>! It can only be won here.`}</span><div class="adm-btns"><button class="buy" data-ev="mini">Play</button></div></div>
     <h3>❄️ ${DROP.boss}</h3><div class="up"><span class="note">${bossTxt} Beat it with your bat for ${BOSS_SHARDS} shards.</span></div>
@@ -3133,7 +3137,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 103;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 104;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
