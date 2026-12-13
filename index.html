@@ -712,6 +712,8 @@ function addMut(p, k) {
 function pickMut() { let r = Math.random() * MUT_KEYS.reduce((a, k) => a + MUT[k].w, 0); for (const k of MUT_KEYS) { if ((r -= MUT[k].w) < 0) return k; } return 'bronze'; }
 const petInc = p => petIncome(SPECIES[p.sp]) * FUSE[p.f || 0].mult * SIZES[p.z || 0].mult * mutMult(p) * (evOn('money') ? 2 : 1);
 const petSell = p => sellValue(SPECIES[p.sp]) * FUSE[p.f || 0].mult * SIZES[p.z || 0].mult * mutMult(p);
+// an egg sells for half of what the animal inside would sell for
+const eggSell = p => Math.max(1, Math.round(petSell(p) / 2));
 const petName = p => [SIZES[p.z || 0].name, mutsOf(p).map(k => MUT[k].name).join(' '), FUSE[p.f || 0].name, SPECIES[p.sp].name].filter(Boolean).join(' ');
 const FUSER = { x: 175, y: 640 };
 // Animal sizes: bigger animals look bigger and earn more
@@ -1447,9 +1449,10 @@ function toPen(id) {
   save(); syncHud(); renderTab();
 }
 function sellFromBag(id) {
-  const i = G.inv.findIndex(p => p.id === id && !p.egg); if (i < 0) return;
-  const [it] = G.inv.splice(i, 1), v = petSell(it); G.money += v; sfx.buy();
-  toast(it.sid + '|' + (it.f || 0), `Sold a ${petName(it)}`, `+$${fmt(v)}`);
+  const i = G.inv.findIndex(p => p.id === id); if (i < 0) return;
+  const [it] = G.inv.splice(i, 1), v = it.egg ? eggSell(it) : petSell(it); G.money += v; sfx.buy();
+  if (G.ride === it.id) G.ride = 0;
+  toast(it.egg ? '🥚' : it.sid + '|' + (it.f || 0), `Sold a ${it.egg ? itemName(it) : petName(it)}`, `+$${fmt(v)}`);
   save(); syncHud(); renderTab();
 }
 function storeCarry() {
@@ -1498,7 +1501,7 @@ function bagHTML() {
   const carry = player.carry && scene === 'hub';
   const rows = G.inv.slice().reverse().map(p => {
     const sp = SPECIES[p.sp];
-    if (p.egg) return `<div class="row"><span class="eggic" style="background:${mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg};box-shadow:inset -3px -3px 0 rgba(0,0,0,.1),0 0 0 3px ${RAR[p.r].color}"></span><div class="info"><span class="nm">${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${BIOMES[p.b].name} egg <span class="chip ${p.r}">${RAR[p.r].name}</span>${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}</span><span class="sub">Paused · hatches ${Math.ceil(p.left)}s after it goes in the pen</span></div><button class="sell" data-topen="${p.id}">Put in pen</button></div>`;
+    if (p.egg) return `<div class="row"><span class="eggic" style="background:${mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg};box-shadow:inset -3px -3px 0 rgba(0,0,0,.1),0 0 0 3px ${RAR[p.r].color}"></span><div class="info"><span class="nm">${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${BIOMES[p.b].name} egg <span class="chip ${p.r}">${RAR[p.r].name}</span>${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}</span><span class="sub">Paused · hatches ${Math.ceil(p.left)}s after it goes in the pen</span></div><div class="bag-btns"><button class="sell" data-topen="${p.id}">Put in pen</button><button class="sell" data-bagsell="${p.id}">Sell $${fmt(eggSell(p))}</button></div></div>`;
     return `<div class="row">${modelTag(sp.id, 'em', p.f || 0, p.mut)}<div class="info"><span class="nm">${esc(petName(p))} <span class="chip ${sp.r}">${RAR[sp.r].name}</span>${p.f ? ` <span class="chip F${p.f}">${FUSE[p.f].name}</span>` : ''}${p.z ? ` <span class="chip Z${p.z}">${SIZES[p.z].name}</span>` : ''}${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}${p.mt ? ' <span class="chip mut-mount">Mount</span>' : ''}</span><span class="sub">${BIOMES[sp.b].name} · earns $${fmt(petInc(p))}/s in the pen</span></div><div class="bag-btns">${p.mt ? `<button class="sell${G.ride === p.id ? ' riding' : ''}" data-ride="${p.id}">${G.ride === p.id ? 'Get off' : 'Ride'}</button>` : ''}<button class="sell" data-topen="${p.id}">Put in pen</button><button class="sell" data-bagsell="${p.id}">Sell $${fmt(petSell(p))}</button></div></div>`;
   }).join('');
   return `
@@ -3234,7 +3237,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 113;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 114;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
