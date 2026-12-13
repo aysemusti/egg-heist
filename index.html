@@ -179,6 +179,20 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .mut-box .buy{margin:0;align-self:flex-start;padding:9px 18px;font-size:16px}
 .chip.D{background:linear-gradient(90deg,#F2C230,#FFF8E0 50%,#F2C230);color:#6A4A00;box-shadow:0 0 6px rgba(242,194,48,.8)}
 .chip.M{background:linear-gradient(90deg,#FF3FD0,#7F5BFF,#3FC8E0)}
+.hbtn.xmas{background:#D8342C;color:#fff;box-shadow:0 4px 0 #8A1E18}
+.mini{position:fixed;inset:0;z-index:60;background:rgba(10,16,40,.72);display:flex;align-items:center;justify-content:center;padding:12px}
+.mini[hidden]{display:none}
+.mini-card{background:#FFFDF6;border-radius:22px;padding:16px 18px;max-width:420px;width:100%;max-height:96vh;overflow:auto;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4);border:4px solid #E8402C}
+.mini-card h2{margin:4px 0 8px;font-size:22px;color:#B8322A}
+.mini-card canvas{position:static;inset:auto;width:100%;max-width:min(360px,calc((96vh - 90px) * .75));height:auto;aspect-ratio:3/4;border-radius:14px;touch-action:none;display:block;margin:6px auto}
+.mini-card canvas[hidden]{display:none}
+.mini-new{text-align:left;margin:6px 0 8px;padding-left:20px;line-height:1.45;font-size:14px}
+.mini-btns{display:flex;gap:10px;justify-content:center;margin-top:8px}
+.mini-btns button{font-size:17px;padding:10px 22px}
+.mini-win{display:flex;gap:12px;align-items:center;text-align:left;margin:8px 0}
+.mini-win .em{width:72px;height:72px;font-size:56px}
+.mini-win .em img{width:72px;height:72px}
+.xmasbox{background:linear-gradient(135deg,#FFE8E4,#E8F6EC)!important}
 .chip.S{background:linear-gradient(90deg,#1E1828,#5A2E8A,#1E1828);box-shadow:0 0 6px rgba(154,74,224,.8)}
 .chip.T{background:linear-gradient(90deg,#3FD8E8,#E4FBFF 50%,#3FD8E8);color:#0A4A55;box-shadow:0 0 6px rgba(63,216,232,.8)}
 .sell{border:0;cursor:pointer;font-weight:800;font-size:13px;background:#fff;color:var(--ink);border-radius:10px;padding:7px 10px;box-shadow:0 3px 0 var(--line);flex:none}
@@ -222,6 +236,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div class="hud">
     <div class="pill money"><span class="coin">$</span><b id="money">0</b><small id="rate">+0/s</small></div>
     <div class="pill" id="rockPill" hidden><span>🪨</span><b id="rocks">0</b></div>
+    <div class="pill" id="shardPill" hidden><span>❄️</span><b id="shards">0</b></div>
     <div class="pill speed"><span class="lbl">Speed</span><b id="spd">0</b><div class="bar"><i id="spdBar"></i></div><small id="spdCap">max 30</small></div>
     <div class="pill clock" id="clock"><span class="ci" id="clockIcon"></span><b id="clockT">3:00</b><small id="clockL">until night</small></div>
     <div class="pill where" id="where">Home</div>
@@ -235,6 +250,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <div class="pill cloudpill" id="cloudSt" hidden>☁</div>
     <div class="spacer"></div>
     <button class="hbtn shop" id="shopBtn">Shop</button>
+    <button class="hbtn xmas" id="eventBtn" hidden>🎄 Event</button>
     <button class="hbtn" id="penBtn">Pen <span class="cnt" id="penCnt">0/3</span></button>
     <button class="hbtn" id="bagBtn">Bag <span class="cnt" id="bagCnt">0</span></button>
     <button class="hbtn" id="indexBtn">Index <span class="cnt" id="idxCnt">0/18</span></button>
@@ -258,6 +274,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <button class="runbtn dropbtn" id="dropBtn" hidden>DROP<small>or X</small></button>
   <button class="runbtn jumpbtn" id="jumpBtn">JUMP<small>or Space</small></button>
 
+  <div class="mini" id="mini" hidden>
+    <div class="mini-card" role="dialog" aria-modal="true" aria-label="Minigame">
+      <div id="miniTop"></div>
+      <canvas id="miniCv" width="360" height="480" hidden></canvas>
+      <div class="mini-btns" id="miniBtns"></div>
+    </div>
+  </div>
   <div class="modal" id="modal" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-label="Egg Heist menu">
       <div class="sheet-head">
@@ -520,11 +543,13 @@ const BIOMES = [
     obs: { n: 16, kinds: [['mushroom', 26, 44], ['tree', 30, 44]] }, guard: { name: 'Toadstool Troll', m: 'g-toadstool', speed: 3900, see: 250, seeCarry: 390 }, nests: [[1200, 250], [1200, 650]] },
   { name: 'Thunder Peaks',    req: 0, mult: 4e9, portal: '#FFE066', egg: '#C8D8F0', frame: '#10141F', pal: { g: '#2A3348', p: '#252D40', p2: '#323C55' },
     obs: { n: 14, kinds: [['stormrock', 26, 42], ['rod', 14, 18]] }, guard: { name: 'Thunder Titan', m: 'g-thunder', speed: 4500, see: 260, seeCarry: 410 }, nests: [[1200, 250], [1200, 650]] },
+  { name: 'Christmas Village', req: 0, mult: 15e9, portal: '#E8402C', egg: '#FFF4F0', frame: '#7A1E1A', pal: { g: '#EEF4F8', p: '#E2ECF2', p2: '#F8FBFD' },
+    obs: { n: 14, kinds: [['xmastree', 30, 46], ['present', 18, 26]] }, guard: { name: 'Giant Snowman', m: 'g-snowman', speed: 5000, see: 260, seeCarry: 410 }, nests: [[1200, 250], [1200, 650]] },
 ];
 // Biomes were designed on a 1400x900 map; they are now this much bigger.
 const BW = 2200, BH = 1300, SX = BW / 1400, SY = BH / 900;
 // guardian speeds use the same speed numbers as the player: a guardian with speed 75 runs like a player with speed 75
-const GUARD_SPEED = [0, 75, 120, 250, 320, 450, 620, 800, 1200, 1750, 2200, 4000, 7000, 10000, 25000, 45000];
+const GUARD_SPEED = [0, 75, 120, 250, 320, 450, 620, 800, 1200, 1750, 2200, 4000, 7000, 10000, 25000, 45000, 52000];
 const speedPx = sp => sp <= 280 ? 160 + 2.2 * Math.max(0, sp) : 776 + 300 * Math.log(1 + (sp - 280) / 280);
 // the same numbers are also the smallest speed you need to take eggs in that biome
 BIOMES.forEach((b, i) => { b.guard.lv = Math.round((GUARD_SPEED[i] || 0) * 1.5); b.req = 0;   // guardians run 50% faster than the first list; anyone can take any egg (be fast enough to escape!)
@@ -550,7 +575,16 @@ const SPECIES = [
   ['moonfox', 'Moon Fox', '', 0, 'L'], ['jadefrog', 'Jade Frog Lord', '', 1, 'L'], ['goldcamel', 'Golden Camel', '', 2, 'L'], ['emeraldtoucan', 'Emerald Toucan', '', 3, 'L'], ['snowlion', 'Snow Lion', '', 4, 'L'], ['emberwolf', 'Ember Wolf', '', 5, 'L'], ['pearldolphin', 'Pearl Dolphin', '', 6, 'L'], ['opalaxolotl', 'Opal Axolotl', '', 7, 'L'], ['lunarpup', 'Lunar Pup', '', 8, 'L'], ['candyunicorn', 'Cotton Candy Unicorn', '', 9, 'L'], ['stormeagle', 'Storm Eagle', '', 10, 'L'], ['goldraptor', 'Golden Raptor', '', 11, 'L'], ['ghostfox', 'Ghost Fox', '', 12, 'L'], ['rainbowpegasus', 'Rainbow Pegasus', '', 13, 'L'], ['elderowl', 'Elder Owl King', '', 0, 'M'], ['bogdragon', 'Bog Dragon', '', 1, 'M'], ['miragecobra', 'Mirage Cobra', '', 2, 'M'], ['silverback', 'Silverback King', '', 3, 'M'], ['blizzardmammoth', 'Blizzard Mammoth', '', 4, 'M'], ['lavaphoenix', 'Lava Phoenix', '', 5, 'M'], ['krakenqueen', 'Kraken Queen', '', 6, 'M'], ['spiderqueen', 'Crystal Spider Queen', '', 7, 'M'], ['galaxydragon', 'Galaxy Dragon', '', 8, 'M'], ['gumdrophydra', 'Gumdrop Hydra', '', 9, 'M'], ['thunderbird', 'Thunderbird', '', 10, 'M'], ['ancientbrachio', 'Ancient Brachio', '', 11, 'M'], ['reaperraven', 'Reaper Raven', '', 12, 'M'], ['spectrumserpent', 'Spectrum Serpent', '', 13, 'M'], ['seraphstag', 'Seraph Stag', '', 0, 'D'], ['divinehydra', 'Divine Hydra', '', 1, 'D'], ['pharaohsphinx', 'Pharaoh Sphinx', '', 2, 'D'], ['suntiger', 'Sun Tiger', '', 3, 'D'], ['halophoenix', 'Halo Phoenix', '', 4, 'D'], ['solarkraken', 'Solar Kraken', '', 5, 'D'], ['oceansovereign', 'Ocean Sovereign', '', 6, 'D'], ['diamondtitan', 'Diamond Titan', '', 7, 'D'], ['starwhale', 'Star Whale', '', 8, 'D'], ['heavenlydragon', 'Heavenly Candy Dragon', '', 9, 'D'], ['archangeldragon', 'Archangel Dragon', '', 10, 'D'], ['titanrex', 'Titan Rex', '', 11, 'D'], ['wraithking', 'Wraith King', '', 12, 'D'], ['radiantphoenix', 'Radiant Phoenix', '', 13, 'D'],
   ['shroomhog', 'Mushroom Hedgehog', '', 14, 'C'], ['glowworm', 'Glow Worm', '', 14, 'C'], ['sporefrog', 'Spore Frog', '', 14, 'R'], ['mossturtle', 'Moss Turtle', '', 14, 'R'], ['fairyfox', 'Fairy Fox', '', 14, 'E'], ['shroomstag', 'Glowcap Stag', '', 14, 'L'], ['mothqueen', 'Moon Moth', '', 14, 'L'], ['fungaldragon', 'Fungal Dragon', '', 14, 'M'], ['mycowyrm', 'Myco Wyrm', '', 14, 'M'], ['sporeemperor', 'Spore Emperor', '', 14, 'D'],
   ['stormhare', 'Storm Hare', '', 15, 'E'], ['voltfox', 'Volt Fox', '', 15, 'E'], ['thunderwolf', 'Thunder Wolf', '', 15, 'L'], ['zaplynx', 'Zap Lynx', '', 15, 'L'], ['cloudram', 'Cloud Ram', '', 15, 'L'], ['voltdragon', 'Volt Dragon', '', 15, 'M'], ['stormserpent', 'Storm Serpent', '', 15, 'M'], ['shadowstorm', 'Shadow Stormbird', '', 15, 'S'], ['eternalkirin', 'Eternal Kirin', '', 15, 'T'], ['thunderking', 'Thunder King', '', 15, 'D'],
+  ['xmaspenguin', 'Scarf Penguin', '', 16, 'C'], ['elfcat', 'Elf Cat', '', 16, 'C'], ['xmasreindeer', 'Reindeer', '', 16, 'R'], ['snowbunny', 'Snowflake Bunny', '', 16, 'R'],
+  ['polarcub', 'Polar Cub', '', 16, 'E'], ['goldreindeer', 'Golden Reindeer', '', 16, 'L'], ['frostfox', 'Frost Fox', '', 16, 'L'], ['auroradeer', 'Aurora Deer', '', 16, 'M'],
+  ['midnightstag', 'Midnight Stag', '', 16, 'S'], ['eternalsnowowl', 'Eternal Snow Owl', '', 16, 'T'], ['winterstar', 'Winter Star Stag', '', 16, 'D'],
+  ['giftcat', 'Gift Cat', '', 16, 'E'], ['candycanesnake', 'Candy Cane Snake', '', 16, 'L'], ['nutcrackerbear', 'Nutcracker Bear', '', 16, 'L'], ['ornamentowl', 'Ornament Owl', '', 16, 'M'],
+  ['frostkingstag', 'Frost King Stag', '', 16, 'D'], ['jinglepup', 'Jingle Pup', '', 16, 'M'],
 ].map(([id, name, e, b, r]) => ({ id, name, e, b, r }));
+// event animals: only from that event (its shard shop eggs, or its minigame), never from biome eggs
+const EVENT_ANIMALS = { xmas26: ['giftcat', 'candycanesnake', 'nutcrackerbear', 'ornamentowl', 'frostkingstag', 'jinglepup'] };
+for (const evId in EVENT_ANIMALS) for (const id of EVENT_ANIMALS[evId]) { const sp = SPECIES.find(q => q.id === id); if (sp) sp.ev = evId; }
+SPECIES.find(q => q.id === 'jinglepup').mini = 1;   // the Present Catch minigame pet
 // Always add new animals at the END of this list. Version 5 briefly had Reef/Cave/Moon (36-53)
 // inserted before the Volcano animals (30-35); this is that order, used only to repair those saves.
 const V5_ORDER = [...SPECIES.slice(0, 30), ...SPECIES.slice(36, 54), ...SPECIES.slice(30, 36)];
@@ -580,8 +614,10 @@ const MOVE_SPEED_CAP = 80000;   // running speed stops growing at 80k, even if y
 const penSlots = L => 2 + L;
 const penCost = L => Math.round(25 * Math.pow(2.6, L - 1));
 const penBonus = L => 1 + 0.15 * (L - 1);
-const petIncome = sp => RAR[sp.r].inc * BIOMES[sp.b].mult * penBonus(G.pL);
-const sellValue = sp => Math.round(RAR[sp.r].inc * BIOMES[sp.b].mult * 25);
+const EVENT_MULT = 1e8;   // event animals earn the same for everyone, so they help new players without breaking the game
+const spMult = sp => sp.ev ? EVENT_MULT : BIOMES[sp.b].mult;
+const petIncome = sp => RAR[sp.r].inc * spMult(sp) * penBonus(G.pL);
+const sellValue = sp => Math.round(RAR[sp.r].inc * spMult(sp) * 25);
 // Fusion: 3 of the same animal (same tier) -> 1 of the next tier
 const FUSE = [{ name: '', mult: 1 }, { name: 'Fused', mult: 4 }, { name: 'Mega', mult: 16 }];
 // Mutations: found when eggs hatch, put on an egg from the Bag; the animal hatches with a new look and earns more.
@@ -647,7 +683,7 @@ const SAVE_KEY = 'egg-heist-save-v1';
 let G = freshSave();
 const CARRY_LOSS = { C: 0, R: 30, E: 100, L: 250, M: 300, S: 600, T: 1000, D: 2000 }, SIZE_LOSS = [0, 600, 2000];
 const carryLoss = c => c ? (CARRY_LOSS[c.r] || 0) + (SIZE_LOSS[c.es || 0] || 0) : 0;
-function freshSave() { return { money: 0, speed: 0, tL: 1, pL: 1, pen: [], found: {}, fusedFound: {}, gifts: [], inv: [], muts: {}, nextId: 1, muted: false, clock: 0, carry: null, slow: false, savedAt: 0, lang: 'en', rocks: 0, bats: [], bat: 'wood', penSkins: [], penSkin: 'default', born: Date.now(), mounts: 0, ride: 0, cos: { own: [], shirt: 'orange', hat: 'cap', back: 'none', trail: 'none', tone: 't1' } }; }
+function freshSave() { return { money: 0, speed: 0, tL: 1, pL: 1, pen: [], found: {}, fusedFound: {}, gifts: [], inv: [], muts: {}, nextId: 1, muted: false, clock: 0, carry: null, slow: false, savedAt: 0, lang: 'en', rocks: 0, ev: {}, bats: [], bat: 'wood', penSkins: [], penSkin: 'default', born: Date.now(), mounts: 0, ride: 0, cos: { own: [], shirt: 'orange', hat: 'cap', back: 'none', trail: 'none', tone: 't1' } }; }
 function loadSave(obj) {
   const g = freshSave();
   if (obj && typeof obj === 'object') {
@@ -668,6 +704,7 @@ function loadSave(obj) {
     g.cos = Object.assign(freshSave().cos, g.cos && typeof g.cos === 'object' ? g.cos : {}); if (!Array.isArray(g.cos.own)) g.cos.own = [];
     if (g.lang !== 'tr') g.lang = 'en';
     g.rocks = Math.max(0, Math.floor(+g.rocks || 0));
+    if (!g.ev || typeof g.ev !== 'object') g.ev = {};
     g.penSkins = Array.isArray(g.penSkins) ? g.penSkins.filter(id => PEN_SKINS.some(k => k.id === id)) : []; if (!(g.penSkin === 'default' || g.penSkins.includes(g.penSkin))) g.penSkin = 'default';
     g.bats = Array.isArray(g.bats) ? g.bats.filter(id => BATS.some(b => b.id === id)) : []; if (!BATS.some(b => b.id === g.bat) || !(g.bat === 'wood' || g.bats.includes(g.bat))) g.bat = 'wood';
     g.born = 'born' in obj ? Math.max(0, +obj.born || 0) : 0;   // saves from before this existed may still get waiting gifts
@@ -788,14 +825,14 @@ function changeZone(z) {
 }
 // which animal an egg will hatch (in a party everyone gets the same answer)
 function pickSpeciesFor(bi, r, R = Math.random) {
-  const pool = SPECIES.filter(sp => sp.b === bi && sp.r === r); if (!pool.length) return undefined;
+  const pool = SPECIES.filter(sp => sp.b === bi && sp.r === r && !sp.ev); if (!pool.length) return undefined;
   const wts = pool.map(sp => party || G.found[sp.id] ? 1 : 3);
   let roll = R() * wts.reduce((a, b) => a + b, 0);
   for (let k = 0; k < pool.length; k++) if ((roll -= wts[k]) < 0) return pool[k].id;
   return pool[pool.length - 1].id;
 }
 function pickRarity(R = Math.random, bi = -1) {
-  const ks = RORDER.filter(k => bi < 0 || SPECIES.some(sp => sp.b === bi && sp.r === k));
+  const ks = RORDER.filter(k => bi < 0 || SPECIES.some(sp => sp.b === bi && sp.r === k && !sp.ev));
   const w = k => RAR[k].w * (abuseOn() ? ABUSE_W[k] : 1);
   let r = R() * ks.reduce((s, k) => s + w(k), 0);
   for (const k of ks) { if ((r -= w(k)) < 0) return k; }
@@ -923,6 +960,13 @@ function buildBg(cvs) {
       for (let i = 0; i < 40 * A; i++) { const x = r() * worldW, y = r() * worldH, col = ['#E8402C', '#9B5AE8', '#F2A33A'][i % 3]; c.fillStyle = '#F3E3C3'; c.fillRect(x - 1.5, y, 3, 6); c.fillStyle = col; c.beginPath(); c.ellipse(x, y, 6, 4.5, 0, Math.PI, 0); c.fill(); } }
     if (scene === 15) { c.strokeStyle = 'rgba(127,216,245,.35)'; c.lineWidth = 2; for (let i = 0; i < 40 * A; i++) { let x = r() * worldW, y = r() * worldH; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (r() - .5) * 60; y += (r() - .3) * 40; c.lineTo(x, y); } c.stroke(); }
       for (let i = 0; i < 50 * A; i++) { c.fillStyle = 'rgba(160,190,230,.18)'; c.beginPath(); c.ellipse(r() * worldW, r() * worldH, 16 + r() * 30, 6 + r() * 8, 0, 0, 7); c.fill(); } }
+    if (BIOMES[scene].name === 'Christmas Village') {
+      for (let i = 0; i < 60 * A; i++) { c.fillStyle = 'rgba(190,210,230,.35)'; c.beginPath(); c.ellipse(r() * worldW, r() * worldH, 20 + r() * 40, 6 + r() * 10, 0, 0, 7); c.fill(); }
+      for (let i = 0; i < 18 * A; i++) { const x = r() * worldW, y = r() * worldH; c.lineCap = 'round'; c.lineWidth = 7; c.strokeStyle = '#FFFFFF'; c.beginPath(); c.moveTo(x, y + 18); c.lineTo(x, y - 8); c.arc(x + 8, y - 8, 8, Math.PI, 0); c.stroke();
+        c.strokeStyle = '#E8402C'; c.lineWidth = 3; c.setLineDash([5, 6]); c.beginPath(); c.moveTo(x, y + 18); c.lineTo(x, y - 8); c.arc(x + 8, y - 8, 8, Math.PI, 0); c.stroke(); c.setLineDash([]); }
+      for (let i = 0; i < 26 * A; i++) { const x = r() * worldW, y = r() * worldH, col = ['#E8402C', '#2FA35A', '#FFD23F', '#3FA8F0'][i % 4]; c.strokeStyle = '#1E5A2E'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 30, y); c.quadraticCurveTo(x, y + 14, x + 30, y); c.stroke();
+        for (let k = -2; k <= 2; k++) { c.fillStyle = [col, '#FFD23F', '#E8402C', '#3FA8F0', '#2FA35A'][(k + 2) % 5]; c.beginPath(); c.arc(x + k * 12, y + 7 - Math.abs(k) * 2.5, 3.5, 0, 7); c.fill(); } }
+    }
     // nests
     for (const [nx, ny] of BIOMES[scene].nests) {
       c.fillStyle = 'rgba(0,0,0,.15)'; c.beginPath(); c.ellipse(nx, ny + 6, 62, 34, 0, 0, 7); c.fill();
@@ -1026,6 +1070,20 @@ function drawObstacle(c, o, r) {
     c.strokeStyle = '#241E2C'; c.lineCap = 'round';
     for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + r(), l = R * (.7 + r() * .4); c.lineWidth = 7; c.beginPath(); c.moveTo(x, y); const mx = x + Math.cos(a) * l * .6, my = y + Math.sin(a) * l * .6; c.lineTo(mx, my); c.lineTo(x + Math.cos(a + .4) * l, y + Math.sin(a + .4) * l); c.stroke(); c.lineWidth = 3; c.beginPath(); c.moveTo(mx, my); c.lineTo(mx + Math.cos(a - .7) * l * .35, my + Math.sin(a - .7) * l * .35); c.stroke(); }
     c.fillStyle = '#2E2638'; c.beginPath(); c.arc(x, y, R * .3, 0, 7); c.fill();
+  } else if (o.kind === 'xmastree') {
+    c.fillStyle = 'rgba(0,0,0,.12)'; c.beginPath(); c.ellipse(x, y + R * .75, R * 1.05, R * .4, 0, 0, 7); c.fill();
+    c.fillStyle = '#7A4A26'; c.fillRect(x - R * .14, y + R * .35, R * .28, R * .45);
+    [[R * 1.05, R * .45, '#1E7A3A'], [R * .85, R * .05, '#24904A'], [R * .62, -R * .35, '#2CA458']].forEach(([w, yy, col]) => { c.fillStyle = col; c.beginPath(); c.moveTo(x - w, y + yy + R * .3); c.lineTo(x, y + yy - R * .55); c.lineTo(x + w, y + yy + R * .3); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.moveTo(x - w * .5, y + yy - R * .08); c.lineTo(x, y + yy - R * .55); c.lineTo(x + w * .5, y + yy - R * .08); c.quadraticCurveTo(x, y + yy - R * .2, x - w * .5, y + yy - R * .08); c.fill(); });
+    for (let k = 0; k < 7; k++) { c.fillStyle = ['#E8402C', '#FFD23F', '#3FA8F0'][k % 3]; c.beginPath(); c.arc(x + (r() - .5) * R * 1.3, y + (r() - .2) * R * .9, R * .09, 0, 7); c.fill(); }
+    c.fillStyle = '#FFD23F'; c.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283 - Math.PI / 2, rr = k % 2 ? R * .1 : R * .24; c.lineTo(x + Math.cos(a) * rr, y - R * .95 + Math.sin(a) * rr); } c.closePath(); c.fill();
+  } else if (o.kind === 'present') {
+    const col = ['#E8402C', '#2FA35A', '#3FA8F0', '#B06AE8'][Math.floor(r() * 4)];
+    c.fillStyle = 'rgba(0,0,0,.14)'; c.beginPath(); c.ellipse(x, y + R * .8, R * 1.1, R * .35, 0, 0, 7); c.fill();
+    c.fillStyle = col; roundRect(c, x - R, y - R * .7, R * 2, R * 1.6, 4); c.fill();
+    c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x - R, y - R * .7, R * 2, R * .35);
+    c.fillStyle = '#FFD23F'; c.fillRect(x - R * .15, y - R * .7, R * .3, R * 1.6); c.fillRect(x - R, y - R * .1, R * 2, R * .28);
+    c.beginPath(); c.ellipse(x - R * .3, y - R * .85, R * .32, R * .2, -.5, 0, 7); c.ellipse(x + R * .3, y - R * .85, R * .32, R * .2, .5, 0, 7); c.fill();
   } else if (o.kind === 'stormrock') {
     c.beginPath(); for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283, rr = R * (.8 + r() * .25); c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * .85); } c.closePath();
     c.fillStyle = '#3A4256'; c.fill(); c.fillStyle = '#4E5870'; c.beginPath(); c.ellipse(x - R * .25, y - R * .25, R * .4, R * .25, -.4, 0, 7); c.fill();
@@ -1160,7 +1218,9 @@ function knock(dir, title, sub, icon, power = 1, keepEgg = false) {
   save();
 }
 function swingBat() {
-  if (modalOpen || !party || player.batCd > 0) return;
+  if (modalOpen || player.batCd > 0) return;
+  if (hitBoss()) return;
+  if (!party) return;
   // homes are a safe zone: no hitting there
   if (zoneAt(player.x) === 'hub') { gateToast('safe', '🛡️', 'Safe zone', 'You can\'t hit anyone at home. Go out into the biomes!'); return; }
   player.batCd = .55; player.swingT = .28; swingSeq++; sfx.swing();
@@ -1289,13 +1349,14 @@ function updateHub(dt) {
 function makeEggItem(e) {
   const ES = EGG_SIZES[e.es || 0];
   let r = e.r, upgraded = false;
-  const has = k => SPECIES.some(sp => sp.b === e.b && sp.r === k);
+  const fitsEgg = sp => sp.b === e.b && !!sp.ev === !!e.ev && !sp.mini;
+  const has = k => SPECIES.some(sp => fitsEgg(sp) && sp.r === k);
   const nx = RORDER[RORDER.indexOf(r) + 1];
-  if (!e.keep && r !== 'M' && r !== 'D' && nx && RORDER.indexOf(nx) < RORDER.indexOf('S') && has(nx) && Math.random() < ES.up) { r = nx; upgraded = true; }
+  if (!e.keep && !e.ev && r !== 'M' && r !== 'D' && nx && RORDER.indexOf(nx) < RORDER.indexOf('S') && has(nx) && Math.random() < ES.up) { r = nx; upgraded = true; }
   if (!has(r)) { const i0 = RORDER.indexOf(r); const alt = RORDER.slice(0, i0).reverse().find(has) || RORDER.find(has); if (alt) r = alt; }
   const rz = Math.random(), z = rz < ES.big[2] ? 2 : rz < ES.big[2] + ES.big[1] ? 1 : 0;
   const known = e.sid && spIndex(e.sid) >= 0 && SPECIES[spIndex(e.sid)].b === e.b && SPECIES[spIndex(e.sid)].r === r ? SPECIES[spIndex(e.sid)] : null;
-  const pool = known ? [known] : SPECIES.filter(s => s.b === e.b && s.r === r);
+  const pool = known ? [known] : SPECIES.filter(s => fitsEgg(s) && s.r === r);
   // animals not in the Index yet are 3x as likely, so collections fill up fairly
   const wts = pool.map(s => G.found[s.id] ? 1 : 3);
   let roll = Math.random() * wts.reduce((a, b) => a + b, 0), pick = pool[pool.length - 1];
@@ -1572,7 +1633,7 @@ function toast(em, title, sub, bad = false, isNew = false, cls = '') {
   const el = document.createElement('div');
   el.className = 'toast' + (bad ? ' bad' : '') + (cls ? ' ' + cls : '');
   el.innerHTML = `<span class="em"></span><span><span class="t1"></span>${isNew ? ' <span class="new">NEW</span>' : ''}<span class="t2"></span></span>`;
-  const [mk, mt] = String(em).split('|'); if (MODELS[mk]) el.querySelector('.em').innerHTML = modelTag(mk, 'mimg', +mt || 0); else el.querySelector('.em').textContent = em; el.querySelector('.t1').textContent = title; el.querySelector('.t2').textContent = sub || '';
+  const [mk, mt] = String(em).split('|'); if (MODELS[mk] || VAR[mk]) el.querySelector('.em').innerHTML = modelTag(mk, 'mimg', +mt || 0); else el.querySelector('.em').textContent = em; el.querySelector('.t1').textContent = title; el.querySelector('.t2').textContent = sub || '';
   box.prepend(el);
   while (box.children.length > (innerWidth < 600 ? 2 : 3)) box.lastChild.remove();
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, (cls === 'mythic' ? 6000 : 2600) * (innerWidth < 600 ? .7 : 1));
@@ -1589,11 +1650,14 @@ function syncHud() {
   $('spdBar').style.width = (nextB ? (G.speed - prevReq) / (nextB.guard.lv - prevReq) * 100 : 100).toFixed(1) + '%';
   $('spdCap').textContent = '+' + fmt(treadIdle(G.tL)) + '/s';
   $('dropBtn').hidden = !player.carry;
-  $('hitBtn').style.opacity = zoneAt(player.x) === 'hub' ? '.45' : '1';
+  $('hitBtn').hidden = !party && !(boss && Math.abs(player.x - boss.x) < 1400);
+  $('hitBtn').style.opacity = zoneAt(player.x) === 'hub' && !boss ? '.45' : '1';
+  $('eventBtn').hidden = !eventOn();
+  { const ev = evState(); $('shardPill').hidden = !(eventOn() && ev.shards > 0); $('shards').textContent = fmt(ev.shards); }
   $('rockPill').hidden = !(G.rocks > 0 || scene === THUNDER); $('rocks').textContent = fmt(G.rocks || 0);
   $('penCnt').textContent = `${G.pen.length}/${penSlots(G.pL)}`;
   $('bagCnt').textContent = G.inv.length;
-  $('idxCnt').textContent = `${SPECIES.filter(s => G.found[s.id]).length}/${SPECIES.length}`;
+  $('idxCnt').textContent = `${SPECIES.filter(s => !s.ev && G.found[s.id]).length}/${SPECIES.filter(s => !s.ev).length}`;
   const night = isNight(), left = Math.max(0, Math.ceil(night ? DAY + NIGHT - G.clock : DAY - G.clock));
   $('clockT').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   $('clockL').textContent = night ? 'until morning' : 'until night';
@@ -1628,6 +1692,7 @@ function syncHud() {
     if (chased) h = 'A guardian is chasing you! Run all the way home.';
     else if (player.carry) h = `Got a ${RAR[player.carry.r].name.toLowerCase()} egg. Run left, back home to your pen. (X drops it.)`;
     else if (nearEgg) h = 'Press Space or tap GRAB to pick up the egg.';
+    else if (boss && dist(player.x, player.y, boss.x, boss.y) < 600) h = `Hit the ${DROP.boss} with your bat: press F or tap HIT!`;
     else if (nearTrader) h = G.speed < TRADER_SPEED ? `The trader only trades with players who have ${fmt(TRADER_SPEED)} speed.` : 'Press Space or tap TRADE to swap meteor rocks for mutations and eggs.';
     else if (scene === THUNDER && meteorOn()) h = 'Meteor rain! Walk over the glowing rocks to collect them.';
     else if (party && lastFriends.some(fr => Math.abs(fr.v.x - player.x) < 400)) h = 'Press F or tap HIT to swing your bat. A friend you hit drops their egg!';
@@ -1663,6 +1728,7 @@ $('modal').addEventListener('click', ev => {
   else if (b.dataset.cos) cosAction(b.dataset.cos);
   else if (b.dataset.bat) batAction(b.dataset.bat);
   else if (b.dataset.trade) doTrade(b.dataset.trade);
+  else if (b.dataset.ev) eventAction(b.dataset.ev);
   else if (b.dataset.ride) toggleRide(+b.dataset.ride);
   else if (b.dataset.mountapply) applyMount();
   else if (b.dataset.lang) setLang(b.dataset.lang);
@@ -1731,6 +1797,8 @@ function renderTab() {
       ${window.__siteAdmin && !isAdmin ? '<button class="reset" id="ownerLogin" style="color:var(--muted)">Owner login</button>' : ''}
       <div class="cloud-box"><p><b>Language</b><br>Choose the language of the game.</p><button class="sell" data-lang="en">English</button><button class="sell" data-lang="tr">T\u00fcrk\u00e7e</button></div>
       <button class="reset" id="resetBtn">Reset progress</button>`;
+  } else if (tab === 'event') {
+    body.innerHTML = eventHTML();
   } else if (tab === 'trade') {
     body.innerHTML = tradeHTML();
   } else if (tab === 'style') {
@@ -1762,16 +1830,16 @@ function renderTab() {
         return `<div class="row">${modelTag(sp.id, 'em', p.f || 0, p.mut)}<div class="info"><span class="nm">${esc(petName(p))} <span class="chip ${sp.r}">${RAR[sp.r].name}</span>${p.f ? ` <span class="chip F${p.f}">${FUSE[p.f].name}</span>` : ''}${p.z ? ` <span class="chip Z${p.z}">${SIZES[p.z].name}</span>` : ''}${mutOf(p) ? ` <span class="chip mut-${p.mut}">${mutOf(p).name}</span>` : ''}${p.mt ? ' <span class="chip mut-mount">Mount</span>' : ''}</span><span class="sub">${BIOMES[sp.b].name} · $${fmt(petInc(p))}/s</span></div><div class="bag-btns">${p.mt ? `<button class="sell${G.ride === p.id ? ' riding' : ''}" data-ride="${p.id}">${G.ride === p.id ? 'Get off' : 'Ride'}</button>` : ''}<button class="sell" data-store="${p.id}">Store</button><button class="sell" data-sell="${p.id}">Sell $${fmt(petSell(p))}</button></div></div>`;
       }).join('') : '<p class="note">Your pen is empty. Bring an egg back from the Forest to get started.</p>'}</div>`;
   } else {
-    const n = SPECIES.filter(s => G.found[s.id]).length;
-    body.innerHTML = `<div><h3>Animal index · ${n}/${SPECIES.length}</h3><p class="note">Every animal you hatch is recorded here. Undiscovered ones show as shadows.</p></div>` +
+    const n = SPECIES.filter(s => !s.ev && G.found[s.id]).length;
+    body.innerHTML = `<div><h3>Animal index · ${n}/${SPECIES.filter(s => !s.ev).length}</h3><p class="note">Every animal you hatch is recorded here. Undiscovered ones show as shadows.</p></div>` +
       BIOMES.map((b, bi) => `
       <section class="biome">
         <div class="biome-head"><h3>${b.name}</h3><span>${modelTag(b.guard.m, 'gi')} Guarded by the ${b.guard.name.toLowerCase()} (runs at speed ${fmt(b.guard.lv)}) · pets earn ×${fmt(b.mult)}</span></div>
-        <div class="grid">${SPECIES.filter(s => s.b === bi).map(s => {
+        <div class="grid">${SPECIES.filter(s => s.b === bi && !s.ev).map(s => {
           const got = G.found[s.id], fz = G.fusedFound[s.id] || 0;
           return `<div class="card ${s.r} ${got ? '' : 'locked'}">${modelTag(s.id, 'em')}<span class="nm">${got ? esc(s.name) : '???'}</span><span class="chip ${s.r}">${RAR[s.r].name}</span><span class="sub">${got ? `$${fmt(RAR[s.r].inc * b.mult)}/s · hatched ${got}${fz ? ` · ${FUSE[fz].name} ✓` : ''}` : `from ${/^[EA]/.test(RAR[s.r].name) ? 'an' : 'a'} ${RAR[s.r].name.toLowerCase()} egg`}</span></div>`;
         }).join('')}</div>
-      </section>`).join('');
+      </section>`).join('') + eventIndexHTML();
   }
   refreshLive();
 }
@@ -2295,7 +2363,7 @@ function adminHTML() {
 const OBJ_KINDS = [['tree', 'Tree', 42], ['pine', 'Pine tree', 40], ['palm', 'Palm tree', 44], ['deadtree', 'Spooky tree', 42], ['bush', 'Bush', 34],
   ['rock', 'Rock', 36], ['cactus', 'Cactus', 30], ['pool', 'Pond', 52], ['ice', 'Ice block', 38], ['lava', 'Lava pool', 46], ['basalt', 'Lava rock', 38],
   ['coral', 'Coral', 40], ['anemone', 'Anemone', 30], ['crystal', 'Crystal', 36], ['stalag', 'Cave rock', 38], ['crater', 'Crater', 46], ['moonrock', 'Moon rock', 34],
-  ['lollipop', 'Lollipop', 36], ['gumdrop', 'Gumdrop', 32], ['cloud', 'Cloud', 44], ['pillar', 'Pillar', 34], ['tomb', 'Gravestone', 28], ['mushroom', 'Giant mushroom', 38], ['stormrock', 'Storm rock', 36], ['rod', 'Lightning rod', 18]];
+  ['lollipop', 'Lollipop', 36], ['gumdrop', 'Gumdrop', 32], ['cloud', 'Cloud', 44], ['pillar', 'Pillar', 34], ['tomb', 'Gravestone', 28], ['mushroom', 'Giant mushroom', 38], ['stormrock', 'Storm rock', 36], ['rod', 'Lightning rod', 18], ['xmastree', 'Christmas tree', 42], ['present', 'Present', 24]];
 const OBJ_R = Object.fromEntries(OBJ_KINDS.map(k => [k[0], k[2]])), OBJ_SIZES = [[.6, 'Small'], [1, 'Normal'], [1.6, 'Big'], [2.4, 'Giant']];
 const LEFT_EDGE = -30000;   // friends' homes in a party are to the left of x = 0
 const OBJ_MAX = 400, OBJ_KEY = 'egg-heist-objs-v1';
@@ -2579,6 +2647,236 @@ async function startEvent(name, ms) {
     if (r) { try { await r.emit('event', { name }); } catch (e) {} }
   }
 }
+// ================= UPDATE DROPS AND EVENTS =================
+// Each big update ("drop") gets an entry here. Bug-fix updates don't get one, so nothing special happens for them.
+// A drop brings: a minigame that pops up (its pet can only be won there), admin abuse for everyone for a while,
+// and an event for `days` days: a boss every 10 minutes that drops shards, and a shard shop with event eggs.
+const DROPS = [
+  { id: 'xmas26', at: 1797155115000, name: 'Christmas Update', emoji: '🎄', biome: 'Christmas Village', abuseMin: 60, days: 7,
+    game: 'Present Catch', pet: 'jinglepup', boss: 'Frost Giant',
+    eggs: [['E', 'Gift Egg', 30], ['L', 'Holly Egg', 80], ['M', 'Ornament Egg', 200], ['D', 'Star Egg', 500]] },
+];
+const DROP = DROPS[DROPS.length - 1];
+const XMAS = BIOMES.findIndex(b => b.name === DROP.biome);
+const eventEnd = () => DROP.at + DROP.days * 864e5;
+const eventOn = () => Date.now() >= DROP.at && Date.now() < eventEnd();
+function evState() { if (!G.ev || typeof G.ev !== 'object' || G.ev.id !== DROP.id) G.ev = { id: DROP.id, shards: 0 }; G.ev.shards = Math.max(0, Math.floor(+G.ev.shards || 0)); return G.ev; }
+const timeLeft = ms => { ms = Math.max(0, ms); const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4), sec = Math.floor(ms % 6e4 / 1000);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}:${String(sec).padStart(2, '0')}`; };
+
+// ---------- the boss: comes every 10 minutes during the event, waits in the Forest for 4 minutes ----------
+const BOSS_EVERY = 600000, BOSS_STAY = 240000, BOSS_HP = 80, BOSS_SHARDS = 20;
+let boss = null, bossBalls = [], bossSeen = -1;
+function bossSlot() { if (!eventOn()) return -1; const d = Date.now() - DROP.at, k = Math.floor(d / BOSS_EVERY); return d - k * BOSS_EVERY < BOSS_STAY ? k : -1; }
+const nextBossIn = () => { const d = Date.now() - DROP.at; return BOSS_EVERY - (d % BOSS_EVERY); };
+function updateBoss(dt) {
+  const k = bossSlot(), ev = evState();
+  if (k >= 0 && !boss && ev.bossDone !== k && bossSeen !== k) {
+    boss = { k, x: ZX(0) + 700, y: BH / 2, hp: BOSS_HP, hurt: 0, throwT: 2, fx: -1 };
+    toast('g-frostgiant', `The ${DROP.boss} is in the Forest!`, `Hit it with your bat (F or HIT) to win ${BOSS_SHARDS} shards. It leaves in 4 minutes.`, false, true, 'mythic');
+  }
+  if (k >= 0) bossSeen = k;
+  if (boss && boss.k !== k) { boss = null; bossBalls = []; toast('❄️', `The ${DROP.boss} went away`, 'It comes back in a few minutes.'); }
+  if (!boss) { bossBalls = []; return; }
+  boss.hurt = Math.max(0, boss.hurt - dt);
+  const x0 = ZX(0), active = !modalOpen && zoneAt(player.x) !== 'hub' && dist(player.x, player.y, boss.x, boss.y) < 1000;
+  const tx = active ? player.x : x0 + 700, ty = active ? player.y : BH / 2, dx = tx - boss.x, dy = ty - boss.y, d = Math.hypot(dx, dy);
+  if (d > 90) { boss.x += dx / d * 120 * dt; boss.y += dy / d * 120 * dt; }
+  boss.x = clamp(boss.x, x0 + 200, x0 + 1900); boss.y = clamp(boss.y, 120, BH - 80);
+  if (Math.abs(dx) > 5) boss.fx = Math.sign(dx);
+  if (active) {
+    boss.throwT -= dt;
+    if (boss.throwT <= 0) {
+      boss.throwT = 2.2; const ax = player.x - boss.x, ay = player.y - 30 - (boss.y - 120), al = Math.hypot(ax, ay) || 1;
+      bossBalls.push({ x: boss.x, y: boss.y - 120, vx: ax / al * 520, vy: ay / al * 520, t: 0 }); sfx.swing();
+    }
+    if (d < 70 && player.invuln <= 0 && !player.fly) knock(Math.sign(player.x - boss.x) || 1, `The ${DROP.boss} stomped you!`, '', '❄️', 2, true);
+  }
+  for (const b of bossBalls) {
+    b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    if (!b.hit && dist(b.x, b.y, player.x, player.y - 30) < 30 && player.invuln <= 0 && !player.fly) { b.hit = true; burst(b.x, b.y, '#FFFFFF', 12); knock(Math.sign(b.vx) || 1, 'Snowball!', `The ${DROP.boss} hit you.`, '❄️', 1, true); }
+  }
+  bossBalls = bossBalls.filter(b => b.t < 2.5 && !b.hit);
+}
+// called by the bat: hit the boss if it is close
+function hitBoss() {
+  if (!boss || modalOpen || player.batCd > 0 || dist(player.x, player.y, boss.x, boss.y) > 150) return false;
+  player.batCd = .45; player.swingT = .28; player.fx = Math.sign(boss.x - player.x) || player.fx; sfx.swing();
+  const dmg = Math.max(1, Math.round(batItem(G.bat).power * 2));
+  boss.hp -= dmg; boss.hurt = .2; sfx.bonk();
+  floatText(boss.x + rand(-30, 30), boss.y - 170, '-' + dmg, '#7FD8F5', .8); burst(boss.x, boss.y - 80, '#CFE8F8', 8);
+  if (boss.hp <= 0) {
+    const ev = evState(); ev.bossDone = boss.k; ev.shards += BOSS_SHARDS; ev.kills = (ev.kills || 0) + 1;
+    burst(boss.x, boss.y - 80, '#FFFFFF', 40); burst(boss.x, boss.y - 80, '#7FD8F5', 30); if (!reduce) shake = 10; sfx.hatch(true);
+    floatText(boss.x, boss.y - 200, `+${BOSS_SHARDS} ❄️`, '#7FD8F5', 1.6);
+    toast('g-frostgiant', `You beat the ${DROP.boss}!`, `+${BOSS_SHARDS} shards. Spend them in the Shard Shop (🎄 Event button).`, false, true);
+    boss = null; bossBalls = []; save(); syncHud();
+  }
+  return true;
+}
+function drawBoss(t, xs, xe) {
+  if (!boss || boss.x < xs - 300 || boss.x > xe + 300) return;
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(boss.x, boss.y + 4, 80, 22, 0, 0, 7); ctx.fill();
+  if (boss.hurt > 0) ctx.globalAlpha = .6;
+  drawModel('g-frostgiant', boss.x, boss.y + 4, 230 + Math.sin(t * 3) * 4, boss.fx);
+  ctx.globalAlpha = 1;
+  const w = 160, k = Math.max(0, boss.hp / BOSS_HP);
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; roundRect(ctx, boss.x - w / 2 - 3, boss.y - 262, w + 6, 18, 8); ctx.fill();
+  ctx.fillStyle = k > .5 ? '#5AD06A' : k > .25 ? '#FFC23F' : '#FF5A4A'; roundRect(ctx, boss.x - w / 2, boss.y - 259, w * k, 12, 6); ctx.fill();
+  label(DROP.boss.toUpperCase(), boss.x, boss.y - 274, 18, '#CFE8F8');
+  if (dist(player.x, player.y, boss.x, boss.y) < 150) label('HIT! (F)', boss.x, boss.y + 34, 16, '#FFE066');
+  for (const b of bossBalls) { ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.beginPath(); ctx.arc(b.x + 6, b.y + 6, 13, 0, 7); ctx.fill(); ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#A8C8E0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, 13, 0, 7); ctx.fill(); ctx.stroke(); }
+}
+
+// ---------- the event menu: minigame, boss, shard shop and event index ----------
+const shardValue = () => Math.max(100, Math.round(G.pen.filter(p => !p.egg).reduce((a, p) => a + petInc(p), 0) * 20));
+function eventIndexHTML() {
+  const list = SPECIES.filter(s => s.ev === DROP.id), n = list.filter(s => G.found[s.id]).length;
+  return `<section class="biome"><div class="biome-head"><h3>${DROP.emoji} Event Index · ${n}/${list.length}</h3><span>${esc(DROP.name)} animals. ${eventOn() ? `Only during the event (ends in ${timeLeft(eventEnd() - Date.now())}).` : 'The event is over: these can not be found any more.'}</span></div>
+    <div class="grid">${list.map(s => { const got = G.found[s.id];
+      return `<div class="card ${s.r} ${got ? '' : 'locked'}">${modelTag(s.id, 'em')}<span class="nm">${got ? esc(s.name) : '???'}</span><span class="chip ${s.r}">${RAR[s.r].name}</span><span class="sub">${got ? `hatched ${got}` : s.mini ? `from the ${DROP.game} minigame` : 'from the Shard Shop'}</span></div>`; }).join('')}</div></section>`;
+}
+function eventHTML() {
+  if (!eventOn()) return `<div class="cloud-box"><p><b>${DROP.emoji} ${esc(DROP.name)}</b><br>The event is over. Thanks for playing!</p></div>` + eventIndexHTML();
+  const ev = evState(), sh = ev.shards, v = shardValue(), slot = bossSlot();
+  const bossTxt = boss ? `The ${DROP.boss} is in the <b>Forest</b> right now! (${Math.max(0, Math.ceil(boss.hp))}/${BOSS_HP} HP)` : slot >= 0 && ev.bossDone === slot ? `You beat this one! The next ${DROP.boss} comes in <b>${timeLeft(nextBossIn())}</b>.` : `The next ${DROP.boss} comes in <b>${timeLeft(nextBossIn())}</b>.`;
+  return `<div class="cloud-box xmasbox"><p><b>${DROP.emoji} ${esc(DROP.name)}</b><br>New biome: <b>${esc(DROP.biome)}</b> (at the far end of the map). The event ends in <b>${timeLeft(eventEnd() - Date.now())}</b>.</p><b style="font-size:22px">❄️ ${fmt(sh)}</b></div>
+    <h3>🎁 ${DROP.game}</h3><div class="up"><span class="note">${ev.pet ? `You won your ${SPECIES[spIndex(DROP.pet)].name}! You can still play for fun (best: ${ev.best || 0}).` : `Catch presents and win a <b>${SPECIES[spIndex(DROP.pet)].name}</b>! It can only be won here.`}</span><div class="adm-btns"><button class="buy" data-ev="mini">Play</button></div></div>
+    <h3>❄️ ${DROP.boss}</h3><div class="up"><span class="note">${bossTxt} Beat it with your bat for ${BOSS_SHARDS} shards.</span></div>
+    <h3>Shard Shop</h3><div class="up"><span class="note">Sell shards for $${fmt(v)} each (more when your pets earn more).</span>
+      <div class="adm-btns"><button class="sell" data-ev="sell:1" ${sh < 1 ? 'disabled' : ''}>Sell 1</button><button class="sell" data-ev="sell:10" ${sh < 10 ? 'disabled' : ''}>Sell 10</button><button class="sell" data-ev="sell:all" ${sh < 1 ? 'disabled' : ''}>Sell all</button></div></div>
+    <div class="cos-grid">${DROP.eggs.map(([r, nm, cost]) => `<div class="cos"><span class="eggic" style="background:${r === 'D' ? '#FFF6D6' : BIOMES[XMAS].egg};box-shadow:inset -3px -3px 0 rgba(0,0,0,.1),0 0 0 3px ${RAR[r].color}"></span><b>${nm}</b><span class="chip ${r}">${RAR[r].name}</span><button class="buy" data-ev="egg:${r}" ${sh < cost ? 'disabled' : ''}>${cost} ❄️</button></div>`).join('')}</div>
+    <p class="note">Event eggs hatch event animals. After the event ends they can never be bought again!</p>` + eventIndexHTML();
+}
+function eventAction(v) {
+  const [kind, k] = String(v).split(':'), ev = evState();
+  if (kind === 'mini') { closeModal(); openMini(false); return; }
+  if (!eventOn()) { toast(DROP.emoji, 'The event is over', '', true); renderTab(); return; }
+  if (kind === 'sell') {
+    const n = k === 'all' ? ev.shards : Math.min(ev.shards, +k || 0); if (n <= 0) return;
+    const got = n * shardValue(); ev.shards -= n; G.money += got; sfx.buy(); toast('❄️', `Sold ${n} shard${n > 1 ? 's' : ''}`, `+$${fmt(got)}`);
+  } else if (kind === 'egg') {
+    const offer = DROP.eggs.find(o => o[0] === k); if (!offer) return;
+    if (ev.shards < offer[2]) { toast('❄️', 'Not enough shards', `You need ${offer[2]} shards.`, true); return; }
+    if (G.pen.length >= penSlots(G.pL) && G.inv.length >= BAG_MAX) { toast('🚧', 'Your pen and bag are full', 'Make room first.', true); return; }
+    const { item } = makeEggItem({ r: k, b: XMAS, es: 0, ev: DROP.id, keep: true });
+    if (G.pen.length < penSlots(G.pL)) G.pen.push(item); else G.inv.push(item);
+    ev.shards -= offer[2]; sfx.buy(); toast('🥚', `You bought a ${offer[1]}!`, G.pen.includes(item) ? 'It is hatching in your pen.' : 'Your pen is full, so it went into your bag.');
+  }
+  save(); syncHud(); renderTab();
+}
+
+// ---------- the minigame: Present Catch ----------
+const MINI_TIME = 40;
+let mini = null;
+function giveEventPet(z) {
+  const i = spIndex(DROP.pet), sp = SPECIES[i];
+  const it = { id: G.nextId++, egg: false, sp: i, sid: sp.id, b: sp.b, r: sp.r, z, f: 0 };
+  if (G.pen.length < penSlots(G.pL)) G.pen.push(it); else G.inv.push(it);
+  G.found[sp.id] = (G.found[sp.id] || 0) + 1;
+  return it;
+}
+function openMini(isDrop) {
+  if (mini) return;
+  modalOpen = true; joy = null; for (const k in keys) keys[k] = false;
+  const ov = $('mini'); ov.hidden = false;
+  mini = { st: 'intro', isDrop, x: 180, items: [], score: 0, t: MINI_TIME, spawn: 0, keys: {}, flash: 0, last: performance.now() };
+  miniScreen();
+}
+function miniScreen() {
+  const ev = evState(), pet = SPECIES[spIndex(DROP.pet)];
+  const intro = `${mini.isDrop ? `<h2>${DROP.emoji} The ${esc(DROP.name)} is here!</h2>
+      <ul class="mini-new"><li>🎁 A minigame: win the <b>${pet.name}</b> (only here!)</li><li>⚡ Admin abuse for everyone for ${DROP.abuseMin} minutes</li><li>🏔️ New biome: <b>${esc(DROP.biome)}</b> with new animals</li>
+      <li>❄️ For ${DROP.days} days: the <b>${DROP.boss}</b> comes every 10 minutes. Beat it for shards!</li><li>🛒 Shard Shop with event eggs and an Event Index</li></ul>` : `<h2>🎁 ${DROP.game}</h2>`}
+      <p class="note">Move the sled with ← → (or A D) or your finger. Presents +1, golden presents +3, coal −2. You have ${MINI_TIME} seconds!</p>
+      <p class="note">${ev.pet ? `You already won your ${pet.name}, so this one is just for fun.` : `Get 20 points for a Big ${pet.name}, 40 for a Huge one!`}</p>`;
+  $('miniTop').innerHTML = mini.st === 'intro' ? intro : '';
+  $('miniCv').hidden = mini.st !== 'play';
+  $('miniBtns').innerHTML = mini.st === 'intro' ? `<button class="buy" id="miniGo">Play!</button><button class="sell" id="miniNo">${mini.isDrop ? 'Later' : 'Close'}</button>`
+    : mini.st === 'end' ? `<button class="buy" id="miniNo">Done</button>` : '';
+  if ($('miniGo')) $('miniGo').onclick = () => { mini.st = 'play'; mini.last = performance.now(); miniScreen(); requestAnimationFrame(miniFrame); };
+  if ($('miniNo')) $('miniNo').onclick = closeMini;
+}
+function closeMini() {
+  if (!mini) return;
+  const wasDrop = mini.isDrop; mini = null; $('mini').hidden = true; modalOpen = false; save(); syncHud();
+  if (wasDrop) toast(DROP.emoji, 'Have fun with the update!', 'Tap the 🎄 Event button any time to play the minigame or visit the Shard Shop.');
+}
+function endMini() {
+  const ev = evState(), sc = Math.max(0, mini.score); mini.st = 'end';
+  ev.best = Math.max(ev.best || 0, sc);
+  let msg;
+  if (!ev.pet) {
+    const z = sc >= 40 ? 2 : sc >= 20 ? 1 : 0, it = giveEventPet(z), sh = Math.floor(sc / 2);
+    ev.pet = 1; ev.shards += sh; sfx.hatch(true);
+    msg = `<div class="mini-win">${modelTag(DROP.pet, 'em')}<div><b>You won a ${esc(petName(it))}!</b><br><span class="note">${G.pen.includes(it) ? 'It is in your pen.' : 'Your pen is full, so it went into your bag.'} And +${sh} ❄️ shards!</span></div></div>`;
+    toast(DROP.pet, `You won a ${petName(it)}!`, 'Only the minigame gives this pet.', false, true, 'mythic');
+  } else msg = `<p class="note">Your best score: ${ev.best}. Your ${SPECIES[spIndex(DROP.pet)].name} is already yours!</p>`;
+  save(); syncHud(); miniScreen(); $('miniTop').innerHTML = `<h2>Time's up! Score: ${sc}</h2>${msg}`;
+}
+function miniFrame(now) {
+  if (!mini || mini.st !== 'play') return;
+  const dt = Math.min(.05, (now - mini.last) / 1000); mini.last = now;
+  const c = $('miniCv'), x = c.getContext('2d'), Wm = 360, Hm = 480;
+  mini.t -= dt; if (mini.t <= 0) { endMini(); return; }
+  const mv = (mini.keys.arrowright || mini.keys.d ? 1 : 0) - (mini.keys.arrowleft || mini.keys.a ? 1 : 0);
+  if (mv) mini.x = clamp(mini.x + mv * 380 * dt, 34, Wm - 34);
+  if (mini.tx != null) mini.x += clamp(mini.tx - mini.x, -520 * dt, 520 * dt);
+  const prog = 1 - mini.t / MINI_TIME;
+  mini.spawn -= dt;
+  if (mini.spawn <= 0) {
+    mini.spawn = .62 - prog * .32;
+    const roll = Math.random(), kind = roll < .1 ? 'gold' : roll < .32 ? 'coal' : 'gift';
+    mini.items.push({ x: rand(24, Wm - 24), y: -20, v: 150 + prog * 190 + rand(0, 50), kind, col: ['#E8402C', '#2FA35A', '#3FA8F0', '#B06AE8'][Math.floor(Math.random() * 4)], rot: rand(-.4, .4) });
+  }
+  for (const it of mini.items) {
+    it.y += it.v * dt;
+    if (!it.done && it.y > Hm - 70 && it.y < Hm - 30 && Math.abs(it.x - mini.x) < 46) {
+      it.done = true; const g = it.kind === 'gold' ? 3 : it.kind === 'coal' ? -2 : 1; mini.score = Math.max(0, mini.score + g);
+      mini.pop = { x: it.x, y: Hm - 90, t: .7, txt: (g > 0 ? '+' : '') + g, col: g > 0 ? '#FFD23F' : '#FF5A4A' };
+      if (g < 0) { mini.flash = .25; sfx.caught(); } else sfx.grab();
+    }
+  }
+  mini.items = mini.items.filter(it => !it.done && it.y < Hm + 30);
+  // draw
+  const gr = x.createLinearGradient(0, 0, 0, Hm); gr.addColorStop(0, '#1E2A5A'); gr.addColorStop(1, '#4A6AA8'); x.fillStyle = gr; x.fillRect(0, 0, Wm, Hm);
+  x.fillStyle = 'rgba(255,255,255,.8)'; for (let k = 0; k < 40; k++) { const sx = (k * 97 + now * .02 * (1 + k % 3)) % Wm, sy = (k * 53 + now * .05 * (1 + k % 2)) % Hm; x.beginPath(); x.arc(sx, sy, 1.5 + k % 2, 0, 7); x.fill(); }
+  x.fillStyle = '#F2F7FB'; x.fillRect(0, Hm - 34, Wm, 34);
+  for (const it of mini.items) {
+    x.save(); x.translate(it.x, it.y); x.rotate(it.rot);
+    if (it.kind === 'coal') { x.fillStyle = '#2B2B33'; x.beginPath(); for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283, rr = 15 * (k % 2 ? .8 : 1); x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } x.closePath(); x.fill(); x.fillStyle = '#4A4A55'; x.beginPath(); x.arc(-4, -4, 4, 0, 7); x.fill(); }
+    else { const s2 = it.kind === 'gold' ? 17 : 15; x.fillStyle = it.kind === 'gold' ? '#FFD23F' : it.col; x.fillRect(-s2, -s2, s2 * 2, s2 * 2); x.fillStyle = it.kind === 'gold' ? '#FFFFFF' : '#FFD23F'; x.fillRect(-3, -s2, 6, s2 * 2); x.fillRect(-s2, -3, s2 * 2, 6);
+      x.beginPath(); x.ellipse(-6, -s2 - 3, 6, 4, -.5, 0, 7); x.ellipse(6, -s2 - 3, 6, 4, .5, 0, 7); x.fill(); if (it.kind === 'gold') { x.shadowColor = '#FFE066'; x.shadowBlur = 12; x.strokeStyle = '#FFF6C8'; x.strokeRect(-s2, -s2, s2 * 2, s2 * 2); x.shadowBlur = 0; } }
+    x.restore();
+  }
+  // the sled
+  const sx = mini.x, sy = Hm - 50;
+  x.fillStyle = '#B8322A'; x.beginPath(); x.moveTo(sx - 44, sy - 14); x.lineTo(sx + 40, sy - 14); x.quadraticCurveTo(sx + 50, sy - 14, sx + 46, sy + 2); x.lineTo(sx - 44, sy + 2); x.closePath(); x.fill();
+  x.strokeStyle = '#FFD23F'; x.lineWidth = 4; x.beginPath(); x.moveTo(sx - 46, sy + 10); x.lineTo(sx + 44, sy + 10); x.quadraticCurveTo(sx + 58, sy + 10, sx + 54, sy - 4); x.stroke();
+  x.lineWidth = 3; x.beginPath(); x.moveTo(sx - 30, sy + 2); x.lineTo(sx - 30, sy + 10); x.moveTo(sx + 26, sy + 2); x.lineTo(sx + 26, sy + 10); x.stroke();
+  if (mini.pop) { mini.pop.t -= dt; x.globalAlpha = Math.max(0, mini.pop.t / .7); x.font = 'bold 26px system-ui, sans-serif'; x.textAlign = 'center'; x.fillStyle = mini.pop.col; x.fillText(mini.pop.txt, mini.pop.x, mini.pop.y - (.7 - mini.pop.t) * 40); x.globalAlpha = 1; if (mini.pop.t <= 0) mini.pop = null; }
+  if (mini.flash > 0) { mini.flash -= dt; x.fillStyle = `rgba(255,60,60,${mini.flash})`; x.fillRect(0, 0, Wm, Hm); }
+  x.font = 'bold 22px system-ui, sans-serif'; x.textAlign = 'left'; x.fillStyle = '#FFFFFF'; x.fillText('🎁 ' + mini.score, 12, 30);
+  x.textAlign = 'right'; x.fillText('⏱ ' + Math.ceil(mini.t), Wm - 12, 30);
+  requestAnimationFrame(miniFrame);
+}
+addEventListener('keydown', ev => { if (!mini) return; ev.stopPropagation(); mini.keys[ev.key.toLowerCase()] = true; if (ev.key.startsWith('Arrow') || ev.key === ' ') ev.preventDefault(); if (ev.key === 'Escape' && mini.st !== 'play') closeMini(); }, true);
+addEventListener('keyup', ev => { if (mini) { ev.stopPropagation(); mini.keys[ev.key.toLowerCase()] = false; } }, true);
+{
+  const mc = $('miniCv'), tgt = ev => { if (!mini) return; const r = mc.getBoundingClientRect(); mini.tx = clamp((ev.clientX - r.left) / r.width * 360, 34, 326); };
+  mc.addEventListener('pointerdown', ev => { mc.setPointerCapture(ev.pointerId); tgt(ev); });
+  mc.addEventListener('pointermove', ev => { if (ev.buttons || ev.pointerType !== 'mouse') tgt(ev); });
+  mc.addEventListener('pointerup', () => { if (mini) mini.tx = null; });
+}
+// when a new update was dropped, show what is new and the minigame (once per drop)
+function dropPopup() {
+  if (!eventOn() || mini) return;
+  const ev = evState(); if (ev.seen) return;
+  ev.seen = 1; save();
+  if (modalOpen) closeModal();
+  openMini(true);
+}
+$('eventBtn').onclick = () => openModal('event');
 // ================= ADMIN ABUSE (an event the game owner starts for everyone) =================
 // While it runs: rarer eggs spawn, eggs hatch twice as fast, and every home gets a golden admin treadmill.
 const ABUSE_KEY = 'egg-heist-abuse-v1', ABUSE_GAIN = 2500;
@@ -2598,6 +2896,8 @@ function setAbuse(until) {
 }
 // called often: notices when the event starts or ends
 function checkAbuse() {
+  const dropAbuse = DROP.at + DROP.abuseMin * 60000;
+  if (Date.now() >= DROP.at && Date.now() < dropAbuse && abuseUntil < dropAbuse) abuseUntil = dropAbuse;
   const on = abuseOn();
   if (on && !abuseWas) {
     toast('⚡', 'ADMIN ABUSE!', `Better eggs, eggs hatch 2× faster, and an admin treadmill (+${fmt(ABUSE_GAIN)}/s) is at your home!`, false, true, 'mythic');
@@ -2730,7 +3030,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 96;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 97;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -3009,7 +3309,7 @@ const TR_NAMES = {
   'Shark': 'Köpekbalığı', 'Giant Spider': 'Dev Örümcek', 'Alien': 'Uzaylı', 'Gingerbread Giant': 'Zencefilli Dev', 'Storm Griffin': 'Fırtına Grifonu',
   'T-Rex': 'T-Rex', 'Giant Ghost': 'Dev Hayalet', 'Prism Golem': 'Prizma Golemi',
   // rarities, sizes, fusions, mutations
-  'Common': 'Sıradan', 'Rare': 'Nadir', 'Epic': 'Destansı', 'Legendary': 'Efsanevi', 'Mythic': 'Mitik', 'Divine': 'İlahi', 'Secret': 'Gizli', 'Eternal': 'Ebedi', 'Thunder Peaks': 'Gök Gürültüsü Tepeleri', 'Thunder Titan': 'Gök Gürültüsü Titanı',
+  'Common': 'Sıradan', 'Rare': 'Nadir', 'Epic': 'Destansı', 'Legendary': 'Efsanevi', 'Mythic': 'Mitik', 'Divine': 'İlahi', 'Secret': 'Gizli', 'Eternal': 'Ebedi', 'Thunder Peaks': 'Gök Gürültüsü Tepeleri', 'Christmas Village': 'Noel Köyü', 'Giant Snowman': 'Dev Kardan Adam', 'Frost Giant': 'Buz Devi', 'Thunder Titan': 'Gök Gürültüsü Titanı',
   'Big': 'Büyük', 'Huge': 'Dev', 'Fused': 'Birleşik', 'Mega': 'Mega',
   'Bronze': 'Bronz', 'Silver': 'Gümüş', 'Golden': 'Altın', 'Singer': 'Şarkıcı', 'Enchanted': 'Büyülü', 'Dark': 'Karanlık',
 };
@@ -3041,7 +3341,7 @@ const TR_ANIMALS = {
   shroomhog: 'Mantar Kirpi', glowworm: 'Ateş Böceği Kurdu', sporefrog: 'Spor Kurbağa', mossturtle: 'Yosun Kaplumbağa', fairyfox: 'Peri Tilki', shroomstag: 'Işıltılı Mantar Geyik',
   mothqueen: 'Ay Güvesi', fungaldragon: 'Mantar Ejderhası', mycowyrm: 'Miko Solucan Ejderi', sporeemperor: 'Spor İmparatoru',
   stormhare: 'Fırtına Tavşanı', voltfox: 'Volt Tilki', thunderwolf: 'Gök Gürültüsü Kurdu', zaplynx: 'Şimşek Vaşak', cloudram: 'Bulut Koç', voltdragon: 'Volt Ejderha', stormserpent: 'Fırtına Yılanı', shadowstorm: 'Gölge Fırtına Kuşu', eternalkirin: 'Ebedi Kirin', thunderking: 'Gök Gürültüsü Kralı',
-  titanrex: 'Titan Rex', wraithking: 'Hayalet Kral', radiantphoenix: 'Işıltılı Anka Kuşu',
+  xmaspenguin: 'Atkılı Penguen', elfcat: 'Elf Kedi', xmasreindeer: 'Ren Geyiği', snowbunny: 'Kar Tanesi Tavşanı', polarcub: 'Kutup Ayısı Yavrusu', goldreindeer: 'Altın Ren Geyiği', frostfox: 'Ayaz Tilki', auroradeer: 'Aurora Geyiği', midnightstag: 'Gece Yarısı Geyiği', eternalsnowowl: 'Ebedi Kar Baykuşu', winterstar: 'Kış Yıldızı Geyiği', giftcat: 'Hediye Kedi', candycanesnake: 'Baston Şeker Yılanı', nutcrackerbear: 'Fındıkkıran Ayı', ornamentowl: 'Süs Baykuşu', frostkingstag: 'Buz Kralı Geyiği', jinglepup: 'Çıngıraklı Köpek', titanrex: 'Titan Rex', wraithking: 'Hayalet Kral', radiantphoenix: 'Işıltılı Anka Kuşu',
 };
 const TR_EXACT = {
   'Shop': 'Mağaza', 'Pen': 'Ağıl', 'Bag': 'Çanta', 'Index': 'Koleksiyon', 'Party': 'Parti', 'Slow': 'Yavaş', 'Admin': 'Yönetici', 'Style': 'Stil',
@@ -4547,6 +4847,29 @@ const MODELS = {
     h.eye(-5, -27, 2.4); h.eye(6, -27, 2.4); h.arc(1, -21, 4, .3, 2.8, 2);
     h.F(0, -14, 9, 5, 0, '#D8D8E0');
   },
+  'g-snowman': (h) => {
+    h.C(0, 26, 24, '#F6FAFD'); h.C(0, -4, 18, '#FFFFFF'); h.C(0, -30, 14, '#FFFFFF');
+    h.L([[-16, -6], [-36, -20], [-42, -28]], '#6B4A2E', 3.5); h.L([[16, -6], [36, -18], [44, -14]], '#6B4A2E', 3.5);
+    h.P([[-18, 4], [18, 4], [16, 12], [-16, 12]], '#E8402C'); h.P([[6, 8], [14, 28], [22, 24], [14, 6]], '#E8402C');
+    h.dot(0, -2, 2.5, '#2B2219'); h.dot(0, 8, 2.5, '#2B2219'); h.dot(0, 20, 2.5, '#2B2219');
+    h.eye(-5, -33, 2.4); h.eye(6, -33, 2.4); h.brow(-10, -40, -2, -37); h.brow(11, -40, 3, -37);
+    h.P([[0, -29], [16, -26], [0, -24]], '#FF8A2A');
+    h.P([[-14, -40], [14, -40], [10, -62], [-10, -62]], '#2B2B33'); h.P([[-20, -42], [20, -42], [20, -37], [-20, -37]], '#2B2B33'); h.P([[-10, -48], [10, -48], [10, -44], [-10, -44]], '#E8402C');
+  },
+  'g-frostgiant': (h) => {
+    h.E(-14, 40, 11, 6, 0, '#5A7A9A'); h.E(14, 40, 11, 6, 0, '#5A7A9A');
+    h.P([[-18, 20], [-8, 20], [-9, 38], [-19, 38]], '#8FB8D8'); h.P([[8, 20], [18, 20], [19, 38], [9, 38]], '#8FB8D8');
+    h.L([[-26, -6], [-42, 12], [-44, 26]], '#A8D0EA', 9); h.L([[26, -6], [42, 10], [48, -4]], '#A8D0EA', 9);
+    h.C(-44, 28, 8, '#CFE8F8'); h.C(48, -6, 8, '#CFE8F8');
+    h.B(c => { c.moveTo(-28, -14); c.quadraticCurveTo(-32, 24, -18, 26); c.lineTo(18, 26); c.quadraticCurveTo(32, 24, 28, -14); c.quadraticCurveTo(0, -24, -28, -14); }, '#A8D0EA');
+    h.F(0, 8, 16, 12, 0, '#E6F4FC');
+    h.C(0, -26, 17, '#CFE8F8');
+    h.E(-7, -28, 4.5, 4, 0, '#3FA8F0'); h.E(7, -28, 4.5, 4, 0, '#3FA8F0'); h.dot(-6, -28, 1.8, '#0A2A44'); h.dot(8, -28, 1.8, '#0A2A44');
+    h.brow(-14, -36, -3, -32); h.brow(14, -36, 3, -32);
+    h.line([[-8, -18], [-4, -15], [0, -18], [4, -15], [8, -18]], '#2B5A80', 2.5);
+    h.P([[-16, -38], [-12, -56], [-6, -42], [0, -62], [6, -42], [12, -56], [16, -38]], '#E6F4FC');
+    h.P([[-22, -2], [-30, -16], [-16, -10]], '#E6F4FC'); h.P([[22, -2], [30, -16], [16, -10]], '#E6F4FC');
+  },
   'g-toadstool': (h) => {
     h.E(-12, 40, 10, 5, 0, '#6B4A2E'); h.E(12, 40, 10, 5, 0, '#6B4A2E');
     h.P([[-12, 24], [-4, 24], [-5, 38], [-13, 38]], '#E8D6B0'); h.P([[4, 24], [12, 24], [13, 38], [5, 38]], '#E8D6B0');
@@ -4703,6 +5026,14 @@ const VAR = {
   voltdragon: { base: 'dragon', shift: 200, sat: .75, bolt: true }, stormserpent: { base: 'leviathan', shift: 240, sat: .7, bolt: true },
   shadowstorm: { base: 'phoenix', hue: 270, shift: 250, sat: .45, dim: .55, bolt: true }, eternalkirin: { base: 'skyunicorn', divine: true, acc: [186, .9], lt: .9, bolt: true },
   thunderking: { base: 'g-griffin', divine: true, acc: [52, .95], bolt: true },
+  xmaspenguin: { base: 'penguin', xmas: 'scarf' }, elfcat: { base: 'arcticfox', hue: 125, shift: 120, sat: .45, xmas: 'elf' }, xmasreindeer: { base: 'deer', xmas: 'santa' },
+  snowbunny: { base: 'bunny', hue: 200, sat: .25, xmas: 'snow' }, polarcub: { base: 'g-polarbear', xmas: 'santa' }, goldreindeer: { base: 'deer', shift: 15, sat: .9, xmas: 'santa' },
+  frostfox: { base: 'arcticfox', hue: 195, sat: .55, xmas: 'scarf' }, auroradeer: { base: 'spiritstag', shift: 120, sat: .7, xmas: 'snow' },
+  midnightstag: { base: 'spiritstag', hue: 250, shift: 220, sat: .4, dim: .55, xmas: 'snow' }, eternalsnowowl: { base: 'snowyowl', divine: true, acc: [186, .9], lt: .9, xmas: 'snow' },
+  winterstar: { base: 'spiritstag', divine: true, acc: [355, .8], xmas: 'santa' },
+  giftcat: { base: 'arcticfox', hue: 0, shift: 330, sat: .7, xmas: 'bow' }, candycanesnake: { base: 'cobra', hue: 0, shift: 240, sat: .85, xmas: 'santa' },
+  nutcrackerbear: { base: 'cavebear', shift: 85, sat: .75, xmas: 'crown' }, ornamentowl: { base: 'owl', shift: 190, sat: .8, xmas: 'snow' },
+  frostkingstag: { base: 'spiritstag', divine: true, acc: [200, .8], xmas: 'crown' }, jinglepup: { base: 'astropup', shift: 330, sat: .7, xmas: 'santa' },
   wraithking: { base: 'phantomdragon', divine: true, acc: [140, .75] }, radiantphoenix: { base: 'aurorphoenix', divine: true, acc: 'rainbow', lt: .84 },
 };
 // recolours a drawn model in place (dark outlines and eyes stay as they are)
@@ -4744,11 +5075,37 @@ function drawBolts(x) {
   const bolt = (bx, by, k) => { x.save(); x.translate(bx, by); x.scale(k, k); x.beginPath(); x.moveTo(6, 0); x.lineTo(-2, 14); x.lineTo(3, 14); x.lineTo(-4, 30); x.lineTo(10, 10); x.lineTo(5, 10); x.lineTo(11, 0); x.closePath(); x.fillStyle = '#FFE066'; x.strokeStyle = '#2B2219'; x.lineWidth = 2.5; x.lineJoin = 'round'; x.fill(); x.stroke(); x.restore(); };
   bolt(18, 20, 1.1); bolt(160, 34, .9); bolt(166, 140, .8);
 }
+// Christmas extras drawn on top of an animal: santa or elf hat, scarf, bow, crown, snowflakes
+function drawXmas(x, kind) {
+  let top = 191, topX = 96;
+  try { const a = x.getImageData(0, 0, 192, 192).data; for (let i = 3; i < a.length; i += 4) if (a[i] > 200) { top = (i / 4 / 192) | 0; topX = (i / 4) % 192; break; } } catch (e) {}
+  const cx = clamp(topX, 30, 162), cy = Math.max(26, top + 10);
+  x.lineJoin = 'round'; x.strokeStyle = '#2B2219'; x.lineWidth = 3;
+  const flake = (fx, fy, r) => { x.strokeStyle = '#FFFFFF'; x.lineWidth = 2.5; x.beginPath(); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; x.moveTo(fx - Math.cos(a) * r, fy - Math.sin(a) * r); x.lineTo(fx + Math.cos(a) * r, fy + Math.sin(a) * r); } x.stroke(); x.strokeStyle = '#2B2219'; x.lineWidth = 3; };
+  if (kind === 'santa' || kind === 'elf') {
+    const col = kind === 'santa' ? '#E8402C' : '#2FA35A';
+    x.fillStyle = col; x.beginPath(); x.moveTo(cx - 20, cy); x.quadraticCurveTo(cx - 6, cy - 40, cx + 24, cy - 34); x.quadraticCurveTo(cx + 8, cy - 22, cx + 20, cy); x.closePath(); x.fill(); x.stroke();
+    x.fillStyle = kind === 'santa' ? '#FFFFFF' : '#FFD23F'; x.beginPath(); x.arc(cx + 25, cy - 34, 7, 0, 7); x.fill(); x.stroke();
+    x.fillStyle = kind === 'santa' ? '#FFFFFF' : '#E8402C'; x.beginPath(); x.ellipse(cx, cy, 24, 7, 0, 0, 7); x.fill(); x.stroke();
+  } else if (kind === 'crown') {
+    x.fillStyle = '#FFD23F'; x.beginPath(); x.moveTo(cx - 18, cy); x.lineTo(cx - 20, cy - 22); x.lineTo(cx - 9, cy - 11); x.lineTo(cx, cy - 26); x.lineTo(cx + 9, cy - 11); x.lineTo(cx + 20, cy - 22); x.lineTo(cx + 18, cy); x.closePath(); x.fill(); x.stroke();
+    [[-10, '#E8402C'], [0, '#2FA35A'], [10, '#E8402C']].forEach(([dx, col]) => { x.fillStyle = col; x.beginPath(); x.arc(cx + dx, cy - 5, 3, 0, 7); x.fill(); });
+  } else if (kind === 'bow') {
+    x.fillStyle = '#FFD23F'; x.beginPath(); x.ellipse(cx - 11, cy - 6, 11, 7, -.5, 0, 7); x.fill(); x.stroke(); x.beginPath(); x.ellipse(cx + 11, cy - 6, 11, 7, .5, 0, 7); x.fill(); x.stroke();
+    x.beginPath(); x.arc(cx, cy - 4, 5, 0, 7); x.fill(); x.stroke();
+  } else if (kind === 'scarf') {
+    const sy = clamp(cy + 46, 60, 150);
+    x.fillStyle = '#E8402C'; x.beginPath(); x.ellipse(cx, sy, 26, 8, 0, 0, 7); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(cx + 8, sy + 4); x.lineTo(cx + 16, sy + 30); x.lineTo(cx + 26, sy + 27); x.lineTo(cx + 20, sy + 3); x.closePath(); x.fill(); x.stroke();
+    x.fillStyle = '#FFFFFF'; x.fillRect(cx - 10, sy - 3, 5, 6); x.fillRect(cx + 4, sy - 3, 5, 6);
+  }
+  if (kind === 'snow' || kind === 'crown') { flake(24, 40, 9); flake(168, 56, 8); flake(30, 150, 7); flake(166, 154, 8); }
+}
 function modelImg(key) {
   if (!modelCache[key]) {
     const c = document.createElement('canvas'); c.width = c.height = 192;
     const x = c.getContext('2d'); x.setTransform(192 / 110, 0, 0, 192 / 110, 96, 88);
-    if (VAR[key]) { x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(modelImg(VAR[key].base), 0, 0); tintCanvas(x, VAR[key]); if (VAR[key].bolt) drawBolts(x); }
+    if (VAR[key]) { x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(modelImg(VAR[key].base), 0, 0); tintCanvas(x, VAR[key]); if (VAR[key].bolt) drawBolts(x); if (VAR[key].xmas) drawXmas(x, VAR[key].xmas); }
     else MODELS[key](kit(x), x);
     modelCache[key] = c;
   }
@@ -5292,6 +5649,7 @@ function drawWorld(t, dt) {
   drawObjs(xs, xe);
   drawLoose(t, xs, xe);
   drawThunder(t, xs, xe);
+  drawBoss(t, xs, xe);
   const ents = [{ y: player.y, p: true }];
   for (const z of vis) if (z !== 'hub') {
     const zd = getZone(z), B = BIOMES[z];
@@ -5330,6 +5688,7 @@ function frame(now) {
   hudT += dt; if (hudT > .1) { hudT = 0; syncHud(); }
   presT += dt; if (presT > .066) { presT = 0; sendPresence(false); }
   if (THUNDER >= 0) updateMeteors(dt);
+  updateBoss(dt);
   clockT += dt; if (clockT > .5) { clockT = 0; checkAbuse(); checkEvents(); if (party) refreshPeers(); if (party) { readFriends(); syncPartyClock(); } }
   saveT += dt; if (saveT > 4) { saveT = 0; save(); }
 
@@ -5394,6 +5753,7 @@ function boot(data) {
   let savedParty = null; try { savedParty = localStorage.getItem(PARTY_KEY); } catch (e) {}
   if (savedParty) joinParty(savedParty, 'rejoin');
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {});
+  setTimeout(dropPopup, 1600);
   requestAnimationFrame(frame);
 }
 window.claude?.hot?.snapshot?.(() => { G.carry = player.carry; return { save: G }; });
