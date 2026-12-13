@@ -1695,7 +1695,7 @@ function syncHud() {
     if (chased) h = 'A guardian is chasing you! Run all the way home.';
     else if (player.carry) h = `Got a ${RAR[player.carry.r].name.toLowerCase()} egg. Run left, back home to your pen. (X drops it.)`;
     else if (nearEgg) h = 'Press Space or tap GRAB to pick up the egg.';
-    else if (boss && dist(player.x, player.y, boss.x, boss.y) < 600) h = `Hit the ${DROP.boss} with your bat: press F or tap HIT!`;
+    else if (boss && dist(player.x, player.y, boss.x, boss.y) < 600) h = `Hit the ${DROP.boss} with F or HIT. When the blue ring shows, JUMP (Space)! It heals if you stop hitting.`;
     else if (nearTrader) h = G.speed < TRADER_SPEED ? `The trader only trades with players who have ${fmt(TRADER_SPEED)} speed.` : 'Press Space or tap TRADE to swap meteor rocks for mutations and eggs.';
     else if (scene === THUNDER && meteorOn()) h = 'Meteor rain! Walk over the glowing rocks to collect them.';
     else if (party && lastFriends.some(fr => Math.abs(fr.v.x - player.x) < 400)) h = 'Press F or tap HIT to swing your bat. A friend you hit drops their egg!';
@@ -2668,14 +2668,14 @@ const timeLeft = ms => { ms = Math.max(0, ms); const d = Math.floor(ms / 864e5),
   return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}:${String(sec).padStart(2, '0')}`; };
 
 // ---------- the boss: comes every 10 minutes during the event, waits in the Forest for 4 minutes ----------
-const BOSS_EVERY = 600000, BOSS_STAY = 600000, BOSS_HP = 80, BOSS_SHARDS = 20;
+const BOSS_EVERY = 600000, BOSS_STAY = 600000, BOSS_HP = 400, BOSS_SHARDS = 20, SLAM_R = 240;
 let boss = null, bossBalls = [], bossSeen = -1;
 function bossSlot() { if (!eventOn()) return -1; const d = Date.now() - DROP.at, k = Math.floor(d / BOSS_EVERY); return d - k * BOSS_EVERY < BOSS_STAY ? k : -1; }
 const nextBossIn = () => { const d = Date.now() - DROP.at; return BOSS_EVERY - (d % BOSS_EVERY); };
 function updateBoss(dt) {
   const k = bossSlot(), ev = evState();
   if (k >= 0 && !boss && ev.bossDone !== k && bossSeen !== k) {
-    boss = { k, x: ZX(0) + 700, y: BH / 2, hp: BOSS_HP, hurt: 0, throwT: 2, fx: -1 };
+    boss = { k, x: ZX(0) + 700, y: BH / 2, hp: BOSS_HP, hurt: 0, throwT: 2, fx: -1, slamT: 4, warn: 0, slamFx: 0, lastHit: 0 };
     toast('g-frostgiant', `The ${DROP.boss} is in the Forest!`, `Hit it with your bat (F or HIT) to win ${BOSS_SHARDS} shards!`, false, true, 'mythic');
   }
   if (k >= 0) bossSeen = k;
@@ -2684,29 +2684,42 @@ function updateBoss(dt) {
   boss.hurt = Math.max(0, boss.hurt - dt);
   const x0 = ZX(0), active = !modalOpen && zoneAt(player.x) !== 'hub' && dist(player.x, player.y, boss.x, boss.y) < 1000;
   const tx = active ? player.x : x0 + 700, ty = active ? player.y : BH / 2, dx = tx - boss.x, dy = ty - boss.y, d = Math.hypot(dx, dy);
-  if (d > 90) { boss.x += dx / d * 120 * dt; boss.y += dy / d * 120 * dt; }
+  const angry = boss.hp < BOSS_HP / 2, now = performance.now();
+  // heals when nobody hits it for a while
+  if (now - boss.lastHit > 8000 && boss.hp < BOSS_HP) boss.hp = Math.min(BOSS_HP, boss.hp + 10 * dt);
+  boss.slamFx = Math.max(0, boss.slamFx - dt);
+  if (d > 60 && boss.warn <= 0) { const v = (angry ? 270 : 200) * dt; boss.x += dx / d * v; boss.y += dy / d * v; }
   boss.x = clamp(boss.x, x0 + 200, x0 + 1900); boss.y = clamp(boss.y, 120, BH - 80);
   if (Math.abs(dx) > 5) boss.fx = Math.sign(dx);
   if (active) {
     boss.throwT -= dt;
     if (boss.throwT <= 0) {
-      boss.throwT = 2.2; const ax = player.x - boss.x, ay = player.y - 30 - (boss.y - 120), al = Math.hypot(ax, ay) || 1;
-      bossBalls.push({ x: boss.x, y: boss.y - 120, vx: ax / al * 520, vy: ay / al * 520, t: 0 }); sfx.swing();
+      boss.throwT = angry ? 1.1 : 1.6; const ax = player.x - boss.x, ay = player.y - 30 - (boss.y - 120), a0 = Math.atan2(ay, ax);
+      for (const da of angry ? [-.22, 0, .22] : [0]) bossBalls.push({ x: boss.x, y: boss.y - 120, vx: Math.cos(a0 + da) * 660, vy: Math.sin(a0 + da) * 660, t: 0 });
+      sfx.swing();
     }
-    if (d < 70 && player.invuln <= 0 && !player.fly) knock(Math.sign(player.x - boss.x) || 1, `The ${DROP.boss} stomped you!`, '', '❄️', 2, true);
+    // ground slam: a ring shows first, then everyone on the ground inside it gets thrown. Jump to dodge it!
+    if (boss.warn > 0) {
+      boss.warn -= dt;
+      if (boss.warn <= 0) {
+        boss.slamFx = .45; if (!reduce) shake = Math.max(shake, 9); sfx.caught(); burst(boss.x, boss.y, '#CFE8F8', 26);
+        if (dist(player.x, player.y, boss.x, boss.y) < SLAM_R && player.jz < 6 && player.invuln <= 0 && !player.fly) knock(Math.sign(player.x - boss.x) || 1, 'GROUND SLAM!', 'Jump (Space) when the blue ring shows!', '❄️', 3, true);
+      }
+    } else { boss.slamT -= dt; if (boss.slamT <= 0) { boss.slamT = angry ? 3 : 4.5; boss.warn = .9; } }
+    if (d < 85 && player.invuln <= 0 && !player.fly) knock(Math.sign(player.x - boss.x) || 1, `The ${DROP.boss} stomped you!`, '', '❄️', 2, true);
   }
   for (const b of bossBalls) {
     b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt;
-    if (!b.hit && dist(b.x, b.y, player.x, player.y - 30) < 30 && player.invuln <= 0 && !player.fly) { b.hit = true; burst(b.x, b.y, '#FFFFFF', 12); knock(Math.sign(b.vx) || 1, 'Snowball!', `The ${DROP.boss} hit you.`, '❄️', 1, true); }
+    if (!b.hit && dist(b.x, b.y, player.x, player.y - 30) < 30 && player.invuln <= 0 && !player.fly) { b.hit = true; burst(b.x, b.y, '#FFFFFF', 12); knock(Math.sign(b.vx) || 1, 'Snowball!', `The ${DROP.boss} hit you.`, '❄️', 1.5, true); }
   }
-  bossBalls = bossBalls.filter(b => b.t < 2.5 && !b.hit);
+  bossBalls = bossBalls.filter(b => b.t < 2 && !b.hit);
 }
 // called by the bat: hit the boss if it is close
 function hitBoss() {
   if (!boss || modalOpen || player.batCd > 0 || dist(player.x, player.y, boss.x, boss.y) > 150) return false;
   player.batCd = .45; player.swingT = .28; player.fx = Math.sign(boss.x - player.x) || player.fx; sfx.swing();
   const dmg = Math.max(1, Math.round(batItem(G.bat).power * 2));
-  boss.hp -= dmg; boss.hurt = .2; sfx.bonk();
+  boss.hp -= dmg; boss.hurt = .2; boss.lastHit = performance.now(); sfx.bonk();
   floatText(boss.x + rand(-30, 30), boss.y - 170, '-' + dmg, '#7FD8F5', .8); burst(boss.x, boss.y - 80, '#CFE8F8', 8);
   if (boss.hp <= 0) {
     const ev = evState(); ev.bossDone = boss.k; ev.shards += BOSS_SHARDS; ev.kills = (ev.kills || 0) + 1;
@@ -2719,6 +2732,9 @@ function hitBoss() {
 }
 function drawBoss(t, xs, xe) {
   if (!boss || boss.x < xs - 300 || boss.x > xe + 300) return;
+  if (boss.warn > 0) { const k = 1 - boss.warn / .9; ctx.fillStyle = `rgba(80,170,255,${.12 + .2 * k})`; ctx.strokeStyle = `rgba(40,120,230,${.5 + .5 * k})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(boss.x, boss.y, SLAM_R, SLAM_R * .55, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(boss.x, boss.y, SLAM_R * k, SLAM_R * .55 * k, 0, 0, 7); ctx.stroke(); label('JUMP!', boss.x, boss.y - SLAM_R * .55 - 10, 22, '#FFFFFF'); }
+  if (boss.slamFx > 0) { const k = 1 - boss.slamFx / .45; ctx.strokeStyle = `rgba(230,245,255,${1 - k})`; ctx.lineWidth = 10; ctx.beginPath(); ctx.ellipse(boss.x, boss.y, SLAM_R * (.4 + k * .8), SLAM_R * .55 * (.4 + k * .8), 0, 0, 7); ctx.stroke(); }
   ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(boss.x, boss.y + 4, 80, 22, 0, 0, 7); ctx.fill();
   if (boss.hurt > 0) ctx.globalAlpha = .6;
   drawModel('g-frostgiant', boss.x, boss.y + 4, 230 + Math.sin(t * 3) * 4, boss.fx);
@@ -2726,7 +2742,7 @@ function drawBoss(t, xs, xe) {
   const w = 160, k = Math.max(0, boss.hp / BOSS_HP);
   ctx.fillStyle = 'rgba(0,0,0,.55)'; roundRect(ctx, boss.x - w / 2 - 3, boss.y - 262, w + 6, 18, 8); ctx.fill();
   ctx.fillStyle = k > .5 ? '#5AD06A' : k > .25 ? '#FFC23F' : '#FF5A4A'; roundRect(ctx, boss.x - w / 2, boss.y - 259, w * k, 12, 6); ctx.fill();
-  label(DROP.boss.toUpperCase(), boss.x, boss.y - 274, 18, '#CFE8F8');
+  label(DROP.boss.toUpperCase() + (boss.hp < BOSS_HP / 2 ? ' 😠' : ''), boss.x, boss.y - 274, 18, boss.hp < BOSS_HP / 2 ? '#FF9A8A' : '#CFE8F8');
   if (dist(player.x, player.y, boss.x, boss.y) < 150) label('HIT! (F)', boss.x, boss.y + 34, 16, '#FFE066');
   for (const b of bossBalls) { ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.beginPath(); ctx.arc(b.x + 6, b.y + 6, 13, 0, 7); ctx.fill(); ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#A8C8E0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, 13, 0, 7); ctx.fill(); ctx.stroke(); }
 }
@@ -3033,7 +3049,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 98;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 99;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
