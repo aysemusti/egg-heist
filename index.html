@@ -2845,7 +2845,7 @@ function eventHTML() {
   const ev = evState(), sh = ev.shards, v = shardValue(), slot = bossSlot();
   const bossTxt = boss ? `The ${DROP.boss} is in the <b>${esc(bossWhere())}</b> right now! (${Math.max(0, Math.ceil(boss.hp))}/${BOSS_HP} HP)` : slot >= 0 && bossDoneHas(slot) ? `You beat this one! The next ${DROP.boss} comes in <b>${timeLeft(nextBossIn())}</b>.` : `The next ${DROP.boss} comes in <b>${timeLeft(nextBossIn())}</b>.`;
   return `<div class="cloud-box xmasbox"><p><b>${DROP.emoji} ${esc(DROP.name)}</b><br>New biome: <b>${esc(DROP.biome)}</b> (at the far end of the map). The event ends in <b>${timeLeft(eventEnd() - Date.now())}</b>.</p><b style="font-size:22px">❄️ ${fmt(sh)}</b></div>
-    <h3>🎁 ${DROP.game}</h3><div class="up"><span class="note">${ev.pet ? `You won your ${SPECIES[spIndex(DROP.pet)].name}! You can still play for fun (best: ${ev.best || 0}).` : `Catch presents and win a <b>${SPECIES[spIndex(DROP.pet)].name}</b>! It can only be won here.`}</span><div class="adm-btns"><button class="buy" data-ev="mini">Play</button></div></div>
+    <h3>🎁 ${DROP.game}</h3><div class="up"><span class="note">${ev.pet ? `You won your ${SPECIES[spIndex(DROP.pet)].name}! You can still play for fun (best: ${ev.best || 0}).` : `Play ${MINI_PLAYS} games to win a <b>${SPECIES[spIndex(DROP.pet)].name}</b>! It can only be won here. Games played: <b>${ev.plays || 0}/${MINI_PLAYS}</b>`}</span><div class="adm-btns"><button class="buy" data-ev="mini">Play</button></div></div>
     <h3>❄️ ${DROP.boss}</h3><div class="up"><span class="note">${bossTxt} Beat it with your bat for ${BOSS_SHARDS} shards.</span></div>
     <h3>Shard Shop</h3><div class="up"><span class="note">Sell shards for $${fmt(v)} each (more when your pets earn more).</span>
       <div class="adm-btns"><button class="sell" data-ev="sell:1" ${sh < 1 ? 'disabled' : ''}>Sell 1</button><button class="sell" data-ev="sell:10" ${sh < 10 ? 'disabled' : ''}>Sell 10</button><button class="sell" data-ev="sell:all" ${sh < 1 ? 'disabled' : ''}>Sell all</button></div></div>
@@ -2873,7 +2873,7 @@ function eventAction(v) {
 }
 
 // ---------- the minigame: Present Catch ----------
-const MINI_TIME = 40;
+const MINI_TIME = 40, MINI_PLAYS = 50;   // the minigame pet is won by finishing this many games
 let mini = null;
 function giveEventPet(z) {
   const i = spIndex(DROP.pet), sp = SPECIES[i];
@@ -2892,16 +2892,17 @@ function openMini(isDrop) {
 function miniScreen() {
   const ev = evState(), pet = SPECIES[spIndex(DROP.pet)];
   const intro = `${mini.isDrop ? `<h2>${DROP.emoji} The ${esc(DROP.name)} is here!</h2>
-      <ul class="mini-new"><li>🎁 A minigame: win the <b>${pet.name}</b> (only here!)</li><li>⚡ Admin abuse for everyone for ${DROP.abuseMin} minutes</li><li>🏔️ New biome: <b>${esc(DROP.biome)}</b> with new animals</li>
+      <ul class="mini-new"><li>🎁 A minigame: play it ${MINI_PLAYS} times to win the <b>${pet.name}</b> (only here!)</li><li>⚡ Admin abuse for everyone for ${DROP.abuseMin} minutes</li><li>🏔️ New biome: <b>${esc(DROP.biome)}</b> with new animals</li>
       <li>❄️ For ${DROP.days} days: the <b>${DROP.boss}</b> comes every 10 minutes. Beat it for shards!</li><li>🛒 Shard Shop with event eggs and an Event Index</li></ul>` : `<h2>🎁 ${DROP.game}</h2>`}
       <p class="note">Move the sled with ← → (or A D) or your finger. Presents +1, golden presents +3, coal −2. You have ${MINI_TIME} seconds!</p>
-      <p class="note">${ev.pet ? `You already won your ${pet.name}, so this one is just for fun.` : `Get 20 points for a Big ${pet.name}, 40 for a Huge one!`}</p>`;
+      <p class="note">${ev.pet ? `You already won your ${pet.name}, so this one is just for fun.` : `Games played: <b>${ev.plays || 0}/${MINI_PLAYS}</b>. After ${MINI_PLAYS} games you win the ${pet.name}! Your best score decides its size: 20+ Big, 40+ Huge.`}</p>`;
   $('miniTop').innerHTML = mini.st === 'intro' ? intro : '';
   $('miniCv').hidden = mini.st !== 'play';
   $('miniBtns').innerHTML = mini.st === 'intro' ? `<button class="buy" id="miniGo">Play!</button><button class="sell" id="miniNo">${mini.isDrop ? 'Later' : 'Close'}</button>`
-    : mini.st === 'end' ? `<button class="buy" id="miniNo">Done</button>` : '';
+    : mini.st === 'end' ? `<button class="buy" id="miniAgain">Play again</button><button class="sell" id="miniNo">Done</button>` : '';
   if ($('miniGo')) $('miniGo').onclick = () => { mini.st = 'play'; mini.last = performance.now(); miniScreen(); requestAnimationFrame(miniFrame); };
   if ($('miniNo')) $('miniNo').onclick = closeMini;
+  if ($('miniAgain')) $('miniAgain').onclick = () => { Object.assign(mini, { st: 'play', x: 180, items: [], score: 0, t: MINI_TIME, spawn: 0, flash: 0, pop: null, tx: null, last: performance.now() }); miniScreen(); requestAnimationFrame(miniFrame); };
 }
 function closeMini() {
   if (!mini) return;
@@ -2911,9 +2912,15 @@ function closeMini() {
 function endMini() {
   const ev = evState(), sc = Math.max(0, mini.score); mini.st = 'end';
   ev.best = Math.max(ev.best || 0, sc);
+  if (!ev.pet) ev.plays = (ev.plays || 0) + 1;
   let msg;
-  if (!ev.pet) {
-    const z = sc >= 40 ? 2 : sc >= 20 ? 1 : 0, it = giveEventPet(z), sh = Math.floor(sc / 4);
+  if (!ev.pet && ev.plays < MINI_PLAYS) {
+    const left = MINI_PLAYS - ev.plays, pc = Math.round(ev.plays / MINI_PLAYS * 100);
+    msg = `<p class="note">Game <b>${ev.plays}/${MINI_PLAYS}</b> done! Play <b>${left}</b> more time${left > 1 ? 's' : ''} to win the ${SPECIES[spIndex(DROP.pet)].name}.</p>
+      <div style="height:14px;border-radius:7px;background:#EDE4D3;overflow:hidden;margin:6px 0"><div style="height:100%;width:${pc}%;background:linear-gradient(90deg,#E8402C,#2FA35A)"></div></div>
+      <p class="note">Best score so far: ${ev.best} (20+ = Big pet, 40+ = Huge pet)</p>`;
+  } else if (!ev.pet) {
+    const z = ev.best >= 40 ? 2 : ev.best >= 20 ? 1 : 0, it = giveEventPet(z), sh = Math.floor(sc / 4);
     ev.pet = 1; ev.shards += sh; sfx.hatch(true);
     msg = `<div class="mini-win">${modelTag(DROP.pet, 'em')}<div><b>You won a ${esc(petName(it))}!</b><br><span class="note">${G.pen.includes(it) ? 'It is in your pen.' : 'Your pen is full, so it went into your bag.'} And +${sh} ❄️ shards!</span></div></div>`;
     toast(DROP.pet, `You won a ${petName(it)}!`, 'Only the minigame gives this pet.', false, true, 'mythic');
@@ -3137,7 +3144,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 104;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 105;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
