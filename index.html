@@ -880,7 +880,7 @@ function spawnEgg(i, forced, R = Math.random, meta = null) {
     if (r === 'D' && !forced) setTimeout(() => toast(B.guard.m, `A DIVINE egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest${G.speed + 1e-6 < B.req ? ` (needs speed ${B.req})` : ''}. The rarest egg there is!`, false, true, 'mythic'), 1200);
     return;
   }
-  if (forced) { const [nx, ny] = B.nests[0]; zd.eggs.push({ x: nx + zd.x0 + 40, y: ny, r, es: forced.es || 0, b: i, ph: 0 }); }
+  if (forced) { const [nx, ny] = B.nests[0]; zd.eggs.push({ x: nx + zd.x0 + 40, y: ny, r, es: forced.es || 0, b: i, ph: 0, sid: forced.sid && spIndex(forced.sid) >= 0 ? forced.sid : pickSpeciesFor(i, r) }); }
 }
 
 // ---------- backgrounds ----------
@@ -1763,7 +1763,7 @@ $('styleBtn').onclick = () => openModal('style');
 $('langBtn').onclick = () => setLang(LANG === 'tr' ? 'en' : 'tr');
 const keepAdm = ev => { if (ev.target.id && ev.target.id in admForm) admForm[ev.target.id] = ev.target.value; if (ev.target.id && ev.target.id in mutForm) mutForm[ev.target.id] = ev.target.value; };
 $('sheetBody').addEventListener('input', keepAdm); $('sheetBody').addEventListener('change', keepAdm);
-$('sheetBody').addEventListener('change', ev => { if (ev.target.id === 'admGiftAnimal') renderTab(); });
+$('sheetBody').addEventListener('change', ev => { if (ev.target.id === 'admGiftAnimal' || ev.target.id === 'admSpawnAnimal') renderTab(); });
 $('sheetBody').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'partyCode') joinParty(ev.target.value, 'join'); });
 function syncMute() { $('muteBtn').classList.toggle('muted', G.muted); $('muteBtn').setAttribute('aria-label', G.muted ? 'Turn sound on' : 'Mute sound'); }
 
@@ -2055,7 +2055,7 @@ function partyHTML() {
 // Every player's page claims each gift once, into their own save. Egg spawns go live to everyone
 // playing right now on the "spawn" room topic, which only owners and editors can send.
 let isAdmin = false, adminDb = null, giftList = [], giftsLoaded = false, myUid = null;
-const admForm = { admMoney: '1000000', admSpeed: '100', admPet: 'phoenix', admPetSize: '0', admPetFuse: '0', admPetN: '1', admBiome: '0', admRar: 'L', admEggSize: '0', admEggN: '3', admPlace: 'g:0', admPlaceSize: '0', admPlaceFuse: '0', admTo: 'all', admGiftBiome: '0', admGiftRar: 'L', admGiftSize: '0', admGiftN: '1', admGiftMut: '', admMutK: 'golden', admMutN: '1', admPetMut: '', admPlaceMut: '', admObj: 'tree', admObjSize: '1', admDay: '', admNight: '', admAbuseMin: '5', admEvMin: '5', admRocks: '100', admGiftAnimal: '' };
+const admForm = { admMoney: '1000000', admSpeed: '100', admPet: 'phoenix', admPetSize: '0', admPetFuse: '0', admPetN: '1', admBiome: '0', admRar: 'L', admEggSize: '0', admEggN: '3', admPlace: 'g:0', admPlaceSize: '0', admPlaceFuse: '0', admTo: 'all', admGiftBiome: '0', admGiftRar: 'L', admGiftSize: '0', admGiftN: '1', admGiftMut: '', admMutK: 'golden', admMutN: '1', admPetMut: '', admPlaceMut: '', admObj: 'tree', admObjSize: '1', admDay: '', admNight: '', admAbuseMin: '5', admEvMin: '5', admRocks: '100', admGiftAnimal: '', admSpawnAnimal: '' };
 async function adminInit() {
   try {
     if (!window.claude || !window.claude.use) return;
@@ -2173,16 +2173,20 @@ function onAdminSpawn(msg) {
   const d = msg && msg.data || {}, int = (v, lo, hi) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
   const b = int(d.b, 0, BIOMES.length - 1), es = int(d.es, 0, 2), n = int(d.n, 1, 10), r = RORDER.includes(d.r) ? d.r : null;
   if (b === null || es === null || n === null || !r) return;
+  // an exact animal: its egg must be from its own biome and rarity
+  const sp = typeof d.sid === 'string' && spIndex(d.sid) >= 0 ? SPECIES[spIndex(d.sid)] : null;
+  if (sp && (sp.b !== b || sp.r !== r)) return;
   getZone(b);
-  for (let k = 0; k < n; k++) spawnEgg(b, { r, es });
-  toast(BIOMES[b].guard.m, `${n} ${EGG_SIZES[es].name ? EGG_SIZES[es].name.toLowerCase() + ' ' : ''}${RAR[r].name.toLowerCase()} egg${n > 1 ? 's' : ''} in the ${BIOMES[b].name}!`,
+  for (let k = 0; k < n; k++) spawnEgg(b, { r, es, sid: sp ? sp.id : '' });
+  toast(sp ? sp.id : BIOMES[b].guard.m, `${n} ${EGG_SIZES[es].name ? EGG_SIZES[es].name.toLowerCase() + ' ' : ''}${sp ? sp.name + ' (' + RAR[r].name.toLowerCase() + ')' : RAR[r].name.toLowerCase()} egg${n > 1 ? 's' : ''} in the ${BIOMES[b].name}!`,
     msg.isMe ? 'Spawned for everyone playing right now' : 'Spawned by the game owner', false, false, r === 'M' || r === 'L' ? 'mythic' : '');
 }
 async function adminAction(what) {
   if (!isAdmin) return;
   let [kind, target] = what.split(':'), f = admForm, num = v => Math.round(Number(v)) || 0;
   if (kind === 'spawn') {
-    const data = { b: num(f.admBiome), r: f.admRar, es: num(f.admEggSize), n: clamp(num(f.admEggN), 1, 10) };
+    const sp = spIndex(f.admSpawnAnimal) >= 0 ? SPECIES[spIndex(f.admSpawnAnimal)] : null;
+    const data = { b: sp ? sp.b : num(f.admBiome), r: sp ? sp.r : f.admRar, es: num(f.admEggSize), n: clamp(num(f.admEggN), 1, 10), sid: sp ? sp.id : '' };
     const r = await getRoom();
     if (r) { try { await r.emit('spawn', data); return; } catch (e) {} }
     onAdminSpawn({ data, isMe: true });
@@ -2341,8 +2345,9 @@ function adminHTML() {
         <span class="note" style="font-size:12px">The eggs go straight into the pen to hatch, or the bag if the pen is full.</span>
         <div class="adm-btns"><button class="buy" data-adm="egg:to">Give</button></div></div>
       <div class="up"><h3>Spawn eggs</h3>
-        <label>Biome${sel('admBiome', BIOMES.map((b, i) => [i, b.name]))}</label>
-        <div class="adm-row"><label>Rarity${sel('admRar', RORDER.map(k => [k, RAR[k].name]))}</label><label>Egg size${sel('admEggSize', [[0, 'Normal'], [1, 'Big'], [2, 'Huge']])}</label></div>
+        <label>Animal inside<select id="admSpawnAnimal"><option value="">Any (pick biome and rarity below)</option>${BIOMES.map((b, bi) => `<optgroup label="${esc(b.name)}">${SPECIES.filter(sp => sp.b === bi).sort((a, c) => RORDER.indexOf(a.r) - RORDER.indexOf(c.r)).map(sp => `<option value="${sp.id}"${f.admSpawnAnimal === sp.id ? ' selected' : ''}>${esc(sp.name)} (${RAR[sp.r].name}${sp.ev ? ', event' : ''})</option>`).join('')}</optgroup>`).join('')}</select></label>
+        <label${f.admSpawnAnimal ? ' hidden' : ''}>Biome${sel('admBiome', BIOMES.map((b, i) => [i, b.name]))}</label>
+        <div class="adm-row"><label${f.admSpawnAnimal ? ' hidden' : ''}>Rarity${sel('admRar', RORDER.map(k => [k, RAR[k].name]))}</label><label>Egg size${sel('admEggSize', [[0, 'Normal'], [1, 'Big'], [2, 'Huge']])}</label></div>
         <label>How many<input id="admEggN" type="number" min="1" max="10" value="${esc(f.admEggN)}"></label>
         <div class="adm-btns"><button class="buy" data-adm="spawn">Spawn for everyone</button></div></div>
       <div class="up"><h3>Place in the world</h3>
@@ -3105,7 +3110,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 101;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 102;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
