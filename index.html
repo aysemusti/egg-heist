@@ -339,15 +339,62 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     }
     return n;
   }
-  function makeRoom(peer, isHost, hostConn, early) {
+  // Connect to the party called `name`. The first page to claim the code hosts it; the others connect to the host.
+  // how 'join' only joins a party that exists; 'make' and 'rejoin' host it if nobody does.
+  function connectTo(name, how) {
+    return new Promise((resolve, reject) => {
+      const hostId = 'egg-heist-v1-' + name;
+      let done = false, found = false;
+      const ok = r => { if (!done) { done = true; clearTimeout(timer); resolve(r); } };
+      const fail = c => { if (!done) { done = true; clearTimeout(timer); reject({ code: c }); } };
+      const timer = setTimeout(() => fail(found ? 'blocked' : 'upstream_error'), 20000);
+      const host = new Peer(hostId, ICE);
+      host.on('open', () => {
+        if (done) { try { host.destroy(); } catch (e) {} return; }
+        if (how === 'join') { try { host.destroy(); } catch (e) {} fail('not_found'); return; }
+        ok({ peer: host, isHost: true });
+      });
+      host.on('error', e => {
+        if (done) return;
+        if (!e || e.type !== 'unavailable-id') { fail('upstream_error'); return; }
+        try { host.destroy(); } catch (er) {}
+        found = true;
+        const me = new Peer(ICE);
+        me.on('open', () => {
+          const c = me.connect(hostId, { reliable: true }), early = [];
+          c.on('data', d => { if (!c.liveRoom) early.push(d); });
+          c.on('open', () => ok({ peer: me, isHost: false, conn: c, early }));
+        });
+        me.on('error', er => { try { me.destroy(); } catch (x) {} fail(er && er.type === 'peer-unavailable' ? 'not_found' : 'upstream_error'); });
+      });
+    });
+  }
+  // after a reload the old copy of a party can still hold its code for a few seconds: keep trying
+  async function connectRetry(name, how, tries) {
+    for (let i = 0; ; i++) {
+      try { return await connectTo(name, how); }
+      catch (e) { if (how === 'join' || i >= tries - 1 || (e && e.code === 'upstream_error' && !window.Peer)) throw e; await new Promise(r => setTimeout(r, 1500 + Math.random() * 1500)); }
+    }
+  }
+  function makeRoom(name, link) {
     const others = new Map(), conns = new Set(), hs = [], errs = [];
-    let mine = {}, closed = false;
+    let mine = {}, closed = false, peer = null, isHost = false, hostConn = null, healing = false;
     const view = (id, pres) => ({ peer: id, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: pres || {}, updatedAt: Date.now() });
     const fire = (joined, left, updated) => { const peers = [...others.values()]; hs.forEach(h => { try { h({ peers, joined, left, updated }); } catch (e) {} }); };
-    const setPeer = (id, pres) => { if (id === peer.id) return; const had = others.has(id), v = view(id, pres); others.set(id, v); fire(had ? [] : [v], [], had ? [v] : []); };
+    const setPeer = (id, pres) => { if (!peer || id === peer.id) return; const had = others.has(id), v = view(id, pres); others.set(id, v); fire(had ? [] : [v], [], had ? [v] : []); };
     const dropPeer = id => { const v = others.get(id); if (!v) return; others.delete(id); fire([], [v], []); };
     const sendAll = (msg, except) => conns.forEach(c => { if (c !== except && c.open) { try { c.send(msg); } catch (e) {} } });
     const end = () => { if (closed) return; closed = true; errs.forEach(f => { try { f({ code: 'upstream_error', message: 'The party ended' }); } catch (e) {} }); };
+    // the host closed the game: everyone else rebuilds the party under the same code, so nobody gets thrown out
+    const heal = async () => {
+      if (closed || healing) return; healing = true;
+      const old = peer; peer = null; hostConn = null; conns.clear();
+      const left = [...others.values()]; others.clear(); if (left.length) fire([], left, []);
+      try { old && old.destroy(); } catch (e) {}
+      await new Promise(r => setTimeout(r, 300 + Math.random() * 1200));
+      try { const l = await connectRetry(name, 'rejoin', 12); if (closed) { try { l.peer.destroy(); } catch (e) {} return; } healing = false; attach(l); }
+      catch (e) { healing = false; end(); }
+    };
     const handle = (msg, from) => {
       if (!msg || typeof msg !== 'object') return;
       if (msg.t === 'p' && typeof msg.id === 'string' && msg.p && typeof msg.p === 'object') { setPeer(msg.id, msg.p); if (isHost) sendAll(msg, from); }
@@ -355,36 +402,50 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
         if (isHost) sendAll(msg, from);
         gotEvent(msg);
       }
-      else if (msg.t === 'bye' && typeof msg.id === 'string') { dropPeer(msg.id); if (isHost) sendAll(msg, from); }
+      else if (msg.t === 'bye' && typeof msg.id === 'string') {
+        if (!isHost && hostConn && msg.id === hostConn.peer) { heal(); return; }
+        dropPeer(msg.id); if (isHost) sendAll(msg, from);
+      }
     };
     const wire = conn => {
       conns.add(conn);
       // the host trusts the connection's own id, never an id a player claims
       conn.on('data', d => { if (isHost && d && typeof d === 'object') d.id = conn.peer; handle(d, conn); });
-      conn.on('close', () => { conns.delete(conn); if (isHost) { dropPeer(conn.peer); sendAll({ t: 'bye', id: conn.peer }); } else end(); });
+      conn.on('close', () => { if (!conns.has(conn)) return; conns.delete(conn); if (isHost) { dropPeer(conn.peer); sendAll({ t: 'bye', id: conn.peer }); } else heal(); });
       conn.on('error', () => {});
     };
-    if (isHost) {
-      peer.on('connection', conn => conn.on('open', () => {
-        wire(conn);
-        conn.send({ t: 'p', id: peer.id, p: mine });
-        others.forEach(v => { if (v.peer !== conn.peer) conn.send({ t: 'p', id: v.peer, p: v.presence }); });
-      }));
-    } else { wire(hostConn); hostConn.liveRoom = true; (early || []).forEach(d => handle(d, hostConn)); }
-    peer.on('disconnected', () => { if (!closed) { try { peer.reconnect(); } catch (e) {} } });
+    function attach(l) {
+      peer = l.peer; isHost = l.isHost; hostConn = l.conn || null;
+      window.__partyMe = peer.id;
+      if (isHost) {
+        peer.on('connection', conn => conn.on('open', () => {
+          if (peer !== l.peer) return;
+          wire(conn);
+          conn.send({ t: 'p', id: peer.id, p: mine });
+          others.forEach(v => { if (v.peer !== conn.peer) conn.send({ t: 'p', id: v.peer, p: v.presence }); });
+        }));
+      } else { wire(hostConn); hostConn.liveRoom = true; (l.early || []).forEach(d => handle(d, hostConn)); }
+      peer.on('disconnected', () => { if (!closed && peer === l.peer) { try { peer.reconnect(); } catch (e) {} } });
+      if (Object.keys(mine).length) sendAll({ t: 'p', id: peer.id, p: mine });
+      fire([], [], []);
+    }
     const roomObj = {
       sendEvent: msg => sendAll(msg),
-      presence: async patch => { mine = { ...mine, ...patch, n: nick }; for (const k in patch) if (patch[k] === null) delete mine[k]; sendAll({ t: 'p', id: peer.id, p: mine }); },
+      presence: async patch => { mine = { ...mine, ...patch, n: nick }; for (const k in patch) if (patch[k] === null) delete mine[k]; if (peer) sendAll({ t: 'p', id: peer.id, p: mine }); },
       onPeers: (h, onErr) => { hs.push(h); if (onErr) errs.push(onErr); setTimeout(() => { const ps = [...others.values()]; h({ peers: ps, joined: ps, left: [], updated: [] }); }, 0); return () => {}; },
       peers: () => [...others.values()],
       on: () => () => {}, emit: async () => {},
       connected: () => !closed,
-      leave: async () => { closed = true; if (current === roomObj) current = null; sendAll({ t: 'bye', id: peer.id }); setTimeout(() => { try { peer.destroy(); } catch (e) {} }, 300); },
+      leave: async () => { closed = true; if (current === roomObj) current = null; if (peer) sendAll({ t: 'bye', id: peer.id }); const p = peer; setTimeout(() => { try { p && p.destroy(); } catch (e) {} }, 300); },
+      // the page is closing: say goodbye so friends drop us at once, and free the party code for the next host
+      gone: () => { if (closed || !peer) return; closed = true; sendAll({ t: 'bye', id: peer.id }); try { peer.destroy(); } catch (e) {} },
     };
-    current = roomObj; window.__partyMe = peer.id;
+    current = roomObj;
     errs.push(() => { if (current === roomObj) current = null; });
+    attach(link);
     return roomObj;
   }
+  addEventListener('pagehide', () => { if (current && current.gone) current.gone(); });
   const ICE = { config: { iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:global.stun.twilio.com:3478' },
@@ -401,37 +462,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       if (current) current.sendEvent(m);
       globalSend(m);
     },
-    join: name => new Promise((resolve, reject) => {
-      if (!window.Peer) { reject({ code: 'upstream_error' }); return; }
+    join: async name => {
+      if (!window.Peer) throw { code: 'upstream_error' };
       nick = nick || askNick();
-      const hostId = 'egg-heist-v1-' + name;
-      let done = false;
-      const ok = r => { if (!done) { done = true; clearTimeout(timer); resolve(r); } };
-      const fail = c => { if (!done) { done = true; clearTimeout(timer); reject({ code: c }); } };
-      let found = false;   // true once the party's host is known to exist
-      const timer = setTimeout(() => fail(found ? 'blocked' : 'upstream_error'), 20000);
-      const host = new Peer(hostId, ICE);
-      host.on('open', () => {
-        // the code was free, so no such party exists: when joining, say so instead of starting an empty party
-        if (window.__partyJoinHow === 'join') { try { host.destroy(); } catch (e) {} fail('not_found'); return; }
-        ok(makeRoom(host, true));
-      });
-      host.on('error', e => {
-        if (done) return;
-        if (!e || e.type !== 'unavailable-id') { fail('upstream_error'); return; }
-        // someone already made this party: join it
-        try { host.destroy(); } catch (er) {}
-        found = true;
-        const me = new Peer(ICE);
-        me.on('open', () => {
-          const c = me.connect(hostId, { reliable: true }), early = [];
-          // keep anything the host sends before this page is ready (the list of who is already here)
-          c.on('data', d => { if (!c.liveRoom) early.push(d); });
-          c.on('open', () => ok(makeRoom(me, false, c, early)));
-        });
-        me.on('error', er => fail(er && er.type === 'peer-unavailable' ? 'not_found' : 'upstream_error'));
-      });
-    }),
+      const how = window.__partyJoinHow === 'join' ? 'join' : window.__partyJoinHow === 'rejoin' ? 'rejoin' : 'make';
+      const l = await connectRetry(name, how, how === 'rejoin' ? 10 : 1);
+      return makeRoom(name, l);
+    },
   };
   // ---- the "everyone" channel: every open copy of the website joins it, so the owner's events reach all players ----
   // The first page to claim the channel id passes messages between everyone; if it closes, the others take over.
@@ -1902,7 +1939,7 @@ async function joinParty(raw, how) {
     myPeerId = window.__partyMe || ''; partyDay = 0; takenSet = new Set(); myTaken = []; myDrops = []; myHit = null; seenHit = {}; seenSwing = {}; knownLoose = new Set();
     regenPartyEggs();
     try { localStorage.setItem(PARTY_KEY, code); } catch (e) {}
-    rm.onPeers(onPartyPeers, () => { if (party === rm) { party = null; partyPeers = []; partyMsg = 'The party connection ended. Join again with the same code.'; syncParty(); renderTab(); } });
+    rm.onPeers(onPartyPeers, () => { if (party === rm) { party = null; partyPeers = []; allPeers = []; partyMsg = 'Reconnecting to the party…'; syncParty(); renderTab(); setTimeout(() => { if (!party && !partyCode) return; if (!party) joinParty(code, 'rejoin'); }, 2500); } });
     if (!meUser) { try { meUser = await window.claude.use('user'); } catch (e) {} }
     sendPresence(true);
     toast('🎉', how === 'made' ? `Party ${code} is ready` : how === 'rejoin' ? `Back in party ${code}` : `Joined party ${code}`,
@@ -3179,7 +3216,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 110;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 111;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
