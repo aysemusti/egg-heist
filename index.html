@@ -675,6 +675,7 @@ const MUT = {
   singer:    { name: 'Singer',    mult: 4,   w: 9,  egg: '#FF9AD5', glow: '#FF7AD9' },
   enchanted: { name: 'Enchanted', mult: 6,   w: 5,  egg: '#B07AF2', glow: '#C86AFF' },
   dark:      { name: 'Dark',      mult: 10,  w: 2,  egg: '#3A2E48', glow: '#7A2EBA' },
+  rainbow:   { name: 'Rainbow',   mult: 15,  w: 1,  egg: '#FF7AD9', glow: 'RAINBOW' },   // the best one: its glow changes colour all the time
 };
 const MUT_KEYS = Object.keys(MUT), MUT_DROP = 0.25;
 // Mount: a separate mutation you put on a pet so you can ride it (it still earns in the pen)
@@ -700,13 +701,16 @@ function drawMount(q, x, y, fx, moving, step, t) {
   const sp = SPECIES[q.sp], size = Math.min(140, Math.max(100, PSIZE[sp.r] * 1.5 * SIZES[q.z || 0].scale * (1 + .1 * (q.f || 0))));
   const bob = moving ? Math.abs(Math.sin(step)) * 4 : Math.sin(t * 2) * 1;
   ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x, y + 8, size * .38, size * .12, 0, 0, 7); ctx.fill();
-  drawModel(sp.id, x, y + 8 - bob, size, fx, (mutOf(q) && mutOf(q).glow) || null, q.f || 0, moving ? Math.sin(step) * .02 : 0, 1, 1, q.mut, moving && moveStyle(sp.id) === 'walk' ? step : null);
+  drawModel(sp.id, x, y + 8 - bob, size, fx, (mutOf(q) && mutOf(q).glow) || null, q.f || 0, moving ? Math.sin(step) * .02 : 0, 1, 1, mutKey(q), moving && moveStyle(sp.id) === 'walk' ? step : null);
   return size * .3 + bob;
 }
 const mutOf = p => p && MUT[p.mut] ? MUT[p.mut] : null;
 // an egg can hold several different mutations: p.mut is the strongest (it sets the look), p.mx holds the others
 const mutsOf = p => p ? [p.mut].concat(Array.isArray(p.mx) ? p.mx : []).filter((k, i, a) => MUT[k] && a.indexOf(k) === i) : [];
 const mutMult = p => mutsOf(p).reduce((a, k) => a * MUT[k].mult, 1);
+const mutKey = p => mutsOf(p).join('+') || null;
+const cleanMutKey = v => String(v || '').split(/[+,]/).filter((k, i, a) => MUT[k] && a.indexOf(k) === i).slice(0, 8).join('+') || null;
+const mutOk = v => typeof v === 'string' && v.length > 0 && v.split('+').every(k => MUT[k]);
 // admin mutation lists travel as 'dark,golden'
 const mutListStr = v => (Array.isArray(v) ? v : String(v || '').split(',')).filter((k, i, a) => MUT[k] && a.indexOf(k) === i).join(',');
 function setMuts(p, v) { for (const k of mutListStr(v).split(',')) if (k) addMut(p, k); return p; }
@@ -798,7 +802,7 @@ async function cloudInit() {
       let obj = null; try { obj = JSON.parse(d.json); } catch (e) {}
       if (obj) {
         G = loadSave(obj); petPos = {};
-        const c = G.carry; player.carry = c && RAR[c.r] && BIOMES[c.b] ? { r: c.r, b: c.b, es: c.es || 0 } : null;
+        const c = G.carry; player.carry = c && RAR[c.r] && BIOMES[c.b] ? { r: c.r, b: c.b, es: c.es || 0, sid: c.sid, mut: MUT[c.mut] ? c.mut : undefined } : null;
         syncMute(); syncSlow(); syncHud(); setLang(G.lang, true);
         toast('☁️', 'Loaded your cloud save', 'Your progress from your other device is here.');
       }
@@ -948,7 +952,10 @@ function spawnEgg(i, forced, R = Math.random, meta = null) {
     if (t < 45 && zd.eggs.some(e => dist(x, y, e.x, e.y) < 50)) continue;
     const er = R() * 100, es = forced ? forced.es || 0 : er < EGG_SIZES[2].w ? 2 : er < EGG_SIZES[2].w + EGG_SIZES[1].w ? 1 : 0;
     const sid = forced && forced.sid && spIndex(forced.sid) >= 0 ? forced.sid : pickSpeciesFor(i, r, R);
-    zd.eggs.push(Object.assign({ x, y, r, es, b: i, sid, ph: rnd(0, 6) }, meta || {}));
+    // now and then an egg already has a mutation: Bronze 5%, Silver 2%, Golden 0.8%, Rainbow 0.2%
+    const mr = R() * 1000, mut = forced ? (MUT[forced.mut] ? forced.mut : undefined) : mr < 2 ? 'rainbow' : mr < 10 ? 'golden' : mr < 30 ? 'silver' : mr < 80 ? 'bronze' : undefined;
+    zd.eggs.push(Object.assign({ x, y, r, es, b: i, sid, ph: rnd(0, 6) }, mut ? { mut } : {}, meta || {}));
+    if (mut === 'rainbow' && !forced) setTimeout(() => toast(B.guard.m, `A RAINBOW egg appeared in the ${B.name}!`, 'Its animal hatches with the Rainbow mutation (×15 money).', false, true, 'mythic'), 1400);
     if (r === 'M' && !forced) announceMythic(i);
     if ((r === 'S' || r === 'T') && !forced) setTimeout(() => toast(B.guard.m, `A ${RAR[r].name.toUpperCase()} egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest${G.speed + 1e-6 < B.req ? ` (needs speed ${fmt(B.req)})` : ''}.`, false, true, 'mythic'), 1000);
     if (r === 'D' && !forced) setTimeout(() => toast(B.guard.m, `A DIVINE egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest${G.speed + 1e-6 < B.req ? ` (needs speed ${fmt(B.req)})` : ''}. The rarest egg there is!`, false, true, 'mythic'), 1200);
@@ -1265,9 +1272,9 @@ function tryGrab() {
     biome.eggs.splice(i, 1);
     if (e.id) { markTaken(e.id); slotRespawn(e); } else biome.respawn.push(3);
   }
-  player.carry = { r: e.r, b: e.b, es: e.es || 0, sid: e.sid }; nearEgg = null;
+  player.carry = { r: e.r, b: e.b, es: e.es || 0, sid: e.sid }; if (MUT[e.mut]) player.carry.mut = e.mut; nearEgg = null;
   sfx.grab(); burst(e.x, e.y, RAR[e.r].color, 12);
-  floatText(e.x, e.y - 30, (e.es ? EGG_SIZES[e.es].name + ' ' : '') + RAR[e.r].name + ' egg!', RAR[e.r].color);
+  floatText(e.x, e.y - 30, (e.es ? EGG_SIZES[e.es].name + ' ' : '') + (MUT[e.mut] ? MUT[e.mut].name + ' ' : '') + RAR[e.r].name + ' egg!', RAR[e.r].color);
   const loss = carryLoss(player.carry); if (loss) floatText(player.x, player.y - 90, '-' + fmt(loss) + ' speed', '#FF9A8A', 1.4);
 }
 function tap() {
@@ -1454,7 +1461,9 @@ function makeEggItem(e) {
   let roll = Math.random() * wts.reduce((a, b) => a + b, 0), pick = pool[pool.length - 1];
   for (let k = 0; k < pool.length; k++) { if ((roll -= wts[k]) < 0) { pick = pool[k]; break; } }
   const sp = SPECIES.indexOf(pick);
-  return { item: { id: G.nextId++, egg: true, sp, sid: SPECIES[sp].id, b: e.b, r, z, es: e.es || 0, left: RAR[r].hatch }, ES, r, upgraded };
+  const item = { id: G.nextId++, egg: true, sp, sid: SPECIES[sp].id, b: e.b, r, z, es: e.es || 0, left: RAR[r].hatch };
+  if (MUT[e.mut]) addMut(item, e.mut);
+  return { item, ES, r, upgraded };
 }
 // ---------- the bag: animals and eggs you are not using (no income, no hatching, no pen slot) ----------
 const BAG_MAX = 60;
@@ -1527,7 +1536,7 @@ function bagHTML() {
   const rows = G.inv.slice().reverse().map(p => {
     const sp = SPECIES[p.sp];
     if (p.egg) return `<div class="row"><span class="eggic" style="background:${mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg};box-shadow:inset -3px -3px 0 rgba(0,0,0,.1),0 0 0 3px ${RAR[p.r].color}"></span><div class="info"><span class="nm">${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${BIOMES[p.b].name} egg <span class="chip ${p.r}">${RAR[p.r].name}</span>${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}</span><span class="sub">Paused · hatches ${Math.ceil(p.left)}s after it goes in the pen</span></div><div class="bag-btns"><button class="sell" data-topen="${p.id}">Put in pen</button><button class="sell" data-bagsell="${p.id}">Sell $${fmt(eggSell(p))}</button></div></div>`;
-    return `<div class="row">${modelTag(sp.id, 'em', p.f || 0, p.mut)}<div class="info"><span class="nm">${esc(petName(p))} <span class="chip ${sp.r}">${RAR[sp.r].name}</span>${p.f ? ` <span class="chip F${p.f}">${FUSE[p.f].name}</span>` : ''}${p.z ? ` <span class="chip Z${p.z}">${SIZES[p.z].name}</span>` : ''}${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}${p.mt ? ' <span class="chip mut-mount">Mount</span>' : ''}</span><span class="sub">${BIOMES[sp.b].name} · earns $${fmt(petInc(p))}/s in the pen</span></div><div class="bag-btns">${p.mt ? `<button class="sell${G.ride === p.id ? ' riding' : ''}" data-ride="${p.id}">${G.ride === p.id ? 'Get off' : 'Ride'}</button>` : ''}<button class="sell" data-topen="${p.id}">Put in pen</button><button class="sell" data-bagsell="${p.id}">Sell $${fmt(petSell(p))}</button></div></div>`;
+    return `<div class="row">${modelTag(sp.id, 'em', p.f || 0, mutKey(p))}<div class="info"><span class="nm">${esc(petName(p))} <span class="chip ${sp.r}">${RAR[sp.r].name}</span>${p.f ? ` <span class="chip F${p.f}">${FUSE[p.f].name}</span>` : ''}${p.z ? ` <span class="chip Z${p.z}">${SIZES[p.z].name}</span>` : ''}${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}${p.mt ? ' <span class="chip mut-mount">Mount</span>' : ''}</span><span class="sub">${BIOMES[sp.b].name} · earns $${fmt(petInc(p))}/s in the pen</span></div><div class="bag-btns">${p.mt ? `<button class="sell${G.ride === p.id ? ' riding' : ''}" data-ride="${p.id}">${G.ride === p.id ? 'Get off' : 'Ride'}</button>` : ''}<button class="sell" data-topen="${p.id}">Put in pen</button><button class="sell" data-bagsell="${p.id}">Sell $${fmt(petSell(p))}</button></div></div>`;
   }).join('');
   return `
     <div><h3>Your bag · ${G.inv.length}/${BAG_MAX}</h3><p class="note">Keep animals and eggs you are not using. In the bag, animals don't earn money and eggs don't hatch, but they don't take up pen slots either. Pen ${G.pen.length}/${penSlots(G.pL)}.</p></div>
@@ -1543,7 +1552,7 @@ function hatch(p) {
   G.found[sp.id] = (G.found[sp.id] || 0) + 1;
   if (Math.random() < MUT_DROP) {
     const k = pickMut(); G.muts = G.muts || {}; G.muts[k] = (G.muts[k] || 0) + 1;
-    setTimeout(() => toast('\ud83e\uddea', `You found a ${MUT[k].name} mutation!`, `Open your Bag to put it on an egg. ${MUT[k].name} animals earn \u00d7${MUT[k].mult}.`, false, true, k === 'dark' || k === 'enchanted' ? 'mythic' : ''), 900);
+    setTimeout(() => toast('\ud83e\uddea', `You found a ${MUT[k].name} mutation!`, `Open your Bag to put it on an egg. ${MUT[k].name} animals earn \u00d7${MUT[k].mult}.`, false, true, k === 'dark' || k === 'enchanted' || k === 'rainbow' ? 'mythic' : ''), 900);
   }
   if (Math.random() < MOUNT_DROP) { G.mounts = (G.mounts || 0) + 1; setTimeout(() => toast('\ud83d\udc0e', 'You found a Mount mutation!', 'Open your Bag and put it on a pet, then ride it.', false, true), 1400); }
   sfx.hatch(sp.r === 'L' || sp.r === 'M' || sp.r === 'D');
@@ -1584,7 +1593,7 @@ function caught(B, catcher) {
   const pz = zoneAt(player.x), far = pz !== 'hub' && Math.abs(pz - gi) >= 5;
   // close to home, the guardian takes the egg straight out of your hands (it never lies on the ground,
   // so nobody can grab it at the same moment and it can't be copied in a party)
-  if (lost && !far && catcher && !catcher.wild) { catcher.carry = { r: lost.r, es: lost.es || 0, sid: lost.sid, b: lost.b }; catcher.st = 'return'; catcher.fetchId = null; player.carry = null; }
+  if (lost && !far && catcher && !catcher.wild) { catcher.carry = { r: lost.r, es: lost.es || 0, sid: lost.sid, b: lost.b, mut: lost.mut }; catcher.st = 'return'; catcher.fetchId = null; player.carry = null; }
   knock(dir, `The ${B.guard.name.toLowerCase()} hit you!`, lost ? (far ? `You dropped the egg, but it's too far from its home to take it. Grab it again!` : `The ${B.guard.name.toLowerCase()} grabbed the ${RAR[lost.r].name.toLowerCase()} egg back!`) : 'Ouch!', B.guard.m, power);
 }
 
@@ -1650,7 +1659,7 @@ function updateGuards(dt) {
         if (dist(g.x, g.y, e.x, e.y) < 28) {
           // picked it up: it disappears from the ground (for everyone in a party) and goes back to the nest
           loose.splice(loose.indexOf(e), 1); if (nearEgg === e) nearEgg = null; markTaken(e.id);
-          g.carry = { r: e.r, es: e.es || 0, sid: e.sid, b: e.b }; g.st = 'return'; g.fetchId = null;
+          g.carry = { r: e.r, es: e.es || 0, sid: e.sid, b: e.b, mut: e.mut }; g.st = 'return'; g.fetchId = null;
           if (scene === zi) floatText(g.x, g.y - 80, 'Got it back!', '#FFB8A8', 1.2);
           continue;
         }
@@ -1934,7 +1943,7 @@ function renderTab() {
       <div class="penlist">${G.pen.length ? G.pen.map(p => {
         const sp = SPECIES[p.sp];
         if (p.egg) return `<div class="row"><span class="eggic" style="background:${mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg};box-shadow:inset -3px -3px 0 rgba(0,0,0,.1),0 0 0 3px ${RAR[p.r].color}"></span><div class="info"><span class="nm">${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${BIOMES[p.b].name} egg <span class="chip ${p.r}">${RAR[p.r].name}</span>${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}</span><span class="sub" data-left="${p.id}">Hatching in ${Math.ceil(p.left)}s</span></div><button class="sell" data-store="${p.id}">Store</button></div>`;
-        return `<div class="row">${modelTag(sp.id, 'em', p.f || 0, p.mut)}<div class="info"><span class="nm">${esc(petName(p))} <span class="chip ${sp.r}">${RAR[sp.r].name}</span>${p.f ? ` <span class="chip F${p.f}">${FUSE[p.f].name}</span>` : ''}${p.z ? ` <span class="chip Z${p.z}">${SIZES[p.z].name}</span>` : ''}${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}${p.mt ? ' <span class="chip mut-mount">Mount</span>' : ''}</span><span class="sub">${BIOMES[sp.b].name} · $${fmt(petInc(p))}/s</span></div><div class="bag-btns">${p.mt ? `<button class="sell${G.ride === p.id ? ' riding' : ''}" data-ride="${p.id}">${G.ride === p.id ? 'Get off' : 'Ride'}</button>` : ''}<button class="sell" data-store="${p.id}">Store</button><button class="sell" data-sell="${p.id}">Sell $${fmt(petSell(p))}</button></div></div>`;
+        return `<div class="row">${modelTag(sp.id, 'em', p.f || 0, mutKey(p))}<div class="info"><span class="nm">${esc(petName(p))} <span class="chip ${sp.r}">${RAR[sp.r].name}</span>${p.f ? ` <span class="chip F${p.f}">${FUSE[p.f].name}</span>` : ''}${p.z ? ` <span class="chip Z${p.z}">${SIZES[p.z].name}</span>` : ''}${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}${p.mt ? ' <span class="chip mut-mount">Mount</span>' : ''}</span><span class="sub">${BIOMES[sp.b].name} · $${fmt(petInc(p))}/s</span></div><div class="bag-btns">${p.mt ? `<button class="sell${G.ride === p.id ? ' riding' : ''}" data-ride="${p.id}">${G.ride === p.id ? 'Get off' : 'Ride'}</button>` : ''}<button class="sell" data-store="${p.id}">Store</button><button class="sell" data-sell="${p.id}">Sell $${fmt(petSell(p))}</button></div></div>`;
       }).join('') : '<p class="note">Your pen is empty. Bring an egg back from the Forest to get started.</p>'}</div>`;
   } else {
     const n = SPECIES.filter(s => !s.ev && G.found[s.id]).length;
@@ -2069,8 +2078,8 @@ function sendPresence(force) {
     lk: [G.cos.shirt, G.cos.hat, G.cos.back, G.cos.tone], rd: rideP() ? [rideP().sid, rideP().f || 0, rideP().mut || '', rideP().z || 0] : null,
     j: Math.round(player.jz), em: player.emote ? [player.emote.id, emoteSeq] : null, v: GAME_VERSION, bt: G.bat || 'wood', ps: G.penSkin || 'default', tk: myTaken.slice(-30), dr: myDrops.slice(-6), hb: myHit, sw: swingSeq,
     ck: [Math.floor(G.clock), partyDay], tl: G.tL, pl: G.pL, bs: bossPresence(), al: Math.floor(Date.now() / 3000),
-    pe: G.pen.filter(q => q.egg).slice(0, 24).map(q => [q.r, q.b, q.es || 0, q.mut || '', Math.round(clamp(1 - q.left / RAR[q.r].hatch, 0, 1) * 10), q.sid || '']),
-    pp: G.pen.filter(q => !q.egg).slice(0, 24).map(q => [q.sid, q.f || 0, q.z || 0, q.mut || '']) };
+    pe: G.pen.filter(q => q.egg).slice(0, 24).map(q => [q.r, q.b, q.es || 0, q.mut || '', Math.round(clamp(1 - q.left / RAR[q.r].hatch, 0, 1) * 10), q.sid || '', mutKey(q) || '']),
+    pp: G.pen.filter(q => !q.egg).slice(0, 24).map(q => [q.sid, q.f || 0, q.z || 0, mutKey(q) || '']) };
   const key = JSON.stringify(pres);
   if (!force && key === lastPres) return;
   lastPres = key; party.presence(pres).catch(() => {});
@@ -2234,7 +2243,7 @@ function applyGift(g, from) {
     const k = MUT[g.k] || g.k === 'mount' ? g.k : null, n = int(g.n, 1, 50, 1); if (!k) return;
     if (k === 'mount') { G.mounts = (G.mounts || 0) + n; toast('\ud83d\udc0e', `Gift: ${n > 1 ? n + ' ' : 'a '}Mount mutation${n > 1 ? 's' : ''}`, `${from}. Open your Bag to put ${n > 1 ? 'them' : 'it'} on a pet.`); save(); syncHud(); if (modalOpen) renderTab(); return; }
     G.muts = G.muts || {}; G.muts[k] = (G.muts[k] || 0) + n;
-    toast('🧪', `Gift: ${n > 1 ? n + ' ' : 'a '}${MUT[k].name} mutation${n > 1 ? 's' : ''}`, `${from}. Open your Bag to put ${n > 1 ? 'them' : 'it'} on an egg.`, false, false, k === 'dark' || k === 'enchanted' ? 'mythic' : '');
+    toast('🧪', `Gift: ${n > 1 ? n + ' ' : 'a '}${MUT[k].name} mutation${n > 1 ? 's' : ''}`, `${from}. Open your Bag to put ${n > 1 ? 'them' : 'it'} on an egg.`, false, false, k === 'dark' || k === 'enchanted' || k === 'rainbow' ? 'mythic' : '');
   } else if (g.kind === 'egg') {
     const gsp = spIndex(String(g.sid || '')) >= 0 ? SPECIES[spIndex(String(g.sid))] : null;
     const b = gsp ? gsp.b : int(g.b, 0, BIOMES.length - 1, -1), es = int(g.es, 0, 2, 0), n = int(g.n, 1, 10, 1), r = gsp ? gsp.r : RORDER.includes(g.r) ? g.r : null;
@@ -3276,7 +3285,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 119;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 120;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -3311,8 +3320,9 @@ function markTaken(id) {
 function dropEgg(c, x, y) {
   const id = (myPeerId || 'me') + ':' + (++dropSeq) + ':' + Date.now().toString(36);
   const e = { id, x: Math.round(x), y: Math.round(clamp(y, 40, BH - 40)), r: c.r, b: c.b, es: c.es || 0, sid: c.sid, ph: 0, loose: true };
+  if (MUT[c.mut]) e.mut = c.mut;
   loose.push(e); knownLoose.add(id);
-  if (party) { myDrops.push([id, e.x, e.y, e.r, e.b, e.es, e.sid || '']); if (myDrops.length > 6) myDrops.shift(); }
+  if (party) { myDrops.push([id, e.x, e.y, e.r, e.b, e.es, e.sid || '', e.mut || '']); if (myDrops.length > 6) myDrops.shift(); }
 }
 // friends' pens and treadmills are to the left of your home, one plot each
 // Everyone in a party uses the same map: the homes stand in a row, in the same order on every screen.
@@ -3352,7 +3362,7 @@ function readFriends() {
       const x = +d[1], y = +d[2];
       if (!Number.isFinite(x) || !Number.isFinite(y) || !RAR[d[3]] || !BIOMES[d[4]] || ![0, 1, 2].includes(d[5])) continue;
       const dsid = spIndex(String(d[6] || '')) >= 0 && SPECIES[spIndex(String(d[6]))].b === d[4] ? String(d[6]) : undefined;
-      knownLoose.add(d[0]); if (!isNight() || zoneAt(x) === 'hub') loose.push({ id: d[0], x: clamp(x, plotMinX(), WORLD_W), y: clamp(y, 40, BH - 40), r: d[3], b: d[4], es: d[5], sid: dsid, ph: 0, loose: true });
+      knownLoose.add(d[0]); if (!isNight() || zoneAt(x) === 'hub') loose.push({ id: d[0], x: clamp(x, plotMinX(), WORLD_W), y: clamp(y, 40, BH - 40), r: d[3], b: d[4], es: d[5], sid: dsid, ph: 0, loose: true, mut: MUT[d[7]] ? d[7] : undefined });
     }
     // a friend hit you with their bat
     if (Array.isArray(q.hb) && q.hb[0] === myPeerId && myPeerId) {
@@ -3423,14 +3433,14 @@ function drawPlots(t, xs, xe) {
         if (!Array.isArray(e) || !RAR[e[0]] || !BIOMES[e[1]]) continue;
         const [x, y] = eggSlot(ei++, eggs.length), frac = clamp(+e[4] || 0, 0, 10) / 10;
         ctx.fillStyle = '#A9874C'; ctx.beginPath(); ctx.ellipse(x, y + 12, 22, 9, 0, 0, 7); ctx.fill();
-        drawEgg(x, y, 18 * Math.min(1.4, EGG_SIZES[[0, 1, 2].includes(e[2]) ? e[2] : 0].scale), e[0], MUT[e[3]] ? MUT[e[3]].egg : BIOMES[e[1]].egg, t, spIndex(String(e[5] || '')) >= 0 ? String(e[5]) : null);
+        drawEgg(x, y, 18 * Math.min(1.4, EGG_SIZES[[0, 1, 2].includes(e[2]) ? e[2] : 0].scale), e[0], MUT[e[3]] ? MUT[e[3]].egg : BIOMES[e[1]].egg, t, spIndex(String(e[5] || '')) >= 0 ? String(e[5]) : null, cleanMutKey(e[6] || e[3]));
         ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x + 20, y - 12, 7, 0, 7); ctx.stroke();
         ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 20, y - 12, 7, -Math.PI / 2, -Math.PI / 2 + frac * 6.283); ctx.stroke();
       }
       // their pets walk around like yours
       const list = (Array.isArray(q.pp) ? q.pp.slice(0, 24) : []).map((pp, n) => {
         if (!Array.isArray(pp)) return null; const si = spIndex(String(pp[0])); if (si < 0) return null;
-        return { id: p.peer + '|' + n + '|' + pp[0], sp: si, f: [0, 1, 2].includes(pp[1]) ? pp[1] : 0, z: [0, 1, 2].includes(pp[2]) ? pp[2] : 0, mut: MUT[pp[3]] ? pp[3] : undefined };
+        return { id: p.peer + '|' + n + '|' + pp[0], sp: si, f: [0, 1, 2].includes(pp[1]) ? pp[1] : 0, z: [0, 1, 2].includes(pp[2]) ? pp[2] : 0, mut: (cleanMutKey(pp[3]) || '').split('+')[0] || undefined, mx: (cleanMutKey(pp[3]) || '').split('+').slice(1) };
       }).filter(Boolean);
       drawPenAnimals(list, friendSpot, t, 1 / 60, false);
       label(`${name}'s PEN  ${list.length + ei}/${penSlots(pl)}`, PEN.x + PEN.w / 2, PEN.y - 14, 22, '#FFE066');
@@ -3454,7 +3464,7 @@ function drawLoose(t, xs, xe) {
     const pulse = .5 + .5 * Math.sin(e.ph * 6);
     ctx.fillStyle = RAR[e.r].color; ctx.globalAlpha = .25 + .25 * pulse; ctx.beginPath(); ctx.ellipse(e.x, e.y + 12, 30 + pulse * 6, 11 + pulse * 2, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
     ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.ellipse(e.x, e.y + 12, 34, 13, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-    drawEgg(e.x, e.y - pop + Math.sin(e.ph * 4) * 2, 18 * EGG_SIZES[e.es || 0].scale * 1.15, e.r, BIOMES[e.b].egg, e.ph, e.sid);
+    drawEgg(e.x, e.y - pop + Math.sin(e.ph * 4) * 2, 18 * EGG_SIZES[e.es || 0].scale * 1.15, e.r, BIOMES[e.b].egg, e.ph, e.sid, e.mut);
     if (e.age < 4 && nearEgg !== e) { ctx.globalAlpha = Math.min(1, 4 - e.age); label('DROPPED!', e.x, e.y - 44 - pop, 16, '#FFE066'); ctx.globalAlpha = 1; }
     if (nearEgg === e) drawGrabPrompt(e, t);
   }
@@ -3466,7 +3476,7 @@ function drawWorldPet(wp, t) {
   const lift = st === 'fly' ? 18 + Math.sin(t * 4 + ph) * 5 : st === 'swim' ? 8 + Math.sin(t * 2 + ph) * 4 : Math.abs(Math.sin(t * 3 + ph)) * 4;
   const size = Math.min(150, PSIZE[sp.r] * (1 + .14 * wp.f) * SIZES[wp.z].scale);
   ctx.fillStyle = 'rgba(255,224,102,.35)'; ctx.beginPath(); ctx.ellipse(wp.x, wp.y + 14, 26 + Math.sin(t * 5) * 3, 9, 0, 0, 7); ctx.fill();
-  drawModel(sp.id, wp.x, wp.y + 14 - lift, size, Math.sin(t * .6 + ph) > 0 ? 1 : -1, (mutOf(wp) && mutOf(wp).glow) || (sp.r === 'M' ? rainbow(t) : '#FFE066'), wp.f, Math.sin(t * 3 + ph) * .06, 1, 1, wp.mut);
+  drawModel(sp.id, wp.x, wp.y + 14 - lift, size, Math.sin(t * .6 + ph) > 0 ? 1 : -1, (mutOf(wp) && mutOf(wp).glow) || (sp.r === 'M' ? rainbow(t) : '#FFE066'), wp.f, Math.sin(t * 3 + ph) * .06, 1, 1, mutKey(wp));
   if (nearPet === wp) drawGrabPrompt({ x: wp.x, y: wp.y - size * .45, es: 0 }, t, 'adopt');
   else label(petName(wp), wp.x, wp.y - size * .7 - 8, 14, '#FFE066');
 }
@@ -3557,7 +3567,7 @@ const TR_NAMES = {
   // rarities, sizes, fusions, mutations
   "Dragon's Lair": 'Ejderha İni', 'Elder Dragon': 'Yaşlı Ejderha', 'Dragon gold': 'Ejderha altını', 'Dragon bones': 'Ejderha kemikleri', 'Common': 'Sıradan', 'Rare': 'Nadir', 'Epic': 'Destansı', 'Legendary': 'Efsanevi', 'Mythic': 'Mitik', 'Divine': 'İlahi', 'Winter pen': 'Kış ağılı', 'Candy Cane bat': 'Baston Şeker sopası', 'Winter sweater': 'Kış kazağı', 'Winter beanie': 'Kış beresi', 'Santa hat': 'Noel Baba şapkası', 'Reindeer antlers': 'Ren geyiği boynuzları', 'Gift sack': 'Hediye çuvalı', 'Snowflake wings': 'Kar tanesi kanatları', 'Snowflake trail': 'Kar tanesi izi', 'Secret': 'Gizli', 'Eternal': 'Ebedi', 'Thunder Peaks': 'Gök Gürültüsü Tepeleri', 'Christmas Village': 'Noel Köyü', 'Giant Snowman': 'Dev Kardan Adam', 'Frost Giant': 'Buz Devi', 'Thunder Titan': 'Gök Gürültüsü Titanı',
   'Big': 'Büyük', 'Huge': 'Dev', 'Fused': 'Birleşik', 'Mega': 'Mega',
-  'Bronze': 'Bronz', 'Silver': 'Gümüş', 'Golden': 'Altın', 'Singer': 'Şarkıcı', 'Enchanted': 'Büyülü', 'Dark': 'Karanlık',
+  'Bronze': 'Bronz', 'Silver': 'Gümüş', 'Golden': 'Altın', 'Singer': 'Şarkıcı', 'Enchanted': 'Büyülü', 'Dark': 'Karanlık', 'Rainbow': 'Gökkuşağı',
 };
 const TR_ANIMALS = {
   bunny: 'Tavşan', squirrel: 'Sincap', fox: 'Tilki', owl: 'Baykuş', deer: 'Geyik', rooster: 'Altın Horoz',
@@ -5563,8 +5573,8 @@ function fusedImg(key, tier) {
   }
   return (modelCache[ck] = c);
 }
-function mutImg(key, tier, mut) {
-  const ck = key + '|' + tier + '|' + mut;
+function mutBody(key, tier, mut) {
+  const ck = key + '|' + tier + '|' + mut + '|body';
   if (modelCache[ck]) return modelCache[ck];
   const c = document.createElement('canvas'); c.width = c.height = 192;
   const x = c.getContext('2d'); x.drawImage(tier ? fusedImg(key, tier) : modelImg(key), 0, 0);
@@ -5581,23 +5591,61 @@ function mutImg(key, tier, mut) {
       else if (mut === 'singer') { h = (h + 300) % 360; sat = Math.max(sat, .65); l = .55 + l * .35; }
       else if (mut === 'enchanted') { h = 255 + (h % 70); sat = .78; l = .38 + l * .45; }
       else if (mut === 'dark') { h = 268; sat = .38; l = .1 + l * .3; }
+      else if (mut === 'rainbow') { const px = (i / 4) % 192, py = (i / 4 / 192) | 0; h = (px * 2.4 + py * 1.2) % 360; sat = .88; l = .42 + l * .4; }
       const [r, g, b] = hsl2rgb(h, sat, l); a[i] = r; a[i + 1] = g; a[i + 2] = b;
     }
     x.putImageData(d, 0, 0);
   } catch (e) {}
-  const star = (sx, sy, r, col) => { x.fillStyle = col; x.beginPath(); for (let k = 0; k < 8; k++) { const rr = k % 2 ? r * .4 : r, an = k * Math.PI / 4 - Math.PI / 2; x.lineTo(sx + Math.cos(an) * rr, sy + Math.sin(an) * rr); } x.closePath(); x.fill(); };
-  if (mut === 'enchanted') { star(26, 40, 9, '#7FF2FF'); star(168, 54, 8, '#FF9BF0'); star(160, 158, 7, '#E8A6FF'); star(30, 150, 6, '#7FF2FF'); }
-  if (mut === 'singer') { x.font = 'bold 30px system-ui, sans-serif'; x.fillStyle = '#FF5AB4'; x.fillText('♪', 150, 46); x.fillStyle = '#3FB8E0'; x.fillText('♫', 18, 60); }
-  if (mut === 'dark') { x.fillStyle = '#FF3A3A'; x.globalAlpha = .9; star(20, 44, 5, '#9A4AE0'); star(170, 150, 5, '#9A4AE0'); x.globalAlpha = 1; }
-  if (mut === 'golden' || mut === 'silver') { star(30, 46, 7, '#FFFFFF'); star(164, 150, 6, '#FFFFFF'); }
   return (modelCache[ck] = c);
 }
-function modelURL(key, tier = 0, mut = null) { const ck = key + '|' + tier + '|' + (mut || ''); return modelUrlCache[ck] || (modelUrlCache[ck] = (mut && MUT[mut] ? mutImg(key, tier, mut) : tier ? fusedImg(key, tier) : modelImg(key)).toDataURL()); }
+// the sparkles each mutation adds around the animal
+function mutDeco(x, mut, n = 0) {
+  const star = (sx, sy, r, col) => { x.fillStyle = col; x.beginPath(); for (let k = 0; k < 8; k++) { const rr = k % 2 ? r * .4 : r, an = k * Math.PI / 4 - Math.PI / 2; x.lineTo(sx + Math.cos(an) * rr, sy + Math.sin(an) * rr); } x.closePath(); x.fill(); };
+  const dy = n * 14;   // with several mutations the sparkles move a little so they don't sit on top of each other
+  if (mut === 'enchanted') { star(26, 40 + dy, 9, '#7FF2FF'); star(168, 54 + dy, 8, '#FF9BF0'); star(160, 158 - dy, 7, '#E8A6FF'); star(30, 150 - dy, 6, '#7FF2FF'); }
+  if (mut === 'singer') { x.font = 'bold 30px system-ui, sans-serif'; x.fillStyle = '#FF5AB4'; x.fillText('♪', 150, 46 + dy); x.fillStyle = '#3FB8E0'; x.fillText('♫', 18, 60 + dy); }
+  if (mut === 'dark') { x.globalAlpha = .9; star(20, 44 + dy, 5, '#9A4AE0'); star(170, 150 - dy, 5, '#9A4AE0'); x.globalAlpha = 1; }
+  if (mut === 'golden') { star(30, 46 + dy, 7, '#FFE066'); star(164, 150 - dy, 6, '#FFFFFF'); }
+  if (mut === 'silver') { star(30, 46 + dy, 7, '#FFFFFF'); star(164, 150 - dy, 6, '#DDE6F2'); }
+  if (mut === 'bronze' && n) { star(34, 50 + dy, 5, '#E0A070'); }
+  if (mut === 'rainbow') {
+    // a little rainbow over its head and coloured stars
+    x.lineWidth = 3.5; ['#FF5A5A', '#FF9F3A', '#FFE066', '#7FE07A', '#5AC8FF', '#9B7AFF'].forEach((col, k) => { x.strokeStyle = col; x.beginPath(); x.arc(40, 46 + dy, 22 - k * 3.4, Math.PI * 1.05, Math.PI * 1.95); x.stroke(); });
+    [['#FF5A5A', 168, 40], ['#5AC8FF', 172, 150], ['#7FE07A', 22, 150], ['#FFE066', 150, 20]].forEach(([col, sx, sy]) => star(sx, sy - dy * .5, 7, col));
+  }
+}
+function mutImg(key, tier, mut) {
+  const ck = key + '|' + tier + '|' + mut;
+  if (modelCache[ck]) return modelCache[ck];
+  const list = mut.split('+').filter(k => MUT[k]);
+  const c = document.createElement('canvas'); c.width = c.height = 192;
+  const x = c.getContext('2d');
+  if (list.length <= 1) x.drawImage(mutBody(key, tier, list[0]), 0, 0);
+  else {
+    // several mutations: the animal is split into soft stripes, one colour for each mutation
+    const bb = modelBox(key), L = bb.left, W = Math.max(1, bb.right - bb.left), n = list.length;
+    x.drawImage(mutBody(key, tier, list[0]), 0, 0);
+    const tmp = document.createElement('canvas'); tmp.width = tmp.height = 192; const tx = tmp.getContext('2d');
+    for (let k = 1; k < n; k++) {
+      tx.globalCompositeOperation = 'source-over'; tx.clearRect(0, 0, 192, 192); tx.drawImage(mutBody(key, tier, list[k]), 0, 0);
+      const g = tx.createLinearGradient(L, 0, L + W, 0), sf = .045, p0 = k / n, p1 = (k + 1) / n;
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(clamp(p0 - sf, 0, 1), 'rgba(0,0,0,0)'); g.addColorStop(clamp(p0 + sf, 0, 1), '#000');
+      if (k < n - 1) { g.addColorStop(clamp(p1 - sf, 0, 1), '#000'); g.addColorStop(clamp(p1 + sf, 0, 1), 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0)'); } else g.addColorStop(1, '#000');
+      tx.globalCompositeOperation = 'destination-in';
+      tx.save(); tx.setTransform(1, 0, -.3, 1, .3 * 96, 0); tx.fillStyle = g; tx.fillRect(-200, 0, 600, 192); tx.restore();   // the stripes lean a little
+      x.drawImage(tmp, 0, 0);
+    }
+  }
+  list.forEach((k, n) => mutDeco(x, k, n));
+  return (modelCache[ck] = c);
+}
+function modelURL(key, tier = 0, mut = null) { const ck = key + '|' + tier + '|' + (mut || ''); return modelUrlCache[ck] || (modelUrlCache[ck] = (mut && mutOk(mut) ? mutImg(key, tier, mut) : tier ? fusedImg(key, tier) : modelImg(key)).toDataURL()); }
 // draws a model so its feet land at (x, footY)
 function drawModel(key, x, footY, size, flip = 1, glow = null, tier = 0, rot = 0, sx = 1, sy = 1, mut = null, walk = null) {
   ctx.save(); ctx.translate(x, footY); ctx.rotate(rot); ctx.scale(flip * sx, sy); ctx.translate(0, -size * 0.34);
+  if (glow === 'RAINBOW') glow = rainbow(performance.now() / 1000);
   if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 18; }
-  const img = mut && MUT[mut] ? mutImg(key, tier, mut) : tier ? fusedImg(key, tier) : modelImg(key);
+  const img = mut && mutOk(mut) ? mutImg(key, tier, mut) : tier ? fusedImg(key, tier) : modelImg(key);
   if (walk === null || !Number.isFinite(walk)) ctx.drawImage(img, -size / 2, -size / 2, size, size);
   else drawWalking(img, key, size, walk);
   ctx.restore();
@@ -5791,7 +5839,20 @@ function eggPattern(c, sid, pal) {
   else { c.lineWidth = 1.2; c.beginPath(); c.arc(12, 14, 5, 0, 4.5); c.stroke(); c.beginPath(); c.arc(12, 14, 2.5, 1, 5.5); c.stroke(); }
   c.restore();
 }
-function drawEgg(x, y, w, rarity, base, t = 0, sid = null) {
+// an egg with mutations: a band of colour for each one (rainbow shimmers) and a little sparkle
+function drawEggMuts(mk, t) {
+  const list = String(mk).split('+').filter(k => MUT[k]); if (!list.length) return;
+  const n = list.length;
+  list.forEach((k, i) => {
+    const y0 = 1 + 24 * i / n, h = 24 / n + .5;
+    if (k === 'rainbow') { const g = ctx.createLinearGradient(0, 0, 24, 0); for (let q = 0; q <= 6; q++) g.addColorStop(q / 6, `hsl(${(q * 60 + t * 120) % 360},95%,62%)`); ctx.fillStyle = g; ctx.globalAlpha = .62; }
+    else { ctx.fillStyle = MUT[k].egg; ctx.globalAlpha = k === 'dark' ? .55 : .5; }
+    ctx.fillRect(0, y0, 24, h); ctx.globalAlpha = 1;
+  });
+  const tw = .5 + .5 * Math.sin(t * 5);
+  ctx.fillStyle = `rgba(255,255,255,${.5 + tw * .5})`; ctx.beginPath(); for (let k = 0; k < 8; k++) { const rr = k % 2 ? 1 : 3 + tw, an = k * Math.PI / 4; ctx.lineTo(17 + Math.cos(an) * rr, 8 + Math.sin(an) * rr); } ctx.closePath(); ctx.fill();
+}
+function drawEgg(x, y, w, rarity, base, t = 0, sid = null, mk = null) {
   const pal = sid && spIndex(sid) >= 0 ? eggPalette(sid) : null;
   const col = rarity === 'M' ? rainbow(t) : rarity === 'D' ? `hsl(46,100%,${62 + Math.sin(t * 5) * 14}%)` : rarity === 'T' ? `hsl(186,90%,${55 + Math.sin(t * 4) * 15}%)` : rarity === 'S' ? `hsl(275,60%,${30 + Math.sin(t * 6) * 12}%)` : RAR[rarity].color;
   if (rarity === 'D') base = '#FFF6D6';
@@ -5819,6 +5880,7 @@ function drawEgg(x, y, w, rarity, base, t = 0, sid = null) {
   const sg = ctx.createRadialGradient(8, 8, 1, 11, 12, 17); sg.addColorStop(0, 'rgba(255,255,255,.55)'); sg.addColorStop(.32, 'rgba(255,255,255,.06)'); sg.addColorStop(.75, 'rgba(0,0,0,.08)'); sg.addColorStop(1, 'rgba(0,0,0,.34)');
   ctx.fillStyle = sg; ctx.fillRect(0, 0, 24, 26);
   ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.ellipse(16, 21, 4, 2, -.5, 0, 7); ctx.fill();
+  if (mk) drawEggMuts(mk, t);
   ctx.restore();
   ctx.lineWidth = rarity === 'C' ? 1.1 : 1.8; ctx.strokeStyle = rarity === 'C' ? 'rgba(0,0,0,.28)' : col; ctx.stroke(EGG);
   ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(8.2, 7.6, 1.3, 2.6, -.45, 0, 7); ctx.fill();
@@ -5854,7 +5916,7 @@ function drawKid(x, y, fx, moving, step, carry, look, t, fade, c = ctx) {
   }
   c.fillStyle = '#1E2A1B'; c.beginPath(); c.arc(4, -40, 1.8, 0, 7); c.arc(-3, -40, 1.8, 0, 7); c.fill();
   c.restore();
-  if (carry && c === ctx) drawEgg(x, y - 66 - bob - 6 * (carry.es || 0), 20 * EGG_SIZES[carry.es || 0].scale, carry.r, BIOMES[carry.b].egg, t, carry.sid);
+  if (carry && c === ctx) drawEgg(x, y - 66 - bob - 6 * (carry.es || 0), 20 * EGG_SIZES[carry.es || 0].scale, carry.r, BIOMES[carry.b].egg, t, carry.sid, carry.mut);
 }
 function drawPlayer(t) {
   const rq = rideP(), mv = player.moving || onTread;
@@ -5915,7 +5977,7 @@ function drawPenAnimals(pets, spot, t, dt, mine) {
   pets.sort((a, b) => spot(a).y - spot(b).y).forEach(p => {
     const s = spot(p), sp = SPECIES[p.sp], style = moveStyle(sp.id), ph = (typeof p.id === 'number' ? p.id : hashStr(String(p.id)) % 1000) * 1.7;
     const size = Math.min(150, PSIZE[sp.r] * (1 + .14 * (p.f || 0)) * SIZES[p.z || 0].scale);
-    const glow = (mutOf(p) && mutOf(p).glow) || sp.r === 'D' ? `hsl(46,100%,${78 + Math.sin(t * 4 + ph) * 12}%)` : sp.r === 'M' ? rainbow(t) : p.f === 2 ? '#FFD23F' : p.f === 1 ? '#C86AFF' : sp.r === 'L' ? '#FFD23F' : null;
+    const glow = (mutOf(p) && mutOf(p).glow) || (sp.r === 'D' ? `hsl(46,100%,${78 + Math.sin(t * 4 + ph) * 12}%)` : sp.r === 'M' ? rainbow(t) : p.f === 2 ? '#FFD23F' : p.f === 1 ? '#C86AFF' : sp.r === 'L' ? '#FFD23F' : null);
     let lift = 0, rot = 0, sx = 1, sy = 1;
     const h = s.hop, mv = s.moving;
     if (night) { sy = 1 + Math.sin(t * 1.2 + ph) * .04; rot = .08 * (s.fx || 1); }        // asleep
@@ -5935,7 +5997,7 @@ function drawPenAnimals(pets, spot, t, dt, mine) {
     if (s.jump && !night && style !== 'fly' && style !== 'swim') { const k = Math.sin((1 - s.jump / .5) * Math.PI); lift += k * 14; sy *= 1 + k * .06; }
     const sh = style === 'fly' || style === 'swim' ? .6 : 1 - Math.min(.4, lift / 40);
     ctx.fillStyle = `rgba(0,0,0,${.18 * sh})`; ctx.beginPath(); ctx.ellipse(s.x, s.y + 14, 14 * sh, 5 * sh, 0, 0, 7); ctx.fill();
-    drawModel(sp.id, s.x, s.y + 14 - lift, size, s.fx, glow, p.f || 0, rot, sx, sy, p.mut, mv && !night && style === 'walk' ? h : null);
+    drawModel(sp.id, s.x, s.y + 14 - lift, size, s.fx, glow, p.f || 0, rot, sx, sy, mutKey(p), mv && !night && style === 'walk' ? h : null);
   });
 }
 function petSpot(p) {
@@ -6062,7 +6124,7 @@ function drawHub(t, dt) {
       const [x, y] = eggSlot(ei++, nEggs);
       ctx.fillStyle = '#A9874C'; ctx.beginPath(); ctx.ellipse(x, y + 12, 22, 9, 0, 0, 7); ctx.fill();
       const wob = p.left < 2 && !reduce ? Math.sin(t * 30) * .15 : 0;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(wob); drawEgg(0, 0, 18 * Math.min(1.4, EGG_SIZES[p.es || 0].scale), p.r, mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg, t, p.sid); ctx.restore();
+      ctx.save(); ctx.translate(x, y); ctx.rotate(wob); drawEgg(0, 0, 18 * Math.min(1.4, EGG_SIZES[p.es || 0].scale), p.r, mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg, t, p.sid, mutKey(p)); ctx.restore();
       const frac = 1 - p.left / RAR[p.r].hatch;
       ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x + 20, y - 12, 7, 0, 7); ctx.stroke();
       ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 20, y - 12, 7, -Math.PI / 2, -Math.PI / 2 + frac * 6.283); ctx.stroke();
@@ -6108,7 +6170,7 @@ function drawGuard(g, B0, z, t) {
   const hop = legs ? Math.abs(Math.cos(t * (g.st === 'chase' ? 16 : 9))) * 2 : g.st === 'chase' ? Math.abs(Math.sin(t * 18)) * 5 : Math.abs(Math.sin(t * 6)) * 2;
   const shk = g.st === 'wait' && !reduce ? Math.sin(t * 50) * 3 : 0;
   drawModel(B.guard.m, g.x + shk, g.y + 18 - hop, 88, g.fx >= 0 ? 1 : -1, null, 0, 0, 1, 1, null, legs ? t * (g.st === 'chase' ? 16 : 9) : null);
-  if (g.carry) drawEgg(g.x + shk, g.y - 50 - hop, 18 * EGG_SIZES[g.carry.es || 0].scale, g.carry.r, B.egg, t, g.carry.sid);
+  if (g.carry) drawEgg(g.x + shk, g.y - 50 - hop, 18 * EGG_SIZES[g.carry.es || 0].scale, g.carry.r, B.egg, t, g.carry.sid, g.carry.mut);
   if (g.st === 'chase' || g.st === 'wait') {
     ctx.fillStyle = g.st === 'wait' ? '#F2B418' : '#E8402C'; ctx.beginPath(); ctx.arc(g.x, g.y - 60, 12 + g.alert * 6, 0, 7); ctx.fill();
     if (g.st === 'wait') { ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(g.x, g.y - 60, 20, -Math.PI / 2, -Math.PI / 2 + Math.max(0, g.wait) * 6.283); ctx.stroke(); }
@@ -6141,7 +6203,7 @@ function drawWorld(t, dt) {
     const zd = getZone(z), B = BIOMES[z];
     drawGate(z);
     const weakZ = G.speed + 1e-6 < B.req; if (weakZ) ctx.globalAlpha = .55;
-    for (const e of zd.eggs) drawEgg(e.x, e.y + Math.sin(e.ph * 3) * 2, 18 * EGG_SIZES[e.es || 0].scale, e.r, B.egg, e.ph, e.sid);
+    for (const e of zd.eggs) drawEgg(e.x, e.y + Math.sin(e.ph * 3) * 2, 18 * EGG_SIZES[e.es || 0].scale, e.r, B.egg, e.ph, e.sid, e.mut);
     ctx.globalAlpha = 1;
     if (nearEgg && zd.eggs.includes(nearEgg)) drawGrabPrompt(nearEgg, t);
   }
@@ -6223,7 +6285,7 @@ function boot(data) {
   resize();
   goHome();
   const c = G.carry;
-  if (c && RAR[c.r] && BIOMES[c.b]) player.carry = { r: c.r, b: c.b, es: c.es || 0 };
+  if (c && RAR[c.r] && BIOMES[c.b]) player.carry = { r: c.r, b: c.b, es: c.es || 0, sid: c.sid, mut: MUT[c.mut] ? c.mut : undefined };
   // set up every biome now so Mythic eggs can appear (and be announced) anywhere
   mythicBatch = []; for (let i = 0; i < BIOMES.length; i++) getZone(i);
   const startMythics = mythicBatch; mythicBatch = null;
