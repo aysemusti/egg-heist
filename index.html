@@ -1639,7 +1639,8 @@ function updateGuards(dt) {
         let e = null, bd = 1e9;
         for (const o of loose) {
           const oz = zoneAt(o.x); if (oz === 'hub' || (oz !== zi && o.b !== zi)) continue;
-          if (oz === zi && dist(o.x, o.y, g.hx, g.hy) < 70) continue;   // already home at the nest
+          // already home at a nest of this biome (any of them: otherwise two guardians keep taking it from each other)
+          if (oz === zi && (o.atNest === zi || zones[k].guards.some(o2 => !o2.wild && dist(o.x, o.y, o2.hx, o2.hy) < 80))) continue;
           if (party && !String(o.id).startsWith((myPeerId || 'me') + ':')) continue;   // in a party, only eggs I dropped (a friend's game fetches theirs), so eggs are never copied
           if (zones[k].guards.some(o2 => o2 !== g && o2.fetchId === o.id)) continue;
           const d2 = dist(o.x, o.y, g.x, g.y) + (oz === zi ? 0 : 5000); if (d2 < bd) { bd = d2; e = o; }
@@ -1671,7 +1672,7 @@ function updateGuards(dt) {
           // in a party the egg is put down by the nest where everyone can see it
           // in a party the egg goes back into the nest (that nest spot grows new eggs for everyone anyway), so it can't be copied
           // the egg is put down next to the nest (never thrown away), where anyone can grab it again
-          if (g.carry) { const c = g.carry; if (c.b === undefined || !BIOMES[c.b]) c.b = zi; dropEgg(c, g.hx + (Math.random() * 50 - 25), g.hy + 26); g.carry = null; }
+          if (g.carry) { const c = g.carry; if (c.b === undefined || !BIOMES[c.b]) c.b = zi; const ne = dropEgg(c, g.hx + (Math.random() * 50 - 25), g.hy + 26); if (ne) ne.atNest = zi; g.carry = null; }
         }
       } else {
         // waiting, or standing guard on the nest and watching you
@@ -3286,7 +3287,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 121;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 122;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -3324,6 +3325,7 @@ function dropEgg(c, x, y) {
   if (MUT[c.mut]) e.mut = c.mut;
   loose.push(e); knownLoose.add(id);
   if (party) { myDrops.push([id, e.x, e.y, e.r, e.b, e.es, e.sid || '', e.mut || '']); if (myDrops.length > 6) myDrops.shift(); }
+  return e;
 }
 // friends' pens and treadmills are to the left of your home, one plot each
 // Everyone in a party uses the same map: the homes stand in a row, in the same order on every screen.
