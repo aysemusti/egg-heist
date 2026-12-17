@@ -635,7 +635,8 @@ SPECIES.find(q => q.id === 'jinglepup').mini = 1;   // the Present Catch minigam
 // Always add new animals at the END of this list. Version 5 briefly had Reef/Cave/Moon (36-53)
 // inserted before the Volcano animals (30-35); this is that order, used only to repair those saves.
 const V5_ORDER = [...SPECIES.slice(0, 30), ...SPECIES.slice(36, 54), ...SPECIES.slice(30, 36)];
-const PSIZE = { C: 48, R: 52, E: 58, L: 64, M: 72, S: 76, T: 78, D: 80 };
+const PSIZE = { C: 65, R: 70, E: 78, L: 86, M: 96, S: 101, T: 104, D: 108 };   // pets were made 35% bigger
+const EGG_W = 23;   // how big eggs are drawn (was 18)
 const STYLE_IDS = {
   fly: 'mothqueen fairyfox owl parrot toucan eagle emberbat phoenix ptero butterfly crystalbat nightbat raven bluebird thunderowl snowyowl glitterowl icephoenix aurorphoenix dragon crystaldragon candydragon celestialdragon phantomdragon',
   hop: 'sporefrog bunny frog moonbunny chocobunny cloudbunny zombiebunny rainbowfrog gummybear marshchick squirrel seal',
@@ -698,7 +699,7 @@ function applyMount() {
 }
 // a pet you ride is drawn under you
 function drawMount(q, x, y, fx, moving, step, t) {
-  const sp = SPECIES[q.sp], size = Math.min(140, Math.max(100, PSIZE[sp.r] * 1.5 * SIZES[q.z || 0].scale * (1 + .1 * (q.f || 0))));
+  const sp = SPECIES[q.sp], size = Math.min(140, Math.max(100, PSIZE[sp.r] / 1.35 * 1.5 * SIZES[q.z || 0].scale * (1 + .1 * (q.f || 0))));
   const bob = moving ? Math.abs(Math.sin(step)) * 4 : Math.sin(t * 2) * 1;
   ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x, y + 8, size * .38, size * .12, 0, 0, 7); ctx.fill();
   drawModel(sp.id, x, y + 8 - bob, size, fx, (mutOf(q) && mutOf(q).glow) || null, q.f || 0, moving ? Math.sin(step) * .02 : 0, 1, 1, mutKey(q), moving && moveStyle(sp.id) === 'walk' ? step : null);
@@ -3285,7 +3286,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 120;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 121;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -3432,10 +3433,10 @@ function drawPlots(t, xs, xe) {
       for (const e of eggs) {
         if (!Array.isArray(e) || !RAR[e[0]] || !BIOMES[e[1]]) continue;
         const [x, y] = eggSlot(ei++, eggs.length), frac = clamp(+e[4] || 0, 0, 10) / 10;
-        ctx.fillStyle = '#A9874C'; ctx.beginPath(); ctx.ellipse(x, y + 12, 22, 9, 0, 0, 7); ctx.fill();
-        drawEgg(x, y, 18 * Math.min(1.4, EGG_SIZES[[0, 1, 2].includes(e[2]) ? e[2] : 0].scale), e[0], MUT[e[3]] ? MUT[e[3]].egg : BIOMES[e[1]].egg, t, spIndex(String(e[5] || '')) >= 0 ? String(e[5]) : null, cleanMutKey(e[6] || e[3]));
-        ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x + 20, y - 12, 7, 0, 7); ctx.stroke();
-        ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 20, y - 12, 7, -Math.PI / 2, -Math.PI / 2 + frac * 6.283); ctx.stroke();
+        ctx.fillStyle = '#A9874C'; ctx.beginPath(); ctx.ellipse(x, y + 14, 25, 10, 0, 0, 7); ctx.fill();
+        drawEgg(x, y, EGG_W * Math.min(1.4, EGG_SIZES[[0, 1, 2].includes(e[2]) ? e[2] : 0].scale), e[0], MUT[e[3]] ? MUT[e[3]].egg : BIOMES[e[1]].egg, t, spIndex(String(e[5] || '')) >= 0 ? String(e[5]) : null, cleanMutKey(e[6] || e[3]));
+        ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x + 23, y - 20, 7, 0, 7); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 23, y - 20, 7, -Math.PI / 2, -Math.PI / 2 + frac * 6.283); ctx.stroke();
       }
       // their pets walk around like yours
       const list = (Array.isArray(q.pp) ? q.pp.slice(0, 24) : []).map((pp, n) => {
@@ -3464,7 +3465,7 @@ function drawLoose(t, xs, xe) {
     const pulse = .5 + .5 * Math.sin(e.ph * 6);
     ctx.fillStyle = RAR[e.r].color; ctx.globalAlpha = .25 + .25 * pulse; ctx.beginPath(); ctx.ellipse(e.x, e.y + 12, 30 + pulse * 6, 11 + pulse * 2, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
     ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.ellipse(e.x, e.y + 12, 34, 13, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-    drawEgg(e.x, e.y - pop + Math.sin(e.ph * 4) * 2, 18 * EGG_SIZES[e.es || 0].scale * 1.15, e.r, BIOMES[e.b].egg, e.ph, e.sid, e.mut);
+    drawEgg(e.x, e.y - pop + Math.sin(e.ph * 4) * 2, EGG_W * EGG_SIZES[e.es || 0].scale * 1.15, e.r, BIOMES[e.b].egg, e.ph, e.sid, e.mut);
     if (e.age < 4 && nearEgg !== e) { ctx.globalAlpha = Math.min(1, 4 - e.age); label('DROPPED!', e.x, e.y - 44 - pop, 16, '#FFE066'); ctx.globalAlpha = 1; }
     if (nearEgg === e) drawGrabPrompt(e, t);
   }
@@ -3474,7 +3475,7 @@ let worldPets = [], nearPet = null, placing = null, placeSeq = 0;
 function drawWorldPet(wp, t) {
   const sp = SPECIES[wp.sp], st = moveStyle(sp.id), ph = wp.ph;
   const lift = st === 'fly' ? 18 + Math.sin(t * 4 + ph) * 5 : st === 'swim' ? 8 + Math.sin(t * 2 + ph) * 4 : Math.abs(Math.sin(t * 3 + ph)) * 4;
-  const size = Math.min(150, PSIZE[sp.r] * (1 + .14 * wp.f) * SIZES[wp.z].scale);
+  const size = Math.min(190, PSIZE[sp.r] * (1 + .14 * wp.f) * SIZES[wp.z].scale);
   ctx.fillStyle = 'rgba(255,224,102,.35)'; ctx.beginPath(); ctx.ellipse(wp.x, wp.y + 14, 26 + Math.sin(t * 5) * 3, 9, 0, 0, 7); ctx.fill();
   drawModel(sp.id, wp.x, wp.y + 14 - lift, size, Math.sin(t * .6 + ph) > 0 ? 1 : -1, (mutOf(wp) && mutOf(wp).glow) || (sp.r === 'M' ? rainbow(t) : '#FFE066'), wp.f, Math.sin(t * 3 + ph) * .06, 1, 1, mutKey(wp));
   if (nearPet === wp) drawGrabPrompt({ x: wp.x, y: wp.y - size * .45, es: 0 }, t, 'adopt');
@@ -5916,7 +5917,7 @@ function drawKid(x, y, fx, moving, step, carry, look, t, fade, c = ctx) {
   }
   c.fillStyle = '#1E2A1B'; c.beginPath(); c.arc(4, -40, 1.8, 0, 7); c.arc(-3, -40, 1.8, 0, 7); c.fill();
   c.restore();
-  if (carry && c === ctx) drawEgg(x, y - 66 - bob - 6 * (carry.es || 0), 20 * EGG_SIZES[carry.es || 0].scale, carry.r, BIOMES[carry.b].egg, t, carry.sid, carry.mut);
+  if (carry && c === ctx) drawEgg(x, y - 70 - bob - 7 * (carry.es || 0), (EGG_W + 3) * EGG_SIZES[carry.es || 0].scale, carry.r, BIOMES[carry.b].egg, t, carry.sid, carry.mut);
 }
 function drawPlayer(t) {
   const rq = rideP(), mv = player.moving || onTread;
@@ -5976,7 +5977,7 @@ function drawPenAnimals(pets, spot, t, dt, mine) {
   }
   pets.sort((a, b) => spot(a).y - spot(b).y).forEach(p => {
     const s = spot(p), sp = SPECIES[p.sp], style = moveStyle(sp.id), ph = (typeof p.id === 'number' ? p.id : hashStr(String(p.id)) % 1000) * 1.7;
-    const size = Math.min(150, PSIZE[sp.r] * (1 + .14 * (p.f || 0)) * SIZES[p.z || 0].scale);
+    const size = Math.min(190, PSIZE[sp.r] * (1 + .14 * (p.f || 0)) * SIZES[p.z || 0].scale);
     const glow = (mutOf(p) && mutOf(p).glow) || (sp.r === 'D' ? `hsl(46,100%,${78 + Math.sin(t * 4 + ph) * 12}%)` : sp.r === 'M' ? rainbow(t) : p.f === 2 ? '#FFD23F' : p.f === 1 ? '#C86AFF' : sp.r === 'L' ? '#FFD23F' : null);
     let lift = 0, rot = 0, sx = 1, sy = 1;
     const h = s.hop, mv = s.moving;
@@ -6122,12 +6123,12 @@ function drawHub(t, dt) {
   for (const p of G.pen) {
     if (p.egg) {
       const [x, y] = eggSlot(ei++, nEggs);
-      ctx.fillStyle = '#A9874C'; ctx.beginPath(); ctx.ellipse(x, y + 12, 22, 9, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#A9874C'; ctx.beginPath(); ctx.ellipse(x, y + 14, 25, 10, 0, 0, 7); ctx.fill();
       const wob = p.left < 2 && !reduce ? Math.sin(t * 30) * .15 : 0;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(wob); drawEgg(0, 0, 18 * Math.min(1.4, EGG_SIZES[p.es || 0].scale), p.r, mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg, t, p.sid, mutKey(p)); ctx.restore();
+      ctx.save(); ctx.translate(x, y); ctx.rotate(wob); drawEgg(0, 0, EGG_W * Math.min(1.4, EGG_SIZES[p.es || 0].scale), p.r, mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg, t, p.sid, mutKey(p)); ctx.restore();
       const frac = 1 - p.left / RAR[p.r].hatch;
-      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x + 20, y - 12, 7, 0, 7); ctx.stroke();
-      ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 20, y - 12, 7, -Math.PI / 2, -Math.PI / 2 + frac * 6.283); ctx.stroke();
+      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x + 23, y - 20, 7, 0, 7); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 23, y - 20, 7, -Math.PI / 2, -Math.PI / 2 + frac * 6.283); ctx.stroke();
     } else if (p.id !== G.ride || !p.mt) pets.push(p);
   }
   drawPenAnimals(pets, petSpot, t, dt, true);
@@ -6170,7 +6171,7 @@ function drawGuard(g, B0, z, t) {
   const hop = legs ? Math.abs(Math.cos(t * (g.st === 'chase' ? 16 : 9))) * 2 : g.st === 'chase' ? Math.abs(Math.sin(t * 18)) * 5 : Math.abs(Math.sin(t * 6)) * 2;
   const shk = g.st === 'wait' && !reduce ? Math.sin(t * 50) * 3 : 0;
   drawModel(B.guard.m, g.x + shk, g.y + 18 - hop, 88, g.fx >= 0 ? 1 : -1, null, 0, 0, 1, 1, null, legs ? t * (g.st === 'chase' ? 16 : 9) : null);
-  if (g.carry) drawEgg(g.x + shk, g.y - 50 - hop, 18 * EGG_SIZES[g.carry.es || 0].scale, g.carry.r, B.egg, t, g.carry.sid, g.carry.mut);
+  if (g.carry) drawEgg(g.x + shk, g.y - 54 - hop, EGG_W * EGG_SIZES[g.carry.es || 0].scale, g.carry.r, B.egg, t, g.carry.sid, g.carry.mut);
   if (g.st === 'chase' || g.st === 'wait') {
     ctx.fillStyle = g.st === 'wait' ? '#F2B418' : '#E8402C'; ctx.beginPath(); ctx.arc(g.x, g.y - 60, 12 + g.alert * 6, 0, 7); ctx.fill();
     if (g.st === 'wait') { ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(g.x, g.y - 60, 20, -Math.PI / 2, -Math.PI / 2 + Math.max(0, g.wait) * 6.283); ctx.stroke(); }
@@ -6203,7 +6204,7 @@ function drawWorld(t, dt) {
     const zd = getZone(z), B = BIOMES[z];
     drawGate(z);
     const weakZ = G.speed + 1e-6 < B.req; if (weakZ) ctx.globalAlpha = .55;
-    for (const e of zd.eggs) drawEgg(e.x, e.y + Math.sin(e.ph * 3) * 2, 18 * EGG_SIZES[e.es || 0].scale, e.r, B.egg, e.ph, e.sid, e.mut);
+    for (const e of zd.eggs) drawEgg(e.x, e.y + Math.sin(e.ph * 3) * 2, EGG_W * EGG_SIZES[e.es || 0].scale, e.r, B.egg, e.ph, e.sid, e.mut);
     ctx.globalAlpha = 1;
     if (nearEgg && zd.eggs.includes(nearEgg)) drawGrabPrompt(nearEgg, t);
   }
