@@ -3251,7 +3251,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 117;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 118;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -5424,18 +5424,18 @@ function shadeModel(x, seed) {
   }
   const B = blurArr(blurArr(m, W, 4), W, 3), bw = Math.max(1, R - L), bh = Math.max(1, Bt - T);
   const rnd = seeded(seed || 7), pat = seed ? seed % 10 : -1, blobs = [];
-  const nb = pat === 1 ? 7 : pat === 3 ? 3 : pat === 5 ? 22 : 0;
-  for (let k = 0; k < nb; k++) blobs.push([L + rnd() * bw, T + bh * (.15 + rnd() * .75), pat === 5 ? 1.6 + rnd() * 1.6 : pat === 3 ? 14 + rnd() * 12 : 5 + rnd() * 7, rnd() * 3]);
+  const nb = pat === 1 ? 7 : pat === 2 ? 4 : pat === 3 ? 3 : pat === 5 ? 22 : 0;
+  for (let k = 0; k < nb; k++) blobs.push([L + rnd() * bw, T + bh * (.15 + rnd() * .75), pat === 5 ? 1.6 + rnd() * 1.6 : pat === 3 ? 14 + rnd() * 12 : pat === 2 ? 9 + rnd() * 8 : 5 + rnd() * 7, rnd() * 3]);
   const freq = .18 + rnd() * .2, tilt = rnd() * 1.6 - .8, side = rnd() < .5;
   const mark = (px, py) => {
     const u = (px - L) / bw, v = (py - T) / bh;
     if (pat === 0) return v > .5 && Math.abs(u - .55) < .3 ? .55 : 0;                         // light belly
     if (pat === 1 || pat === 3 || pat === 5) { for (const [cx, cy, rr, an] of blobs) { const dx = px - cx, dy = py - cy, ca = Math.cos(an), sa = Math.sin(an); const ex = (dx * ca + dy * sa) / rr, ey = (-dx * sa + dy * ca) / (rr * .7); if (ex * ex + ey * ey < 1) return pat === 5 ? -.6 : -.75; } return 0; }
-    if (pat === 2) return Math.sin((px + py * tilt) * freq) > .55 ? -.7 : 0;                 // stripes
+    if (pat === 2) { for (const [cx, cy, rr] of blobs) if ((px - cx) ** 2 + (py - cy) ** 2 < rr * rr) return .6; return 0; }   // light patches
     if (pat === 4) return v > .8 ? -.8 : 0;                                                     // dark socks
-    if (pat === 6) return v < .4 ? -.55 * (1 - v / .4) : 0;                                      // dark back
+    if (pat === 6) return v < .4 ? -.4 * (1 - v / .4) : 0;                                      // dark back
     if (pat === 7) return (side ? u > .6 : u < .4) && v < .5 ? .6 : 0;                          // light face mask
-    if (pat === 8) return (.5 - v) * -.9;                                                        // two-tone
+    if (pat === 8) return v > .55 ? .5 : 0;                                                    // light underside                                                        // two-tone
     if (pat === 9) return Math.sin(px * .5) * Math.sin(py * .5) > .7 ? -.5 : 0;                  // tiny dots
     return 0;
   };
@@ -5443,11 +5443,11 @@ function shadeModel(x, seed) {
     if (!m[i]) continue;
     const px = i % W, py = (i / W) | 0;
     const gx = B[i + 1] - B[i - 1], gy = B[i + W] - B[i - W];
-    let sh = 1 + (.6 * gx + .8 * gy) * 2.6 + (B[i] - .6) * .22;
-    sh = clamp(sh, .6, 1.32);
+    let sh = 1.04 + (.6 * gx + .8 * gy) * 1.8 + (B[i] - .6) * .14;
+    sh = clamp(sh, .84, 1.26);
     const grain = ((Math.imul(i + 13, 2654435761) >>> 24) / 255 - .5) * .07;
     const mk = seed ? mark(px, py) : 0;
-    const f = sh * (1 + grain) * (1 + mk * .32), spec = Math.max(0, sh - 1.16) * 1.1;
+    const f = sh * (1 + grain) * (1 + mk * (mk < 0 ? .2 : .3)), spec = Math.max(0, sh - 1.14) * 1.1;
     for (let ch = 0; ch < 3; ch++) a[i * 4 + ch] = clamp(a[i * 4 + ch] * f + spec * 255, 0, 255);
   }
   x.putImageData(d, 0, 0);
@@ -5571,16 +5571,21 @@ function drawModel(key, x, footY, size, flip = 1, glow = null, tier = 0, rot = 0
   ctx.restore();
 }
 // walking: the legs at the back and the legs at the front swing the opposite way, and the body bobs
+const walkCv = document.createElement('canvas'); walkCv.width = 256; walkCv.height = 200;
+const walkX = walkCv.getContext('2d');
 function drawWalking(img, key, size, ph) {
-  const bb = modelBox(key), k = size / 192, X0 = -size / 2, Y0 = -size / 2;
+  const bb = modelBox(key), k = size / 192, M = 32;
   const cut = Math.round(bb.bottom - (bb.bottom - bb.top) * .27), mid = Math.round((bb.left + bb.right) / 2), sw = Math.sin(ph) * .5;
+  const bob = Math.round(Math.abs(Math.cos(ph)) * 192 * .018);
+  walkX.setTransform(1, 0, 0, 1, 0, 0); walkX.clearRect(0, 0, 256, 200);
   for (const [s0, s1, skew] of [[0, mid, -sw], [mid, 192, sw]]) {
-    ctx.save(); ctx.translate(X0 + s0 * k, Y0 + cut * k); ctx.transform(1, 0, skew, 1, 0, 0);
-    ctx.drawImage(img, s0, cut, s1 - s0, 192 - cut, 0, 0, (s1 - s0) * k, (192 - cut) * k);
-    ctx.restore();
+    walkX.setTransform(1, 0, skew, 1, M + s0, cut + 8);
+    walkX.drawImage(img, s0, cut, s1 - s0, 192 - cut, 0, 0, s1 - s0, 192 - cut);
   }
-  const bob = Math.abs(Math.cos(ph)) * size * .018;
-  ctx.drawImage(img, 0, 0, 192, cut + 2, X0, Y0 - bob, size, (cut + 2) * k);
+  walkX.setTransform(1, 0, 0, 1, 0, 0);
+  walkX.drawImage(img, 0, 0, 192, cut + 2, M, 8 - bob, 192, cut + 2);
+  // one picture of the whole animal, so the glow goes smoothly around it
+  ctx.drawImage(walkCv, -size / 2 - M * k, -size / 2 - 8 * k, 256 * k, 200 * k);
 }
 const modelTag = (key, cls, tier = 0, mut = null) => `<img class="${cls}" src="${modelURL(key, tier, mut)}" alt="" decoding="async" loading="lazy" width="64" height="64">`;
 
