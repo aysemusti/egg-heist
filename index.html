@@ -693,7 +693,7 @@ function drawMount(q, x, y, fx, moving, step, t) {
   const sp = SPECIES[q.sp], size = Math.min(140, Math.max(100, PSIZE[sp.r] * 1.5 * SIZES[q.z || 0].scale * (1 + .1 * (q.f || 0))));
   const bob = moving ? Math.abs(Math.sin(step)) * 4 : Math.sin(t * 2) * 1;
   ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x, y + 8, size * .38, size * .12, 0, 0, 7); ctx.fill();
-  drawModel(sp.id, x, y + 8 - bob, size, fx, (mutOf(q) && mutOf(q).glow) || null, q.f || 0, moving ? Math.sin(step) * .05 : 0, 1, 1, q.mut);
+  drawModel(sp.id, x, y + 8 - bob, size, fx, (mutOf(q) && mutOf(q).glow) || null, q.f || 0, moving ? Math.sin(step) * .02 : 0, 1, 1, q.mut, moving && moveStyle(sp.id) === 'walk' ? step : null);
   return size * .3 + bob;
 }
 const mutOf = p => p && MUT[p.mut] ? MUT[p.mut] : null;
@@ -819,7 +819,22 @@ const ZX = i => HOME_W + i * BW;                        // left edge of biome i
 const WORLD_W = HOME_W + BIOMES.length * BW;
 const zoneAt = x => x < HOME_W ? 'hub' : Math.min(BIOMES.length - 1, Math.floor((x - HOME_W) / BW));
 const zones = {};                                       // runtime per biome: obstacles, eggs, guards
-const PEN = { x: 70, y: 110, w: 450, h: 340 };
+const PEN = { x: 70, y: 110, get w() { return penDims(penLvl || G.pL).w; }, get h() { return penDims(penLvl || G.pL).h; } };
+let penLvl = 0;   // set while a friend's pen is drawn
+// level 1 is a little pen; every upgrade makes it bigger, up to the full size at the top level
+function penDims(L) { const k = (clamp(L | 0, 1, PEN_MAX) - 1) / (PEN_MAX - 1); return { w: Math.round(240 + 210 * k), h: Math.round(220 + 120 * k) }; }
+const penBedH = h => Math.round(h * .41);
+const penPetTop = (P = PEN) => P.y + 16 + penBedH(P.h) + 34;
+function eggSlot(i, n, P = PEN) {
+  const cols = Math.max(2, Math.floor((P.w - 40) / 50)), rows = Math.max(1, Math.ceil(n / cols)), gap = Math.min(44, (penBedH(P.h) - 30) / Math.max(1, rows - 1));
+  return [P.x + 46 + (i % cols) * 50, P.y + 40 + Math.floor(i / cols) * gap];
+}
+// without a pen skin, every pen level has its own colours
+function levelPenSkin(L) {
+  if (L <= 1) return { id: 'default', floor: '#D8BE86', bed: '#C9A766', fence: '#8A5A35', post: '#6E4426' };
+  const hue = Math.round((28 + (L - 1) * 137.5) % 360);
+  return { id: 'default', floor: `hsl(${hue},40%,76%)`, bed: `hsl(${hue},36%,63%)`, fence: `hsl(${(hue + 20) % 360},42%,36%)`, post: `hsl(${(hue + 20) % 360},46%,26%)` };
+}
 const TM = { x: 545, y: 570, w: 210, h: 92 };
 const EXIT = { x: 72, y: BH / 2 };
 const player = { x: 650, y: 420, fx: 1, moving: false, carry: null, armed: true, invuln: 0, step: 0, jz: 0, vz: 0, fly: null, swingT: 0, batCd: 0 };
@@ -958,27 +973,12 @@ function buildBg(cvs) {
     blobs(40, '#84BF5E', 30, 90);
     // paths
     c.strokeStyle = '#D9B77C'; c.lineWidth = 46; c.lineCap = 'round'; c.lineJoin = 'round';
-    c.beginPath(); c.moveTo(FUSER.x, FUSER.y + 30); c.lineTo(FUSER.x, 520); c.lineTo(295, 520); c.moveTo(295, PEN.y + PEN.h + 10); c.lineTo(295, 520); c.lineTo(650, 520); c.lineTo(650, TM.y);
+    c.beginPath(); c.moveTo(FUSER.x, FUSER.y + 30); c.lineTo(FUSER.x, 520); c.lineTo(650, 520); c.lineTo(650, TM.y);
     c.moveTo(650, 520); c.lineTo(900, 520); c.lineTo(900, 650); c.lineTo(HOME_W + 30, 650); c.stroke();
     c.strokeStyle = '#E5C68E'; c.lineWidth = 30; c.stroke();
     // flowers
-    for (let i = 0; i < 70; i++) { const x = r() * worldW, y = r() * worldH; if (x > PEN.x - 10 && x < PEN.x + PEN.w + 10 && y > PEN.y - 10 && y < PEN.y + PEN.h + 10) continue;
+    for (let i = 0; i < 70; i++) { const x = r() * worldW, y = r() * worldH; if (x > PEN.x - 10 && x < PEN.x + 460 && y > PEN.y - 10 && y < PEN.y + 350) continue;
       c.fillStyle = ['#FFFFFF', '#FFE066', '#FF9BB3'][i % 3]; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); }
-    // pen floor
-    c.fillStyle = '#D8BE86'; c.fillRect(PEN.x, PEN.y, PEN.w, PEN.h);
-    c.strokeStyle = '#E8D49C'; c.lineWidth = 2;
-    for (let i = 0; i < 120; i++) { const x = PEN.x + 10 + r() * (PEN.w - 20), y = PEN.y + 10 + r() * (PEN.h - 20), a = r() * 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); c.stroke(); }
-    // incubator straw bed
-    c.fillStyle = '#C9A766'; roundRect(c, PEN.x + 18, PEN.y + 16, PEN.w - 36, 140, 14); c.fill();
-    // fence
-    c.strokeStyle = '#8A5A35'; c.lineWidth = 7; c.lineCap = 'butt';
-    const gx1 = PEN.x + PEN.w / 2 - 38, gx2 = PEN.x + PEN.w / 2 + 38, by = PEN.y + PEN.h;
-    c.beginPath(); c.moveTo(gx1, by); c.lineTo(PEN.x, by); c.lineTo(PEN.x, PEN.y); c.lineTo(PEN.x + PEN.w, PEN.y); c.lineTo(PEN.x + PEN.w, by); c.lineTo(gx2, by); c.stroke();
-    c.fillStyle = '#6E4426';
-    const post = (x, y) => { c.fillRect(x - 6, y - 6, 12, 12); };
-    for (let x = PEN.x; x <= PEN.x + PEN.w; x += PEN.w / 6) { post(x, PEN.y); if (x < gx1 || x > gx2) post(x, by); }
-    for (let y = PEN.y; y <= by; y += PEN.h / 4) { post(PEN.x, y); post(PEN.x + PEN.w, y); }
-    post(gx1, by); post(gx2, by);
     // treadmill platform
     c.fillStyle = 'rgba(0,0,0,.18)'; roundRect(c, TM.x - 8, TM.y + 6, TM.w + 16, TM.h + 10, 18); c.fill();
     c.fillStyle = '#4A525C'; roundRect(c, TM.x - 10, TM.y - 4, TM.w + 20, TM.h + 8, 18); c.fill();
@@ -1319,7 +1319,7 @@ function update(dt) {
   if (prevClock < DAY && G.clock >= DAY) startNight();
   if (G.clock >= DAY + NIGHT) { G.clock -= DAY + NIGHT; startDay(); }
   incomeTick += dt;
-  if (incomeTick >= 1) { incomeTick -= 1; if (rate > 0 && scene === 'hub') floatText(PEN.x + PEN.w / 2, PEN.y + 185, '+$' + fmt(rate), '#2F9A4C', 1.2); }
+  if (incomeTick >= 1) { incomeTick -= 1; if (rate > 0 && scene === 'hub') floatText(PEN.x + PEN.w / 2, penPetTop() - 5, '+$' + fmt(rate), '#2F9A4C', 1.2); }
   if (penChanged && modalOpen && tab === 'pen') renderTab();
 
   for (const f of floaters) f.t += dt;
@@ -2624,9 +2624,13 @@ const PEN_SKINS = [
 ];
 const penSkin = id => PEN_SKINS.find(k => k.id === id) || PEN_SKINS[0];
 // draws a pen skin over the pen (P is the pen box to use)
-function drawPenSkin(id, t, P = PEN) {
-  const sk = penSkin(id); if (sk.id === 'default') return;
+function drawPenSkin(id, t, P = PEN, lvl = 0) {
+  let sk = penSkin(id); if (sk.id === 'default') sk = levelPenSkin(lvl || penLvl || G.pL);
   const r = seeded(hashStr('pen:' + sk.id)), hue = (t * 60) % 360;
+  // the path from the pen's gate down to the main path
+  { const gx = P.x + P.w / 2; ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const [col, lw] of [['#D9B77C', 46], ['#E5C68E', 30]]) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(gx, P.y + P.h + 10); ctx.lineTo(gx, 520); ctx.lineTo(Math.max(gx, FUSER.x), 520); ctx.stroke(); }
+    ctx.restore(); }
   ctx.save();
   // floor
   ctx.beginPath(); ctx.rect(P.x, P.y, P.w, P.h); ctx.clip();
@@ -2635,7 +2639,8 @@ function drawPenSkin(id, t, P = PEN) {
   ctx.fillRect(P.x, P.y, P.w, P.h);
   for (let k = 0; k < 46; k++) {
     const x = P.x + r() * P.w, y = P.y + r() * P.h, s2 = 4 + r() * 8;
-    if (sk.id === 'stone') { ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, s2 * 2.2, s2 * 1.4, 0, 0, 7); ctx.stroke(); }
+    if (sk.id === 'default') { ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 2; const a = r() * 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); ctx.stroke(); }
+    else if (sk.id === 'stone') { ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, s2 * 2.2, s2 * 1.4, 0, 0, 7); ctx.stroke(); }
     else if (sk.id === 'candy') { ctx.save(); ctx.translate(x, y); ctx.rotate(r() * 3); ctx.fillStyle = ['#FF5A8A', '#5AC8FF', '#FFD23F', '#7FE07A'][k % 4]; ctx.fillRect(-4, -1.5, 8, 3); ctx.restore(); }
     else if (sk.id === 'ice') { ctx.strokeStyle = 'rgba(127,190,221,.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + s2 * 2, y + s2); ctx.lineTo(x + s2 * 3, y - s2); ctx.stroke(); }
     else if (sk.id === 'lava') { ctx.strokeStyle = `rgba(255,${110 + 40 * Math.sin(t * 3 + k)},40,.8)`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + s2 * 2, y + s2 * .6); ctx.lineTo(x + s2 * 2.6, y + s2 * 2); ctx.stroke(); }
@@ -2647,8 +2652,8 @@ function drawPenSkin(id, t, P = PEN) {
     else if (sk.id === 'storm') { ctx.strokeStyle = 'rgba(127,216,245,.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8, y + 10); ctx.lineTo(x + 3, y + 12); ctx.lineTo(x + 12, y + 24); ctx.stroke(); }
   }
   // the incubator bed
-  ctx.fillStyle = sk.bed; roundRect(ctx, P.x + 18, P.y + 16, P.w - 36, 140, 14); ctx.fill();
-  ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 3; roundRect(ctx, P.x + 18, P.y + 16, P.w - 36, 140, 14); ctx.stroke();
+  ctx.fillStyle = sk.bed; roundRect(ctx, P.x + 18, P.y + 16, P.w - 36, penBedH(P.h), 14); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 3; roundRect(ctx, P.x + 18, P.y + 16, P.w - 36, penBedH(P.h), 14); ctx.stroke();
   ctx.restore();
   // fence and posts (gap in the middle at the bottom, like the farm pen)
   const fc = sk.fence === 'rainbow' ? `hsl(${hue},85%,60%)` : sk.fence;
@@ -3244,13 +3249,13 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 115;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 116;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
 function friendSpot(p) {
   let s2 = friendPos[p.id];
-  if (!s2) { s2 = friendPos[p.id] = { x: rand(PEN.x + 40, PEN.x + PEN.w - 40), y: rand(PEN.y + 190, PEN.y + PEN.h - 30), tx: 0, ty: 0, wait: rand(0, 2), fx: 1, hop: rand(0, 6) }; s2.tx = s2.x; s2.ty = s2.y; }
+  if (!s2) { s2 = friendPos[p.id] = { x: rand(PEN.x + 40, PEN.x + PEN.w - 40), y: rand(penPetTop(), PEN.y + PEN.h - 30), tx: 0, ty: 0, wait: rand(0, 2), fx: 1, hop: rand(0, 6) }; s2.tx = s2.x; s2.ty = s2.y; }
   return s2;
 }
 function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 2147483646 + 1; }
@@ -3356,7 +3361,7 @@ function drawPlots(t, xs, xe) {
     const q = (p && p.presence) || {}, name = me ? 'You' : friendName(p);
     withBaseHome(() => {
       ctx.save(); ctx.translate(ox, 0);
-      if (!me) { ctx.drawImage(getTile('hub'), 0, 0, HOME_W, BH); drawAdminTread(t, 0); if (PEN_SKINS.some(k => k.id === q.ps)) drawPenSkin(q.ps, t); }
+      if (!me) { penLvl = Number.isInteger(q.pl) ? clamp(q.pl, 1, PEN_MAX) : 1; ctx.drawImage(getTile('hub'), 0, 0, HOME_W, BH); drawAdminTread(t, 0); drawPenSkin(PEN_SKINS.some(k => k.id === q.ps) ? q.ps : 'default', t); }
       // the hedge to the right of every home except the one next to the Forest, with a gate for the path
       if (k > 0) {
         const gx = HOME_W, gw = PLOT_W - HOME_W, py = 650;
@@ -3389,8 +3394,7 @@ function drawPlots(t, xs, xe) {
       let ei = 0;
       for (const e of eggs) {
         if (!Array.isArray(e) || !RAR[e[0]] || !BIOMES[e[1]]) continue;
-        const col = ei % 8, row = Math.floor(ei / 8); ei++;
-        const x = PEN.x + 46 + col * 50, y = PEN.y + 40 + row * 44, frac = clamp(+e[4] || 0, 0, 10) / 10;
+        const [x, y] = eggSlot(ei++, eggs.length), frac = clamp(+e[4] || 0, 0, 10) / 10;
         ctx.fillStyle = '#A9874C'; ctx.beginPath(); ctx.ellipse(x, y + 12, 22, 9, 0, 0, 7); ctx.fill();
         drawEgg(x, y, 18 * Math.min(1.4, EGG_SIZES[[0, 1, 2].includes(e[2]) ? e[2] : 0].scale), e[0], MUT[e[3]] ? MUT[e[3]].egg : BIOMES[e[1]].egg, t, spIndex(String(e[5] || '')) >= 0 ? String(e[5]) : null);
         ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x + 20, y - 12, 7, 0, 7); ctx.stroke();
@@ -3406,6 +3410,7 @@ function drawPlots(t, xs, xe) {
       }
       ctx.restore();
     });
+    penLvl = 0;
   });
   // the signs on the home next to the Forest
   const ids = memberIds();
@@ -5350,15 +5355,137 @@ function drawXmas(x, kind) {
   }
   if (kind === 'snow' || kind === 'crown') { flake(24, 40, 9); flake(168, 56, 8); flake(30, 150, 7); flake(166, 154, 8); }
 }
-function modelImg(key) {
-  if (!modelCache[key]) {
+// the plain cartoon drawing of a model (variants are drawn from the plain drawing of their base)
+const rawModelCache = {};
+function rawModelImg(key) {
+  if (!rawModelCache[key]) {
     const c = document.createElement('canvas'); c.width = c.height = 192;
     const x = c.getContext('2d'); x.setTransform(192 / 110, 0, 0, 192 / 110, 96, 88);
-    if (VAR[key]) { x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(modelImg(VAR[key].base), 0, 0); tintCanvas(x, VAR[key]); if (VAR[key].bolt) drawBolts(x); if (VAR[key].xmas) drawXmas(x, VAR[key].xmas); }
+    if (VAR[key]) { x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(rawModelImg(VAR[key].base), 0, 0); tintCanvas(x, VAR[key]); if (VAR[key].bolt) drawBolts(x); if (VAR[key].xmas) drawXmas(x, VAR[key].xmas); }
     else MODELS[key](kit(x), x);
-    modelCache[key] = c;
+    rawModelCache[key] = c;
   }
+  return rawModelCache[key];
+}
+// the finished picture: soft 3D shading and fur, and for pets their own markings, body shape and extras
+function modelImg(key) {
+  if (!modelCache[key]) modelCache[key] = finishModel(key);
   return modelCache[key];
+}
+function alphaBox(cv) {
+  const out = { left: 191, right: 0, top: 191, bottom: 0 };
+  try {
+    const a = cv.getContext('2d').getImageData(0, 0, 192, 192).data;
+    for (let i = 3; i < a.length; i += 4) if (a[i] > 40) { const p = (i - 3) / 4, px = p % 192, py = (p / 192) | 0; if (px < out.left) out.left = px; if (px > out.right) out.right = px; if (py < out.top) out.top = py; if (py > out.bottom) out.bottom = py; }
+  } catch (e) {}
+  if (out.right <= out.left) return { left: 20, right: 172, top: 20, bottom: 170 };
+  return out;
+}
+const boxCache = {};
+const modelBox = key => boxCache[key] || (boxCache[key] = alphaBox(modelImg(key)));
+function finishModel(key) {
+  const raw = rawModelImg(key), isPet = spIndex(key) >= 0;
+  const c = document.createElement('canvas'); c.width = c.height = 192;
+  const x = c.getContext('2d');
+  const hs = hashStr('look:' + key), h1 = (hs % 997) / 997, h2 = ((hs >>> 10) % 991) / 991;
+  const bb = alphaBox(raw);
+  if (isPet) {
+    // every animal gets its own build: a bit taller, wider, slimmer or chunkier
+    const half = Math.max(96 - bb.left, bb.right - 96, 1), tall = Math.max(bb.bottom - bb.top, 1);
+    const kx = Math.min(.9 + .2 * h1, 95 / half), ky = Math.min(.92 + .17 * h2, (bb.bottom - 1) / tall);
+    x.translate(96, bb.bottom); x.scale(kx, ky); x.translate(-96, -bb.bottom);
+  }
+  x.drawImage(raw, 0, 0); x.setTransform(1, 0, 0, 1, 0, 0);
+  try { shadeModel(x, isPet ? hs : 0); } catch (e) {}
+  if (isPet) { try { drawLookExtra(x, key); } catch (e) {} }
+  return c;
+}
+function blurArr(src, W, rad) {
+  const tmp = new Float32Array(src.length), out = new Float32Array(src.length), n = 2 * rad + 1;
+  for (let y = 0; y < W; y++) { let acc = 0; for (let k = -rad; k <= rad; k++) acc += src[y * W + clamp(k, 0, W - 1)];
+    for (let x = 0; x < W; x++) { tmp[y * W + x] = acc / n; acc += src[y * W + Math.min(W - 1, x + rad + 1)] - src[y * W + Math.max(0, x - rad)]; } }
+  for (let x = 0; x < W; x++) { let acc = 0; for (let k = -rad; k <= rad; k++) acc += tmp[clamp(k, 0, W - 1) * W + x];
+    for (let y = 0; y < W; y++) { out[y * W + x] = acc / n; acc += tmp[Math.min(W - 1, y + rad + 1) * W + x] - tmp[Math.max(0, y - rad) * W + x]; } }
+  return out;
+}
+// light comes from the top left: each part of the body (the parts are split by their outlines) gets
+// a rounded, lit look, with a little fur grain. Pets also get their own markings.
+function shadeModel(x, seed) {
+  const W = 192, d = x.getImageData(0, 0, W, W), a = d.data, N = W * W, m = new Float32Array(N);
+  let L = W, R = 0, T = W, Bt = 0;
+  for (let i = 0; i < N; i++) {
+    const r = a[i * 4], g = a[i * 4 + 1], b = a[i * 4 + 2];
+    if (a[i * 4 + 3] < 100) continue;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    if (mx < 72 && mx - mn < 45) continue;          // outlines and eyes stay as they are
+    m[i] = 1; const px = i % W, py = (i / W) | 0; if (px < L) L = px; if (px > R) R = px; if (py < T) T = py; if (py > Bt) Bt = py;
+  }
+  const B = blurArr(blurArr(m, W, 4), W, 3), bw = Math.max(1, R - L), bh = Math.max(1, Bt - T);
+  const rnd = seeded(seed || 7), pat = seed ? seed % 10 : -1, blobs = [];
+  const nb = pat === 1 ? 7 : pat === 3 ? 3 : pat === 5 ? 22 : 0;
+  for (let k = 0; k < nb; k++) blobs.push([L + rnd() * bw, T + bh * (.15 + rnd() * .75), pat === 5 ? 1.6 + rnd() * 1.6 : pat === 3 ? 14 + rnd() * 12 : 5 + rnd() * 7, rnd() * 3]);
+  const freq = .18 + rnd() * .2, tilt = rnd() * 1.6 - .8, side = rnd() < .5;
+  const mark = (px, py) => {
+    const u = (px - L) / bw, v = (py - T) / bh;
+    if (pat === 0) return v > .5 && Math.abs(u - .55) < .3 ? .55 : 0;                         // light belly
+    if (pat === 1 || pat === 3 || pat === 5) { for (const [cx, cy, rr, an] of blobs) { const dx = px - cx, dy = py - cy, ca = Math.cos(an), sa = Math.sin(an); const ex = (dx * ca + dy * sa) / rr, ey = (-dx * sa + dy * ca) / (rr * .7); if (ex * ex + ey * ey < 1) return pat === 5 ? -.6 : -.75; } return 0; }
+    if (pat === 2) return Math.sin((px + py * tilt) * freq) > .55 ? -.7 : 0;                 // stripes
+    if (pat === 4) return v > .8 ? -.8 : 0;                                                     // dark socks
+    if (pat === 6) return v < .4 ? -.55 * (1 - v / .4) : 0;                                      // dark back
+    if (pat === 7) return (side ? u > .6 : u < .4) && v < .5 ? .6 : 0;                          // light face mask
+    if (pat === 8) return (.5 - v) * -.9;                                                        // two-tone
+    if (pat === 9) return Math.sin(px * .5) * Math.sin(py * .5) > .7 ? -.5 : 0;                  // tiny dots
+    return 0;
+  };
+  for (let i = W + 1; i < N - W - 1; i++) {
+    if (!m[i]) continue;
+    const px = i % W, py = (i / W) | 0;
+    const gx = B[i + 1] - B[i - 1], gy = B[i + W] - B[i - W];
+    let sh = 1 + (.6 * gx + .8 * gy) * 2.6 + (B[i] - .6) * .22;
+    sh = clamp(sh, .6, 1.32);
+    const grain = ((Math.imul(i + 13, 2654435761) >>> 24) / 255 - .5) * .07;
+    const mk = seed ? mark(px, py) : 0;
+    const f = sh * (1 + grain) * (1 + mk * .32), spec = Math.max(0, sh - 1.16) * 1.1;
+    for (let ch = 0; ch < 3; ch++) a[i * 4 + ch] = clamp(a[i * 4 + ch] * f + spec * 255, 0, 255);
+  }
+  x.putImageData(d, 0, 0);
+}
+// a few extras that fit the animal's name: a moon mark, snowflakes, a flame, gems, sprinkles...
+function drawLookExtra(x, key) {
+  const sp = SPECIES[spIndex(key)], v = VAR[key] || {}, nm = (key + ' ' + sp.name).toLowerCase();
+  const bb = alphaBox(x.canvas), cx = (bb.left + bb.right) / 2, w = bb.right - bb.left, h = bb.bottom - bb.top;
+  let topX = cx;
+  try { const a = x.getImageData(0, 0, 192, 192).data; for (let i = 3; i < a.length; i += 4) if (a[i] > 200) { topX = ((i - 3) / 4) % 192; break; } } catch (e) {}
+  const O = '#2B2219'; x.lineJoin = 'round'; x.lineCap = 'round';
+  const star = (sx, sy, r2, col) => { x.fillStyle = col; x.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? r2 * .45 : r2, an = k * Math.PI / 5 - Math.PI / 2; x.lineTo(sx + Math.cos(an) * rr, sy + Math.sin(an) * rr); } x.closePath(); x.fill(); x.strokeStyle = O; x.lineWidth = 2; x.stroke(); };
+  const flake = (fx, fy, r2) => { x.strokeStyle = '#FFFFFF'; x.lineWidth = 2.4; x.beginPath(); for (let k = 0; k < 3; k++) { const an = k * Math.PI / 3; x.moveTo(fx - Math.cos(an) * r2, fy - Math.sin(an) * r2); x.lineTo(fx + Math.cos(an) * r2, fy + Math.sin(an) * r2); } x.stroke(); };
+  const onBody = fn => { x.save(); x.globalCompositeOperation = 'source-atop'; fn(); x.restore(); };
+  const has = re => re.test(nm);
+  const ty = bb.top + 6;
+  if (has(/moon|lunar/)) { x.fillStyle = '#FFE98A'; x.strokeStyle = O; x.lineWidth = 2; x.beginPath(); x.arc(bb.right - 10, bb.top + 14, 11, .6, 5.7); x.arc(bb.right - 4, bb.top + 11, 9, 5.4, .9, true); x.closePath(); x.fill(); x.stroke(); }
+  else if (has(/star|comet|astro|galaxy|cosmic|celestial/)) { star(bb.left + 12, bb.top + 16, 9, '#FFE066'); star(bb.right - 8, bb.top + 34, 6, '#FFFFFF'); }
+  if (has(/snow|frost|ice|blizzard|polar|arctic/) && !v.xmas) { flake(bb.left + 8, bb.top + 22, 8); flake(bb.right - 6, bb.bottom - 30, 6); }
+  if (has(/fire|ember|lava|magma|solar|sun|flame|salamander/)) {
+    x.save(); x.translate(topX, ty); x.fillStyle = '#FF7A2A'; x.strokeStyle = O; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(-9, 4); x.quadraticCurveTo(-12, -10, -3, -18); x.quadraticCurveTo(-2, -8, 2, -10); x.quadraticCurveTo(4, -22, 10, -26); x.quadraticCurveTo(14, -8, 9, 4); x.closePath(); x.fill(); x.stroke();
+    x.fillStyle = '#FFE066'; x.beginPath(); x.ellipse(1, -2, 4, 6, 0, 0, 7); x.fill(); x.restore();
+  }
+  if (has(/ghost|phantom|wraith|spirit|reaper|zombie/)) {
+    x.save(); x.globalCompositeOperation = 'destination-out'; x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(0, 0, 192, 192); x.restore();
+    x.strokeStyle = 'rgba(220,255,240,.75)'; x.lineWidth = 3; for (let k = 0; k < 3; k++) { const wx = bb.left + 10 + k * w / 3; x.beginPath(); x.moveTo(wx, bb.bottom - 4); x.quadraticCurveTo(wx - 8, bb.bottom + 2, wx - 2, bb.bottom - 12); x.stroke(); }
+    if (has(/zombie/)) onBody(() => { x.strokeStyle = '#3A2A20'; x.lineWidth = 2; const sx = cx - 6, sy = bb.top + h * .55; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + 18, sy - 2); for (let k = 0; k < 4; k++) { x.moveTo(sx + 3 + k * 4.5, sy - 5); x.lineTo(sx + 3 + k * 4.5, sy + 4); } x.stroke(); });
+  }
+  if (has(/candy|sprinkle|gummy|choco|cotton|lolli|marsh|gumdrop/)) onBody(() => { const r2 = seeded(hashStr('spr:' + key)); for (let k = 0; k < 26; k++) { x.save(); x.translate(bb.left + r2() * w, bb.top + r2() * h); x.rotate(r2() * 3); x.fillStyle = ['#FF5A8A', '#5AC8FF', '#FFE066', '#7FE07A', '#FFFFFF'][k % 5]; x.fillRect(-3, -1, 6, 2.4); x.restore(); } });
+  if (has(/cloud|sky/)) { x.fillStyle = '#FFFFFF'; x.strokeStyle = 'rgba(120,160,200,.8)'; x.lineWidth = 2; x.beginPath(); x.arc(bb.left + 8, bb.bottom - 4, 9, 0, 7); x.arc(bb.left + 20, bb.bottom - 8, 11, 0, 7); x.arc(bb.left + 32, bb.bottom - 3, 8, 0, 7); x.fill(); }
+  if (has(/rainbow|prism|aurora|spectrum|glitter/)) onBody(() => { ['#FF5A5A', '#FFB13B', '#FFE066', '#7FE07A', '#5AB8FF', '#B07AF2'].forEach((col, k) => { x.strokeStyle = col; x.globalAlpha = .55; x.lineWidth = 3; x.beginPath(); x.arc(cx, bb.bottom + 20, h * .55 + k * 3, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); }); });
+  if (has(/crystal|gem|diamond|opal|geode|jade|emerald|pearl|amethyst/)) [[bb.left + 6, bb.top + 26, '#7FD8F5'], [bb.right - 8, bb.top + 46, '#E8A6FF']].forEach(([gx, gy, col]) => { x.fillStyle = col; x.strokeStyle = O; x.lineWidth = 2; x.beginPath(); x.moveTo(gx, gy - 9); x.lineTo(gx + 6, gy); x.lineTo(gx, gy + 9); x.lineTo(gx - 6, gy); x.closePath(); x.fill(); x.stroke(); });
+  if (has(/storm|volt|thunder|zap|lightning/) && !v.bolt) { x.save(); x.translate(bb.right - 14, bb.top + 8); x.fillStyle = '#FFE066'; x.strokeStyle = O; x.lineWidth = 2; x.beginPath(); x.moveTo(4, 0); x.lineTo(-2, 10); x.lineTo(2, 10); x.lineTo(-3, 22); x.lineTo(8, 7); x.lineTo(4, 7); x.lineTo(8, 0); x.closePath(); x.fill(); x.stroke(); x.restore(); }
+  if (has(/king|queen|emperor|sovereign|pharaoh|elder/) && !v.xmas) {
+    x.save(); x.translate(topX, ty + 2); x.fillStyle = '#FFD23F'; x.strokeStyle = O; x.lineWidth = 2.5;
+    x.beginPath(); x.moveTo(-13, 0); x.lineTo(-15, -15); x.lineTo(-6, -8); x.lineTo(0, -18); x.lineTo(6, -8); x.lineTo(15, -15); x.lineTo(13, 0); x.closePath(); x.fill(); x.stroke(); x.restore();
+  }
+  if (has(/mushroom|spore|shroom|myco|fungal|glow/)) onBody(() => { const r2 = seeded(hashStr('mu:' + key)); x.fillStyle = 'rgba(255,255,255,.8)'; for (let k = 0; k < 9; k++) { x.beginPath(); x.arc(bb.left + r2() * w, bb.top + r2() * h * .6, 2 + r2() * 2.5, 0, 7); x.fill(); } });
+  if (has(/moss|leaf|jungle/)) { x.save(); x.translate(topX + 4, ty); x.rotate(-.5); x.fillStyle = '#4FB04A'; x.strokeStyle = O; x.lineWidth = 2; x.beginPath(); x.ellipse(0, -8, 6, 11, 0, 0, 7); x.fill(); x.stroke(); x.restore(); }
 }
 function rgb2hsl(r, g, b) {
   r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
@@ -5433,11 +5560,25 @@ function mutImg(key, tier, mut) {
 }
 function modelURL(key, tier = 0, mut = null) { const ck = key + '|' + tier + '|' + (mut || ''); return modelUrlCache[ck] || (modelUrlCache[ck] = (mut && MUT[mut] ? mutImg(key, tier, mut) : tier ? fusedImg(key, tier) : modelImg(key)).toDataURL()); }
 // draws a model so its feet land at (x, footY)
-function drawModel(key, x, footY, size, flip = 1, glow = null, tier = 0, rot = 0, sx = 1, sy = 1, mut = null) {
+function drawModel(key, x, footY, size, flip = 1, glow = null, tier = 0, rot = 0, sx = 1, sy = 1, mut = null, walk = null) {
   ctx.save(); ctx.translate(x, footY); ctx.rotate(rot); ctx.scale(flip * sx, sy); ctx.translate(0, -size * 0.34);
   if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 18; }
-  ctx.drawImage(mut && MUT[mut] ? mutImg(key, tier, mut) : tier ? fusedImg(key, tier) : modelImg(key), -size / 2, -size / 2, size, size);
+  const img = mut && MUT[mut] ? mutImg(key, tier, mut) : tier ? fusedImg(key, tier) : modelImg(key);
+  if (walk === null || !Number.isFinite(walk)) ctx.drawImage(img, -size / 2, -size / 2, size, size);
+  else drawWalking(img, key, size, walk);
   ctx.restore();
+}
+// walking: the legs at the back and the legs at the front swing the opposite way, and the body bobs
+function drawWalking(img, key, size, ph) {
+  const bb = modelBox(key), k = size / 192, X0 = -size / 2, Y0 = -size / 2;
+  const cut = Math.round(bb.bottom - (bb.bottom - bb.top) * .27), mid = Math.round((bb.left + bb.right) / 2), sw = Math.sin(ph) * .5;
+  for (const [s0, s1, skew] of [[0, mid, -sw], [mid, 192, sw]]) {
+    ctx.save(); ctx.translate(X0 + s0 * k, Y0 + cut * k); ctx.transform(1, 0, skew, 1, 0, 0);
+    ctx.drawImage(img, s0, cut, s1 - s0, 192 - cut, 0, 0, (s1 - s0) * k, (192 - cut) * k);
+    ctx.restore();
+  }
+  const bob = Math.abs(Math.cos(ph)) * size * .018;
+  ctx.drawImage(img, 0, 0, 192, cut + 2, X0, Y0 - bob, size, (cut + 2) * k);
 }
 const modelTag = (key, cls, tier = 0, mut = null) => `<img class="${cls}" src="${modelURL(key, tier, mut)}" alt="" decoding="async" loading="lazy" width="64" height="64">`;
 
@@ -5593,6 +5734,24 @@ function drawEggParts(c, parts, pal, back, t) {
     if (has('crown')) { c.beginPath(); [[7.5, 3.5], [7, -1.5], [9.5, 1], [12, -2.5], [14.5, 1], [17, -1.5], [16.5, 3.5]].forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); fs('#FFD23F'); }
   }
 }
+// every animal's egg has its own pattern (spots, stripes, zigzags...) in its own colours
+function eggPattern(c, sid, pal) {
+  const hs = hashStr('egg:' + sid), kind = hs % 10, r = seeded(hs), light = (hs >>> 9) % 3 === 0;
+  const col = light ? 'rgba(255,255,255,.75)' : pal[1] && pal[1] !== pal[0] ? pal[1] : 'rgba(40,30,20,.45)';
+  c.save(); c.fillStyle = col; c.strokeStyle = col; c.globalAlpha = .8; c.lineCap = 'round'; c.lineJoin = 'round';
+  const dot = (x, y, rr) => { c.beginPath(); c.arc(x, y, rr, 0, 7); c.fill(); };
+  if (kind === 0) for (let k = 0; k < 7; k++) dot(5 + r() * 14, 6 + r() * 17, .9 + r() * 1.6);
+  else if (kind === 1) { c.lineWidth = 1.8; for (const yy of [9, 14, 19]) { c.beginPath(); c.moveTo(2, yy + 1); c.quadraticCurveTo(12, yy - 1.5, 22, yy + 1); c.stroke(); } }
+  else if (kind === 2) { c.lineWidth = 1.6; c.beginPath(); for (let k = 0; k <= 8; k++) c.lineTo(2 + k * 2.6, 13 + (k % 2 ? -2.2 : 2.2)); c.stroke(); }
+  else if (kind === 3) for (let k = 0; k < 40; k++) dot(4 + r() * 16, 4 + r() * 19, .3 + r() * .45);
+  else if (kind === 4) { c.fillRect(0, 12, 24, 4); c.globalAlpha = .5; c.fillRect(0, 9.5, 24, 1); c.fillRect(0, 17.5, 24, 1); }
+  else if (kind === 5) for (let k = 0; k < 6; k++) dot(5 + k * 2.8, 15 + Math.sin(k) * .8, 1);
+  else if (kind === 6) for (let k = 0; k < 3; k++) { c.beginPath(); c.ellipse(5 + r() * 14, 7 + r() * 14, 2.5 + r() * 2.5, 1.8 + r() * 2, r() * 3, 0, 7); c.fill(); }
+  else if (kind === 7) { c.beginPath(); c.moveTo(0, 15); for (let k = 0; k <= 6; k++) c.quadraticCurveTo(k * 4 + 2, 13 + (k % 2 ? 2.5 : -1), k * 4 + 4, 15); c.lineTo(24, 26); c.lineTo(0, 26); c.closePath(); c.fill(); }
+  else if (kind === 8) for (let k = 0; k < 4; k++) { const sx = 5 + r() * 14, sy = 6 + r() * 15, rr = 1.6 + r() * .8; c.beginPath(); for (let q = 0; q < 10; q++) { const a2 = q * Math.PI / 5 - Math.PI / 2, d2 = q % 2 ? rr * .45 : rr; c.lineTo(sx + Math.cos(a2) * d2, sy + Math.sin(a2) * d2); } c.closePath(); c.fill(); }
+  else { c.lineWidth = 1.2; c.beginPath(); c.arc(12, 14, 5, 0, 4.5); c.stroke(); c.beginPath(); c.arc(12, 14, 2.5, 1, 5.5); c.stroke(); }
+  c.restore();
+}
 function drawEgg(x, y, w, rarity, base, t = 0, sid = null) {
   const pal = sid && spIndex(sid) >= 0 ? eggPalette(sid) : null;
   const col = rarity === 'M' ? rainbow(t) : rarity === 'D' ? `hsl(46,100%,${62 + Math.sin(t * 5) * 14}%)` : rarity === 'T' ? `hsl(186,90%,${55 + Math.sin(t * 4) * 15}%)` : rarity === 'S' ? `hsl(275,60%,${30 + Math.sin(t * 6) * 12}%)` : RAR[rarity].color;
@@ -5600,6 +5759,7 @@ function drawEgg(x, y, w, rarity, base, t = 0, sid = null) {
   if (rarity === 'S') base = '#2A2236';
   if (rarity === 'T') base = '#E4FBFF';
   ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(0, w * .62, w * .62, w * .2, 0, 0, 7); ctx.fill();
   if (rarity !== 'C') { ctx.fillStyle = col; ctx.globalAlpha = .25 + Math.sin(t * 4) * .1; ctx.beginPath(); ctx.ellipse(0, w * .55, w * 1.1, w * .45, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   if (rarity === 'L' || rarity === 'M' || rarity === 'D' || rarity === 'S' || rarity === 'T') { ctx.shadowColor = rarity === 'D' ? '#FFFFFF' : rarity === 'S' ? '#9A4AE0' : col; ctx.shadowBlur = rarity === 'D' ? 34 : rarity === 'M' || rarity === 'L' ? (rarity === 'M' ? 24 : 16) : 28; }
   const k = w / 17; ctx.scale(k, k); ctx.translate(-12, -13);
@@ -5613,10 +5773,16 @@ function drawEgg(x, y, w, rarity, base, t = 0, sid = null) {
     ctx.fillStyle = gr; ctx.globalAlpha = .9; ctx.fillRect(0, 0, 24, 26);
     ctx.globalAlpha = 1; ctx.restore();
   }
-  ctx.lineWidth = rarity === 'C' ? 1.2 : 2; ctx.strokeStyle = rarity === 'C' ? 'rgba(0,0,0,.25)' : col; ctx.stroke(EGG);
-  ctx.fillStyle = col;
-  if (!pal) [[9, 11, 1.6], [15, 14, 1.3], [10, 19, 1.5], [16, 20, 1.1], [13, 7, 1]].forEach(([a, b, r]) => { ctx.beginPath(); ctx.arc(a, b, rarity === 'C' ? r * .7 : r, 0, 7); ctx.fill(); });
-  ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(8.5, 8.5, 1.8, 3.4, -.4, 0, 7); ctx.fill();
+  ctx.save(); ctx.clip(EGG);
+  if (sid) eggPattern(ctx, sid, pal || [base, base]);
+  else { ctx.fillStyle = col; [[9, 11, 1.6], [15, 14, 1.3], [10, 19, 1.5], [16, 20, 1.1], [13, 7, 1]].forEach(([a, b, r]) => { ctx.beginPath(); ctx.arc(a, b, rarity === 'C' ? r * .7 : r, 0, 7); ctx.fill(); }); }
+  // a round, shiny shell: lit from the top left, shadowed below
+  const sg = ctx.createRadialGradient(8, 8, 1, 11, 12, 17); sg.addColorStop(0, 'rgba(255,255,255,.55)'); sg.addColorStop(.32, 'rgba(255,255,255,.06)'); sg.addColorStop(.75, 'rgba(0,0,0,.08)'); sg.addColorStop(1, 'rgba(0,0,0,.34)');
+  ctx.fillStyle = sg; ctx.fillRect(0, 0, 24, 26);
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.ellipse(16, 21, 4, 2, -.5, 0, 7); ctx.fill();
+  ctx.restore();
+  ctx.lineWidth = rarity === 'C' ? 1.1 : 1.8; ctx.strokeStyle = rarity === 'C' ? 'rgba(0,0,0,.28)' : col; ctx.stroke(EGG);
+  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(8.2, 7.6, 1.3, 2.6, -.45, 0, 7); ctx.fill();
   if (parts) drawEggParts(ctx, parts, pal, false, t);
   ctx.restore();
 }
@@ -5688,13 +5854,14 @@ function drawPenAnimals(pets, spot, t, dt, mine) {
     if (p.mut === 'singer' && !isNight() && Math.random() < dt * 1.1) floatText(s.x + rand(-12, 12), s.y - 40, Math.random() < .5 ? '\u266a' : '\u266b', '#FF5AB4', 1.3);
     s.it = (s.it || 0) + dt;
     s.wait -= dt;
-    if (s.wait <= 0) { s.tx = rand(PEN.x + 30, PEN.x + PEN.w - 30); s.ty = rand(PEN.y + 190, PEN.y + PEN.h - 26); s.wait = rand(2, 5); }
+    if (s.wait <= 0) { s.tx = rand(PEN.x + 30, PEN.x + PEN.w - 30); s.ty = rand(penPetTop(), PEN.y + PEN.h - 26); s.wait = rand(2, 5); }
     const dx = s.tx - s.x, dy = s.ty - s.y, m = Math.hypot(dx, dy);
     s.moving = m > 2 && !night;
     if (s.moving) {
       const v = MOVE_SPEED[style];
       s.x += dx / m * v * dt; s.y += dy / m * v * dt; s.fx = dx < 0 ? -1 : 1;
-      s.hop += dt * (style === 'hop' ? 7 : style === 'slither' ? 6 : 10);
+      s.x = clamp(s.x, PEN.x + 20, PEN.x + PEN.w - 20); s.y = clamp(s.y, penPetTop() - 10, PEN.y + PEN.h - 20);
+      s.hop += dt * (style === 'hop' ? 7 : style === 'slither' ? 6 : 9);
       // dust puffs on each footstep or landing
       const step = Math.floor(s.hop / Math.PI);
       if (step !== s.lastStep) { s.lastStep = step; if (style === 'walk' || style === 'hop') for (let k = 0; k < (style === 'hop' ? 4 : 1); k++) parts.push({ x: s.x - s.fx * 10, y: s.y + 12, vx: rand(-30, 30) - s.fx * 20, vy: rand(-50, -20), t: 0, life: .45, color: 'rgba(190,165,120,.75)', size: rand(2, 3.5) }); }
@@ -5722,19 +5889,19 @@ function drawPenAnimals(pets, spot, t, dt, mine) {
     } else if (mv && style === 'slither') {
       sx = 1 + Math.sin(h) * .09; sy = 1 - Math.sin(h) * .06;
     } else if (mv) {
-      lift = Math.abs(Math.sin(h)) * 4; rot = Math.sin(h) * .13; sy = 1 - .06 * Math.abs(Math.cos(h));
+      lift = Math.abs(Math.cos(h)) * 1.5; rot = Math.sin(h * 2) * .025;
     } else {
       sy = 1 + Math.sin(t * 2.2 + ph) * .03; sx = 1 - Math.sin(t * 2.2 + ph) * .015;   // breathing
     }
     if (s.jump && !night && style !== 'fly' && style !== 'swim') { const k = Math.sin((1 - s.jump / .5) * Math.PI); lift += k * 14; sy *= 1 + k * .06; }
     const sh = style === 'fly' || style === 'swim' ? .6 : 1 - Math.min(.4, lift / 40);
     ctx.fillStyle = `rgba(0,0,0,${.18 * sh})`; ctx.beginPath(); ctx.ellipse(s.x, s.y + 14, 14 * sh, 5 * sh, 0, 0, 7); ctx.fill();
-    drawModel(sp.id, s.x, s.y + 14 - lift, size, s.fx, glow, p.f || 0, rot, sx, sy, p.mut);
+    drawModel(sp.id, s.x, s.y + 14 - lift, size, s.fx, glow, p.f || 0, rot, sx, sy, p.mut, mv && !night && style === 'walk' ? h : null);
   });
 }
 function petSpot(p) {
   let s = petPos[p.id];
-  if (!s) { s = petPos[p.id] = { x: rand(PEN.x + 40, PEN.x + PEN.w - 40), y: rand(PEN.y + 190, PEN.y + PEN.h - 30), tx: 0, ty: 0, wait: rand(0, 2), fx: 1, hop: rand(0, 6) }; s.tx = s.x; s.ty = s.y; }
+  if (!s) { s = petPos[p.id] = { x: rand(PEN.x + 40, PEN.x + PEN.w - 40), y: rand(penPetTop(), PEN.y + PEN.h - 30), tx: 0, ty: 0, wait: rand(0, 2), fx: 1, hop: rand(0, 6) }; s.tx = s.x; s.ty = s.y; }
   return s;
 }
 function drawFuser(t, dt, other) {
@@ -5842,11 +6009,10 @@ function drawHub(t, dt) {
 
   // pen eggs (incubators) and pets
   let ei = 0;
-  const pets = [];
+  const pets = [], nEggs = G.pen.filter(q => q.egg).length;
   for (const p of G.pen) {
     if (p.egg) {
-      const col = ei % 8, row = Math.floor(ei / 8); ei++;
-      const x = PEN.x + 46 + col * 50, y = PEN.y + 40 + row * 44;
+      const [x, y] = eggSlot(ei++, nEggs);
       ctx.fillStyle = '#A9874C'; ctx.beginPath(); ctx.ellipse(x, y + 12, 22, 9, 0, 0, 7); ctx.fill();
       const wob = p.left < 2 && !reduce ? Math.sin(t * 30) * .15 : 0;
       ctx.save(); ctx.translate(x, y); ctx.rotate(wob); drawEgg(0, 0, 18 * Math.min(1.4, EGG_SIZES[p.es || 0].scale), p.r, mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg, t, p.sid); ctx.restore();
@@ -5891,9 +6057,10 @@ function drawGuard(g, B0, z, t) {
     ctx.beginPath(); ctx.arc(g.x, g.y, B.guard.seeCarry, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
   }
   ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(g.x, g.y + 18, 22, 7, 0, 0, 7); ctx.fill();
-  const hop = g.st === 'chase' ? Math.abs(Math.sin(t * 18)) * 5 : Math.abs(Math.sin(t * 6)) * 2;
+  const gmv = g.st === 'chase' || g.st === 'fetch' || g.st === 'return', legs = gmv && !/shark|ghost|griffin|thunder/.test(B.guard.m);
+  const hop = legs ? Math.abs(Math.cos(t * (g.st === 'chase' ? 16 : 9))) * 2 : g.st === 'chase' ? Math.abs(Math.sin(t * 18)) * 5 : Math.abs(Math.sin(t * 6)) * 2;
   const shk = g.st === 'wait' && !reduce ? Math.sin(t * 50) * 3 : 0;
-  drawModel(B.guard.m, g.x + shk, g.y + 18 - hop, 88, g.fx >= 0 ? 1 : -1);
+  drawModel(B.guard.m, g.x + shk, g.y + 18 - hop, 88, g.fx >= 0 ? 1 : -1, null, 0, 0, 1, 1, null, legs ? t * (g.st === 'chase' ? 16 : 9) : null);
   if (g.carry) drawEgg(g.x + shk, g.y - 50 - hop, 18 * EGG_SIZES[g.carry.es || 0].scale, g.carry.r, B.egg, t, g.carry.sid);
   if (g.st === 'chase' || g.st === 'wait') {
     ctx.fillStyle = g.st === 'wait' ? '#F2B418' : '#E8402C'; ctx.beginPath(); ctx.arc(g.x, g.y - 60, 12 + g.alert * 6, 0, 7); ctx.fill();
