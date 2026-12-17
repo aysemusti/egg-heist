@@ -585,14 +585,17 @@ const BIOMES = [
     obs: { n: 14, kinds: [['stormrock', 26, 42], ['rod', 14, 18]] }, guard: { name: 'Thunder Titan', m: 'g-thunder', speed: 4500, see: 260, seeCarry: 410 }, nests: [[1200, 250], [1200, 650]] },
   { name: 'Christmas Village', req: 0, mult: 15e9, portal: '#E8402C', egg: '#FFF4F0', frame: '#7A1E1A', pal: { g: '#EEF4F8', p: '#E2ECF2', p2: '#F8FBFD' },
     obs: { n: 14, kinds: [['xmastree', 30, 46], ['present', 18, 26]] }, guard: { name: 'Giant Snowman', m: 'g-snowman', speed: 5000, see: 260, seeCarry: 410 }, nests: [[1200, 250], [1200, 650]] },
+  // the hardest biome: you need a huge amount of speed (grind on the treadmill!) before you can take its eggs
+  { name: "Dragon's Lair", req: 0, hard: 10e6, mult: 60e9, portal: '#FF4A1A', egg: '#3A2420', frame: '#140806', pal: { g: '#4A2622', p: '#3E201C', p2: '#5A302A' },
+    obs: { n: 14, kinds: [['goldpile', 26, 40], ['dragonbone', 28, 42], ['lava', 34, 56]] }, guard: { name: 'Elder Dragon', m: 'g-elderdragon', speed: 5200, see: 280, seeCarry: 440 }, nests: [[1200, 250], [1200, 650]] },
 ];
 // Biomes were designed on a 1400x900 map; they are now this much bigger.
 const BW = 2200, BH = 1300, SX = BW / 1400, SY = BH / 900;
 // guardian speeds use the same speed numbers as the player: a guardian with speed 75 runs like a player with speed 75
-const GUARD_SPEED = [0, 75, 120, 250, 320, 450, 620, 800, 1200, 1750, 2200, 4000, 7000, 10000, 25000, 45000, 48000];
+const GUARD_SPEED = [0, 75, 120, 250, 320, 450, 620, 800, 1200, 1750, 2200, 4000, 7000, 10000, 25000, 45000, 48000, 50000];
 const speedPx = sp => sp <= 280 ? 160 + 2.2 * Math.max(0, sp) : 776 + 300 * Math.log(1 + (sp - 280) / 280);
 // the same numbers are also the smallest speed you need to take eggs in that biome
-BIOMES.forEach((b, i) => { b.guard.lv = Math.round((GUARD_SPEED[i] || 0) * 1.5); b.req = 0;   // guardians run 50% faster than the first list; anyone can take any egg (be fast enough to escape!)
+BIOMES.forEach((b, i) => { b.guard.lv = Math.round((GUARD_SPEED[i] || 0) * 1.5); b.req = b.hard || 0;   // guardians run 50% faster than the first list; anyone can take any egg (be fast enough to escape!)
   b.guard.speed = Math.round(speedPx(b.guard.lv)); });
 BIOMES.forEach(b => { b.nests = b.nests.map(([x, y]) => [Math.round(x * SX), Math.round(y * SY)]); b.obs.n = Math.round(b.obs.n * 2.1); });
 const SPECIES = [
@@ -620,6 +623,10 @@ const SPECIES = [
   ['midnightstag', 'Midnight Stag', '', 16, 'S'], ['eternalsnowowl', 'Eternal Snow Owl', '', 16, 'T'], ['winterstar', 'Winter Star Stag', '', 16, 'D'],
   ['giftcat', 'Gift Cat', '', 16, 'E'], ['candycanesnake', 'Candy Cane Snake', '', 16, 'L'], ['nutcrackerbear', 'Nutcracker Bear', '', 16, 'L'], ['ornamentowl', 'Ornament Owl', '', 16, 'M'],
   ['frostkingstag', 'Frost King Stag', '', 16, 'D'], ['jinglepup', 'Jingle Pup', '', 16, 'M'],
+  ['emberwhelp', 'Ember Whelp', '', 17, 'C'], ['ashlizard', 'Blue Flame Lizard', '', 17, 'C'], ['cinderhound', 'Cinder Hound', '', 17, 'R'], ['lavasalamander', 'Lava Salamander', '', 17, 'R'],
+  ['obsidianserpent', 'Obsidian Serpent', '', 17, 'E'], ['hoarddrake', 'Hoard Drake', '', 17, 'E'], ['magmawyrm', 'Magma Wyrm', '', 17, 'L'], ['wyvernlord', 'Wyvern Lord', '', 17, 'L'],
+  ['infernohydra', 'Inferno Hydra', '', 17, 'M'], ['magmarex', 'Magma Rex', '', 17, 'M'], ['shadowdrake', 'Shadow Drake', '', 17, 'S'], ['eternalflamedragon', 'Eternal Flame Dragon', '', 17, 'T'],
+  ['dragonking', 'Dragon King', '', 17, 'D'],
 ].map(([id, name, e, b, r]) => ({ id, name, e, b, r }));
 // event animals: only from that event (its shard shop eggs, or its minigame), never from biome eggs
 const EVENT_ANIMALS = { xmas26: ['giftcat', 'candycanesnake', 'nutcrackerbear', 'ornamentowl', 'frostkingstag', 'jinglepup'] };
@@ -643,12 +650,12 @@ const rainbow = t => `hsl(${(t * 140) % 360},95%,62%)`;
 const spIndex = id => SPECIES.findIndex(s => s.id === id);
 
 // upgrades
-const TREAD_MAX = 31, PEN_MAX = 22;
+const TREAD_MAX = 32, PEN_MAX = 22;
 // speed you gain every second while standing on the treadmill (no limit on how high it goes)
-const TREAD_GAIN = [0, 1, 5, 10, 15, 20, 30, 40, 50, 65, 80, 100, 120, 145, 170, 200, 240, 280, 330, 380, 450, 520, 600, 700, 800, 950, 1100, 1300, 1500, 1750, 2000, 2500];
+const TREAD_GAIN = [0, 1, 5, 10, 15, 20, 30, 40, 50, 65, 80, 100, 120, 145, 170, 200, 240, 280, 330, 380, 450, 520, 600, 700, 800, 950, 1100, 1300, 1500, 1750, 2000, 2500, 3200];
 const treadIdle = L => TREAD_GAIN[L] || 1;
 const treadCost = L => (L <= 1 ? 2.5 : 100) * [0, 40, 300, 1800, 9000, 40000, 180000, 800000, 3500000, 15000000, 70e6, 300e6, 1.3e9, 6e9, 30e9, 150e9, 800e9, 4e12, 20e12, 100e12,
-  500e12, 2.5e15, 12e15, 60e15, 300e15, 1.5e18, 7.5e18, 40e18, 200e18, 1e21, 5e21][L];       // cost to go from L to L+1
+  500e12, 2.5e15, 12e15, 60e15, 300e15, 1.5e18, 7.5e18, 40e18, 200e18, 1e21, 5e21, 25e21][L];       // cost to go from L to L+1
 // how running moves you: more speed is faster, but it levels off very high up
 const MOVE_SPEED_CAP = 80000;   // running speed stops growing at 80k, even if your speed number keeps going up
 const penSlots = L => 2 + L;
@@ -916,7 +923,7 @@ function toastMythic(list) {
   // one clear message per Mythic egg you can reach, and one separate note for the ones you can't reach yet
   const open = ids.filter(i => G.speed + 1e-6 >= BIOMES[i].req), locked = ids.filter(i => !open.includes(i));
   for (const i of open) { const B = BIOMES[i]; toast(B.guard.m, `Mythic egg in the ${B.name}!`, `It is right by the ${B.guard.name.toLowerCase()}'s nest. Go get it!`, false, false, 'mythic'); }
-  if (locked.length) toast('🔒', `${locked.length === 1 ? 'A Mythic egg' : locked.length + ' Mythic eggs'} you can't reach yet`, locked.map(i => `${BIOMES[i].name} (needs speed ${BIOMES[i].req})`).join(', '), false, false, open.length ? '' : 'mythic');
+  if (locked.length) toast('🔒', `${locked.length === 1 ? 'A Mythic egg' : locked.length + ' Mythic eggs'} you can't reach yet`, locked.map(i => `${BIOMES[i].name} (needs speed ${fmt(BIOMES[i].req)})`).join(', '), false, false, open.length ? '' : 'mythic');
   sfx.hatch(true);
 }
 // Makes sure at least one Mythic egg is waiting somewhere you can actually reach.
@@ -943,8 +950,8 @@ function spawnEgg(i, forced, R = Math.random, meta = null) {
     const sid = forced && forced.sid && spIndex(forced.sid) >= 0 ? forced.sid : pickSpeciesFor(i, r, R);
     zd.eggs.push(Object.assign({ x, y, r, es, b: i, sid, ph: rnd(0, 6) }, meta || {}));
     if (r === 'M' && !forced) announceMythic(i);
-    if ((r === 'S' || r === 'T') && !forced) setTimeout(() => toast(B.guard.m, `A ${RAR[r].name.toUpperCase()} egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest${G.speed + 1e-6 < B.req ? ` (needs speed ${B.req})` : ''}.`, false, true, 'mythic'), 1000);
-    if (r === 'D' && !forced) setTimeout(() => toast(B.guard.m, `A DIVINE egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest${G.speed + 1e-6 < B.req ? ` (needs speed ${B.req})` : ''}. The rarest egg there is!`, false, true, 'mythic'), 1200);
+    if ((r === 'S' || r === 'T') && !forced) setTimeout(() => toast(B.guard.m, `A ${RAR[r].name.toUpperCase()} egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest${G.speed + 1e-6 < B.req ? ` (needs speed ${fmt(B.req)})` : ''}.`, false, true, 'mythic'), 1000);
+    if (r === 'D' && !forced) setTimeout(() => toast(B.guard.m, `A DIVINE egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest${G.speed + 1e-6 < B.req ? ` (needs speed ${fmt(B.req)})` : ''}. The rarest egg there is!`, false, true, 'mythic'), 1200);
     return;
   }
   if (forced) { const [nx, ny] = B.nests[0]; zd.eggs.push({ x: nx + zd.x0 + 40, y: ny, r, es: forced.es || 0, b: i, ph: 0, sid: forced.sid && spIndex(forced.sid) >= 0 ? forced.sid : pickSpeciesFor(i, r) }); }
@@ -1014,6 +1021,12 @@ function buildBg(cvs) {
       for (let i = 0; i < 40 * A; i++) { const x = r() * worldW, y = r() * worldH, col = ['#E8402C', '#9B5AE8', '#F2A33A'][i % 3]; c.fillStyle = '#F3E3C3'; c.fillRect(x - 1.5, y, 3, 6); c.fillStyle = col; c.beginPath(); c.ellipse(x, y, 6, 4.5, 0, Math.PI, 0); c.fill(); } }
     if (scene === 15) { c.strokeStyle = 'rgba(127,216,245,.35)'; c.lineWidth = 2; for (let i = 0; i < 40 * A; i++) { let x = r() * worldW, y = r() * worldH; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (r() - .5) * 60; y += (r() - .3) * 40; c.lineTo(x, y); } c.stroke(); }
       for (let i = 0; i < 50 * A; i++) { c.fillStyle = 'rgba(160,190,230,.18)'; c.beginPath(); c.ellipse(r() * worldW, r() * worldH, 16 + r() * 30, 6 + r() * 8, 0, 0, 7); c.fill(); } }
+    if (BIOMES[scene].name === "Dragon's Lair") {
+      c.strokeStyle = 'rgba(255,110,40,.45)'; c.lineWidth = 3; c.lineCap = 'round';
+      for (let i = 0; i < 45 * A; i++) { let x = r() * worldW, y = r() * worldH; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (r() - .5) * 60; y += (r() - .5) * 40; c.lineTo(x, y); } c.stroke(); }
+      for (let i = 0; i < 70 * A; i++) { c.fillStyle = i % 4 ? 'rgba(255,150,60,.5)' : 'rgba(255,215,63,.8)'; c.beginPath(); c.arc(r() * worldW, r() * worldH, i % 4 ? 2 : 3.5, 0, 7); c.fill(); }
+      for (let i = 0; i < 30 * A; i++) { c.fillStyle = 'rgba(20,8,6,.22)'; c.beginPath(); c.ellipse(r() * worldW, r() * worldH, 30 + r() * 50, 10 + r() * 14, 0, 0, 7); c.fill(); }
+    }
     if (BIOMES[scene].name === 'Christmas Village') {
       for (let i = 0; i < 60 * A; i++) { c.fillStyle = 'rgba(190,210,230,.35)'; c.beginPath(); c.ellipse(r() * worldW, r() * worldH, 20 + r() * 40, 6 + r() * 10, 0, 0, 7); c.fill(); }
       for (let i = 0; i < 18 * A; i++) { const x = r() * worldW, y = r() * worldH; c.lineCap = 'round'; c.lineWidth = 7; c.strokeStyle = '#FFFFFF'; c.beginPath(); c.moveTo(x, y + 18); c.lineTo(x, y - 8); c.arc(x + 8, y - 8, 8, Math.PI, 0); c.stroke();
@@ -1152,6 +1165,18 @@ function drawObstacle(c, o, r) {
     c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, R, 0, 7); c.stroke();
     c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.ellipse(x - R * .3, y - R * .35, R * .45, R * .25, -.5, 0, 7); c.fill();
     c.fillStyle = '#FFF6E6'; for (let k = 0; k < 6; k++) { const a = r() * 6.283, d = r() * R * .7; c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, R * (.1 + r() * .08), 0, 7); c.fill(); }
+  } else if (o.kind === 'goldpile') {
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(x, y + R * .45, R * 1.15, R * .45, 0, 0, 7); c.fill();
+    c.fillStyle = '#C8901A'; c.beginPath(); c.moveTo(x - R * 1.1, y + R * .5); c.quadraticCurveTo(x - R * .4, y - R * .95, x, y - R * .9); c.quadraticCurveTo(x + R * .4, y - R * .95, x + R * 1.1, y + R * .5); c.closePath(); c.fill();
+    for (let k = 0; k < 16; k++) { const a = r() * 3.14 + 3.14, d = r() * R * .85; c.fillStyle = k % 3 ? '#FFD23F' : '#FFE88A'; c.beginPath(); c.ellipse(x + Math.cos(a) * d, y + R * .3 + Math.sin(a) * d * .9, R * .16, R * .09, 0, 0, 7); c.fill(); }
+    for (let k = 0; k < 2; k++) { c.fillStyle = ['#E8402C', '#3FC8E0'][k]; c.beginPath(); const gx = x + (k ? .35 : -.4) * R, gy = y - R * .2; c.moveTo(gx, gy - R * .16); c.lineTo(gx + R * .12, gy); c.lineTo(gx, gy + R * .16); c.lineTo(gx - R * .12, gy); c.closePath(); c.fill(); }
+  } else if (o.kind === 'dragonbone') {
+    c.fillStyle = 'rgba(0,0,0,.16)'; c.beginPath(); c.ellipse(x, y + R * .4, R * 1.1, R * .4, 0, 0, 7); c.fill();
+    c.strokeStyle = '#E8DCC0'; c.lineCap = 'round'; c.lineWidth = R * .22;
+    for (let k = 0; k < 4; k++) { const ox = x - R * .6 + k * R * .4; c.beginPath(); c.moveTo(ox, y + R * .35); c.quadraticCurveTo(ox + R * .3, y - R * .5, ox + R * .05, y - R * .85); c.stroke(); }
+    c.lineWidth = R * .26; c.beginPath(); c.moveTo(x - R * .9, y + R * .38); c.lineTo(x + R * .9, y + R * .38); c.stroke();
+    c.fillStyle = '#F4ECD8'; c.beginPath(); c.ellipse(x + R * .95, y + R * .2, R * .32, R * .24, 0, 0, 7); c.fill();
+    c.fillStyle = '#2A1C1A'; c.beginPath(); c.arc(x + R * 1.0, y + R * .15, R * .07, 0, 7); c.fill();
   } else if (o.kind === 'basalt') {
     c.beginPath(); for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283, rr = R * (.8 + r() * .25); c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * .85); } c.closePath();
     c.fillStyle = '#211A1D'; c.fill(); c.fillStyle = '#4A3E42'; c.beginPath(); c.ellipse(x - R * .25, y - R * .25, R * .4, R * .25, -.4, 0, 7); c.fill();
@@ -1538,7 +1563,7 @@ function updateBiome(dt) {
   if (!player.carry) for (const e of biome.eggs.concat(loose)) { const d = dist(player.x, player.y, e.x, e.y); if (d < 46 + 8 * (e.es || 0) && d < best) { best = d; nearEgg = e; } }
   if (weak && nearEgg) {
     if ((toastGate['egg' + scene] || 0) <= performance.now()) sfx.deny();
-    gateToast('egg' + scene, '\ud83d\udd12', `You need speed ${B.req} to take eggs here`, `You have ${fmt(G.speed)}. Run on the treadmill to build it up`, true);
+    gateToast('egg' + scene, '\ud83d\udd12', `You need speed ${fmt(B.req)} to take eggs here`, `You have ${fmt(G.speed)}. Run on the treadmill to build it up`, true);
     nearEgg = null;
   }
   setActionBtn(nearEgg ? 'grab' : nearPet ? 'adopt' : nearTrader ? 'trade' : null);
@@ -2461,7 +2486,7 @@ function adminHTML() {
 const OBJ_KINDS = [['tree', 'Tree', 42], ['pine', 'Pine tree', 40], ['palm', 'Palm tree', 44], ['deadtree', 'Spooky tree', 42], ['bush', 'Bush', 34],
   ['rock', 'Rock', 36], ['cactus', 'Cactus', 30], ['pool', 'Pond', 52], ['ice', 'Ice block', 38], ['lava', 'Lava pool', 46], ['basalt', 'Lava rock', 38],
   ['coral', 'Coral', 40], ['anemone', 'Anemone', 30], ['crystal', 'Crystal', 36], ['stalag', 'Cave rock', 38], ['crater', 'Crater', 46], ['moonrock', 'Moon rock', 34],
-  ['lollipop', 'Lollipop', 36], ['gumdrop', 'Gumdrop', 32], ['cloud', 'Cloud', 44], ['pillar', 'Pillar', 34], ['tomb', 'Gravestone', 28], ['mushroom', 'Giant mushroom', 38], ['stormrock', 'Storm rock', 36], ['rod', 'Lightning rod', 18], ['xmastree', 'Christmas tree', 42], ['present', 'Present', 24]];
+  ['lollipop', 'Lollipop', 36], ['gumdrop', 'Gumdrop', 32], ['cloud', 'Cloud', 44], ['pillar', 'Pillar', 34], ['tomb', 'Gravestone', 28], ['mushroom', 'Giant mushroom', 38], ['stormrock', 'Storm rock', 36], ['rod', 'Lightning rod', 18], ['xmastree', 'Christmas tree', 42], ['present', 'Present', 24], ['goldpile', 'Dragon gold', 34], ['dragonbone', 'Dragon bones', 36]];
 const OBJ_R = Object.fromEntries(OBJ_KINDS.map(k => [k[0], k[2]])), OBJ_SIZES = [[.6, 'Small'], [1, 'Normal'], [1.6, 'Big'], [2.4, 'Giant']];
 const LEFT_EDGE = -30000;   // friends' homes in a party are to the left of x = 0
 const OBJ_MAX = 400, OBJ_KEY = 'egg-heist-objs-v1';
@@ -3251,7 +3276,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 118;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 119;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -3530,7 +3555,7 @@ const TR_NAMES = {
   'Shark': 'Köpekbalığı', 'Giant Spider': 'Dev Örümcek', 'Alien': 'Uzaylı', 'Gingerbread Giant': 'Zencefilli Dev', 'Storm Griffin': 'Fırtına Grifonu',
   'T-Rex': 'T-Rex', 'Giant Ghost': 'Dev Hayalet', 'Prism Golem': 'Prizma Golemi',
   // rarities, sizes, fusions, mutations
-  'Common': 'Sıradan', 'Rare': 'Nadir', 'Epic': 'Destansı', 'Legendary': 'Efsanevi', 'Mythic': 'Mitik', 'Divine': 'İlahi', 'Winter pen': 'Kış ağılı', 'Candy Cane bat': 'Baston Şeker sopası', 'Winter sweater': 'Kış kazağı', 'Winter beanie': 'Kış beresi', 'Santa hat': 'Noel Baba şapkası', 'Reindeer antlers': 'Ren geyiği boynuzları', 'Gift sack': 'Hediye çuvalı', 'Snowflake wings': 'Kar tanesi kanatları', 'Snowflake trail': 'Kar tanesi izi', 'Secret': 'Gizli', 'Eternal': 'Ebedi', 'Thunder Peaks': 'Gök Gürültüsü Tepeleri', 'Christmas Village': 'Noel Köyü', 'Giant Snowman': 'Dev Kardan Adam', 'Frost Giant': 'Buz Devi', 'Thunder Titan': 'Gök Gürültüsü Titanı',
+  "Dragon's Lair": 'Ejderha İni', 'Elder Dragon': 'Yaşlı Ejderha', 'Dragon gold': 'Ejderha altını', 'Dragon bones': 'Ejderha kemikleri', 'Common': 'Sıradan', 'Rare': 'Nadir', 'Epic': 'Destansı', 'Legendary': 'Efsanevi', 'Mythic': 'Mitik', 'Divine': 'İlahi', 'Winter pen': 'Kış ağılı', 'Candy Cane bat': 'Baston Şeker sopası', 'Winter sweater': 'Kış kazağı', 'Winter beanie': 'Kış beresi', 'Santa hat': 'Noel Baba şapkası', 'Reindeer antlers': 'Ren geyiği boynuzları', 'Gift sack': 'Hediye çuvalı', 'Snowflake wings': 'Kar tanesi kanatları', 'Snowflake trail': 'Kar tanesi izi', 'Secret': 'Gizli', 'Eternal': 'Ebedi', 'Thunder Peaks': 'Gök Gürültüsü Tepeleri', 'Christmas Village': 'Noel Köyü', 'Giant Snowman': 'Dev Kardan Adam', 'Frost Giant': 'Buz Devi', 'Thunder Titan': 'Gök Gürültüsü Titanı',
   'Big': 'Büyük', 'Huge': 'Dev', 'Fused': 'Birleşik', 'Mega': 'Mega',
   'Bronze': 'Bronz', 'Silver': 'Gümüş', 'Golden': 'Altın', 'Singer': 'Şarkıcı', 'Enchanted': 'Büyülü', 'Dark': 'Karanlık',
 };
@@ -3562,6 +3587,7 @@ const TR_ANIMALS = {
   shroomhog: 'Mantar Kirpi', glowworm: 'Ateş Böceği Kurdu', sporefrog: 'Spor Kurbağa', mossturtle: 'Yosun Kaplumbağa', fairyfox: 'Peri Tilki', shroomstag: 'Işıltılı Mantar Geyik',
   mothqueen: 'Ay Güvesi', fungaldragon: 'Mantar Ejderhası', mycowyrm: 'Miko Solucan Ejderi', sporeemperor: 'Spor İmparatoru',
   stormhare: 'Fırtına Tavşanı', voltfox: 'Volt Tilki', thunderwolf: 'Gök Gürültüsü Kurdu', zaplynx: 'Şimşek Vaşak', cloudram: 'Bulut Koç', voltdragon: 'Volt Ejderha', stormserpent: 'Fırtına Yılanı', shadowstorm: 'Gölge Fırtına Kuşu', eternalkirin: 'Ebedi Kirin', thunderking: 'Gök Gürültüsü Kralı',
+  emberwhelp: 'Kor Yavru Ejderha', ashlizard: 'Mavi Alev Kertenkele', cinderhound: 'Kor Tazı', lavasalamander: 'Lav Semenderi', obsidianserpent: 'Obsidyen Yılan', hoarddrake: 'Hazine Ejderi', magmawyrm: 'Magma Ejderi', wyvernlord: 'Vivern Lordu', infernohydra: 'Cehennem Hidrası', magmarex: 'Magma Rex', shadowdrake: 'Gölge Ejder', eternalflamedragon: 'Ebedi Alev Ejderhası', dragonking: 'Ejderha Kral',
   xmaspenguin: 'Atkılı Penguen', elfcat: 'Elf Kedi', xmasreindeer: 'Ren Geyiği', snowbunny: 'Kar Tanesi Tavşanı', polarcub: 'Kutup Ayısı Yavrusu', goldreindeer: 'Altın Ren Geyiği', frostfox: 'Ayaz Tilki', auroradeer: 'Aurora Geyiği', midnightstag: 'Gece Yarısı Geyiği', eternalsnowowl: 'Ebedi Kar Baykuşu', winterstar: 'Kış Yıldızı Geyiği', giftcat: 'Hediye Kedi', candycanesnake: 'Baston Şeker Yılanı', nutcrackerbear: 'Fındıkkıran Ayı', ornamentowl: 'Süs Baykuşu', frostkingstag: 'Buz Kralı Geyiği', jinglepup: 'Çıngıraklı Köpek', titanrex: 'Titan Rex', wraithking: 'Hayalet Kral', radiantphoenix: 'Işıltılı Anka Kuşu',
 };
 const TR_EXACT = {
@@ -3687,7 +3713,7 @@ const TR_RULES = [
   [/^Level (\d+): (\d+) slots, \+(\d+)% income$/, 'Seviye $1: $2 yer, +%$3 gelir'], [/^Level (\d+): speed can be trained up to (\d+)$/, 'Seviye $1: hız $2\'ye kadar çalıştırılabilir'],
   [/^Only you can see this\..*$/, 'Bunu sadece sen görebilirsin. Hediyeler ve çıkarılan ya da yerleştirilen şeyler oyunculara ulaşır.'],
   [/^Tap anywhere to place (.+)$/, 'Yerleştirmek için bir yere dokun: $1'], [/^✨ Mythic egg in (.+)$/, '✨ Mitik yumurta: $1'],
-  [/^PEN  (.+)$/, 'AĞIL  $1'], [/^🔒 needs speed (\d+)$/, '🔒 hız $1 gerekli'],
+  [/^PEN  (.+)$/, 'AĞIL  $1'], [/^🔒 needs speed (\S+)$/, '🔒 hız $1 gerekli'],
   // hints
   [/^Got an? (\w+) egg\. Run left, back home to your pen\. \(X drops it\.\)$/, '$1 bir yumurta aldın. Sola, evine ve ağılına koş. (X ile bırakırsın.)'], [/^Got an? (\w+) egg\. Run left, back home to your pen\.$/, '$1 bir yumurta aldın. Sola, evine ve ağılına koş.'],
   [/^It's night\. The biomes open again in (\d+) seconds\.$/, 'Gece oldu. Biyomlar $1 saniye sonra tekrar açılır.'],
@@ -3749,9 +3775,9 @@ const TR_RULES = [
   [/^TREADMILL  LV (\d+)$/, 'KOŞU BANDI  SV $1'], [/^Level (\d+): \+(.+) speed every second$/, 'Seviye $1: saniyede +$2 hız'],
   [/^Stand on the treadmill to gain (.+) speed every second\. Upgrade it in the Shop to gain more\.$/, 'Koşu bandında dur, saniyede $1 hız kazan. Daha fazlası için Mağaza\'dan geliştir.'],
   [/^Reach speed (\d+) on the treadmill to take eggs in the (.+)\.$/, '$2 içinde yumurta almak için koşu bandında $1 hıza ulaş.'],
-  [/^You need speed (\d+) to take eggs here$/, 'Burada yumurta almak için $1 hız gerekli'], [/^You have (.+)\. Run on the treadmill to build it up$/, 'Hızın $1. Koşu bandında koşarak artır'],
-  [/^You can look around, but you need speed (\d+) to take eggs in the (.+)\.$/, 'Etrafa bakabilirsin ama $2 içinde yumurta almak için $1 hız gerekli.'],
-  [/^🔒 eggs need speed (\d+)$/, '🔒 yumurtalar için hız $1'], [/^Max speed is now (\d+)$/, 'En yüksek hız artık $1'], [/^Pen level (\d+)$/, 'Ağıl seviye $1'],
+  [/^You need speed (\S+) to take eggs here$/, 'Burada yumurta almak için $1 hız gerekli'], [/^You have (.+)\. Run on the treadmill to build it up$/, 'Hızın $1. Koşu bandında koşarak artır'],
+  [/^You can look around, but you need speed (\S+) to take eggs in the (.+)\.$/, 'Etrafa bakabilirsin ama $2 içinde yumurta almak için $1 hız gerekli.'],
+  [/^🔒 eggs need speed (\S+)$/, '🔒 yumurtalar için hız $1'], [/^Max speed is now (\d+)$/, 'En yüksek hız artık $1'], [/^Pen level (\d+)$/, 'Ağıl seviye $1'],
   [/^(\d+) slots, pets earn \+(\d+)%$/, '$1 yer, hayvanlar +%$2 kazandırır'], [/^Back to full speed \((\d+)\)\.$/, 'Tam hıza dönüldü ($1).'],
   [/^Party (.+) is ready$/, 'Parti $1 hazır'], [/^Joined party (.+)$/, 'Partiye katıldın: $1'], [/^Back in party (.+)$/, 'Partiye döndün: $1'],
   [/^(.+) joined the party$/, '$1 partiye katıldı'], [/^(.+) left the party$/, '$1 partiden ayrıldı'], [/^(.+) hatched an? (.+)!$/, '$1, bir $2 çıkardı!'],
@@ -3778,7 +3804,7 @@ function tr(str) {
   if (out === undefined) {
     out = core;
     for (const [re, rp] of TR_RULES) { if (re.test(core)) { out = core.replace(re, rp); break; } }
-    out = out.replace(/\(needs speed (\d+)\)/g, '(hız $1 gerekli)').replace(/\bneeds speed (\d+)/g, 'hız $1 gerekli');
+    out = out.replace(/\(needs speed ([^)\s]+)\)/g, '(hız $1 gerekli)').replace(/\bneeds speed (\d[\d.]*[a-zA-Z]*)/g, 'hız $1 gerekli');
     out = trNames(out);
   }
   out = lead + out + tail;
@@ -5290,6 +5316,12 @@ const VAR = {
   giftcat: { base: 'arcticfox', hue: 0, shift: 330, sat: .7, xmas: 'bow' }, candycanesnake: { base: 'cobra', hue: 0, shift: 240, sat: .85, xmas: 'santa' },
   nutcrackerbear: { base: 'cavebear', shift: 85, sat: .75, xmas: 'crown' }, ornamentowl: { base: 'owl', shift: 190, sat: .8, xmas: 'snow' },
   frostkingstag: { base: 'spiritstag', divine: true, acc: [200, .8], xmas: 'crown' }, jinglepup: { base: 'astropup', shift: 330, sat: .7, xmas: 'santa' },
+  emberwhelp: { base: 'dragon', shift: 22, sat: .85 }, ashlizard: { base: 'lizard', shift: 200, sat: .12, dim: .55 }, cinderhound: { base: 'firehound', shift: 300, sat: .9 },
+  lavasalamander: { base: 'lizard', shift: 335, sat: .95 }, obsidianserpent: { base: 'leviathan', shift: 90, sat: .35, dim: .5 }, hoarddrake: { base: 'dragon', shift: 36, sat: .95 },
+  magmawyrm: { base: 'leviathan', shift: 175, sat: .9 }, wyvernlord: { base: 'celestialdragon', hue: 8, sat: .75, dim: .55 }, infernohydra: { base: 'hydra', shift: 225, sat: .85 },
+  magmarex: { base: 'spino', shift: 165, sat: .85 }, shadowdrake: { base: 'phantomdragon', hue: 275, shift: 40, sat: .5, dim: .5 },
+  eternalflamedragon: { base: 'celestialdragon', divine: true, acc: [18, .95], lt: .85 }, dragonking: { base: 'dragon', divine: true, acc: [44, .95] },
+  'g-elderdragon': { base: 'dragon', hue: 350, shift: 345, sat: .8, dim: .62 },
   wraithking: { base: 'phantomdragon', divine: true, acc: [140, .75] }, radiantphoenix: { base: 'aurorphoenix', divine: true, acc: 'rainbow', lt: .84 },
 };
 // recolours a drawn model in place (dark outlines and eyes stay as they are)
@@ -5942,6 +5974,7 @@ const TREAD_SKINS = [null,
   ['#E8F6FF', '#1A2A3A', '#BFE6FF', 'diamond'], ['#FFB13B', '#3A1A00', '#FFE066', 'sun'], ['#C8C8F0', '#10102A', '#8A8AD8', 'moon'], ['#3A2A7A', '#0A0820', '#6A5AC8', 'galaxy'],
   ['rainbow', '#F4F0FF', 'rainbow', 'prism'], ['#FFD23F', '#2A1A00', 'rainbow', 'legend'],
   ['#EAF6FF', '#1E3A5A', '#FFFFFF', 'winter'],
+  ['#5A1410', '#140604', '#FFB020', 'dragon'],
 ];
 function drawTreadmill(t, Lv) {
   const L = clamp(Lv || G.tL, 1, TREAD_MAX), [fr, belt, st, fx] = TREAD_SKINS[L], hue = (t * 90) % 360;
@@ -5974,6 +6007,7 @@ function drawTreadmill(t, Lv) {
     else if (fx === 'hearts' && q % 2) label('♥', ex, ey + 5, 13, '#FFD6E8');
     else if (fx === 'bubbles') { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(ex, ey - ((t * 20 + q * 7) % 16), 3, 0, 7); ctx.stroke(); }
     else if (fx === 'gems' || fx === 'diamond') { ctx.fillStyle = fx === 'diamond' ? '#FFFFFF' : st; ctx.beginPath(); ctx.moveTo(ex, ey - 5); ctx.lineTo(ex + 4, ey); ctx.lineTo(ex, ey + 5); ctx.lineTo(ex - 4, ey); ctx.closePath(); ctx.fill(); if (fx === 'diamond') { ctx.fillStyle = `rgba(150,220,255,${tw})`; ctx.fillRect(ex - 1, ey - 8, 2, 16); } }
+    else if (fx === 'dragon') { if (q % 3) { ctx.fillStyle = ['#FF7A2A', '#FFB13B'][q % 2]; ctx.beginPath(); ctx.ellipse(ex, ey - 4 - tw * 5, 3.5, 6 + tw * 4, 0, 0, 7); ctx.fill(); } else { ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.arc(ex, ey, 3.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#A86A00'; ctx.lineWidth = 1; ctx.stroke(); } }
     else if (fx === 'fire') { ctx.fillStyle = ['#FFB13B', '#FF7A2A', '#FFE066'][q % 3]; ctx.beginPath(); ctx.ellipse(ex, ey - 4 - tw * 4, 3, 5 + tw * 3, 0, 0, 7); ctx.fill(); }
     else if (fx === 'stars' || fx === 'galaxy' || fx === 'moon') { ctx.fillStyle = `rgba(255,255,255,${tw})`; ctx.beginPath(); ctx.arc(ex, ey, 1.5 + tw * 1.5, 0, 7); ctx.fill(); }
     else if (fx === 'winter') { const on = Math.floor(t * 3 + q) % 2; ctx.fillStyle = ['#E8402C', '#2FA35A', '#FFD23F', '#3FA8F0'][q % 4]; ctx.globalAlpha = on ? 1 : .35; ctx.beginPath(); ctx.ellipse(ex, ey, 3.5, 5, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
@@ -5985,6 +6019,12 @@ function drawTreadmill(t, Lv) {
   }
   if (fx === 'moon') { ctx.fillStyle = '#FFF6D6'; ctx.beginPath(); ctx.arc(TM.x + TM.w + 4, TM.y - 2, 9, 0, 7); ctx.fill(); ctx.fillStyle = TREAD_SKINS[L][0]; ctx.beginPath(); ctx.arc(TM.x + TM.w + 8, TM.y - 5, 8, 0, 7); ctx.fill(); }
   if (fx === 'legend') label('👑', TM.x + TM.w / 2, TM.y - 70, 22);
+  if (fx === 'dragon') {
+    // two big horns on top and a glowing dragon eye
+    for (const [hx, dir] of [[TM.x + 22, -1], [TM.x + TM.w - 22, 1]]) { ctx.fillStyle = '#E8DCC0'; ctx.strokeStyle = '#2A1C1A'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(hx - 10, TM.y); ctx.quadraticCurveTo(hx + dir * 4, TM.y - 30, hx + dir * 20, TM.y - 44); ctx.quadraticCurveTo(hx + dir * 6, TM.y - 20, hx + 10, TM.y); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    const glow = .6 + .4 * Math.sin(t * 3); ctx.fillStyle = `rgba(255,140,30,${glow})`; ctx.beginPath(); ctx.ellipse(TM.x + TM.w / 2, TM.y - 14, 13, 8, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#1A0806'; ctx.beginPath(); ctx.ellipse(TM.x + TM.w / 2, TM.y - 14, 3, 7, 0, 0, 7); ctx.fill();
+  }
   if (fx === 'winter') {
     // snow on top, icicles below, little trees at the sides and snow falling on the belt
     ctx.fillStyle = '#FFFFFF';
@@ -6038,7 +6078,7 @@ function drawSign(x, y, B, locked, note = '') {
   ctx.fillStyle = B.portal; roundRect(ctx, x - 100, y - 32, 200, 9, 4); ctx.fill();
   ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.font = '22px "Lilita One", system-ui, sans-serif'; ctx.fillText(tr(B.name), x, y + 2);
   ctx.font = '700 13px Rubik, system-ui, sans-serif'; ctx.fillStyle = locked ? '#FFC9B8' : '#E8F5DC';
-  ctx.fillText(tr(note || (locked ? `🔒 needs speed ${B.req}` : `${B.guard.name} · pets ×${fmt(B.mult)}`)), x, y + 22);
+  ctx.fillText(tr(note || (locked ? `🔒 needs speed ${fmt(B.req)}` : `${B.guard.name} · pets ×${fmt(B.mult)}`)), x, y + 22);
 }
 function drawGate(i) {
   const B = BIOMES[i], x = ZX(i), night = isNight(), locked = night, weak = G.speed + 1e-6 < B.req;
@@ -6050,7 +6090,7 @@ function drawGate(i) {
     ctx.save(); ctx.strokeStyle = B.portal; ctx.globalAlpha = .6; ctx.lineWidth = 6; ctx.setLineDash([18, 16]);
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, BH); ctx.stroke(); ctx.restore();
   }
-  for (const sy of [BH * .2, BH * .5, BH * .8]) drawSign(x, sy, B, locked || weak, night ? '🌙 closed for the night' : weak ? `🔒 eggs need speed ${B.req}` : '');
+  for (const sy of [BH * .2, BH * .5, BH * .8]) drawSign(x, sy, B, locked || weak, night ? '🌙 closed for the night' : weak ? `🔒 eggs need speed ${fmt(B.req)}` : '');
   if (!night && zones[i] && zones[i].eggs.some(e => e.r === 'D')) for (const sy of [BH * .2, BH * .5, BH * .8]) label('🌟 DIVINE egg inside!', x, sy - 64, 17, '#FFE066');
   if (!night && zones[i] && zones[i].eggs.some(e => e.r === 'T')) for (const sy of [BH * .2, BH * .5, BH * .8]) label('🩵 ETERNAL egg inside!', x, sy - 44, 16, '#9FF2FF');
   if (!night && zones[i] && zones[i].eggs.some(e => e.r === 'S')) for (const sy of [BH * .2, BH * .5, BH * .8]) label('🟣 SECRET egg inside!', x, sy - 84, 16, '#D9B8FF');
