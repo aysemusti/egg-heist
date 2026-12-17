@@ -3287,7 +3287,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 122;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 123;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -5659,14 +5659,17 @@ const walkX = walkCv.getContext('2d');
 function drawWalking(img, key, size, ph) {
   const bb = modelBox(key), k = size / 192, M = 32;
   const cut = Math.round(bb.bottom - (bb.bottom - bb.top) * .27), mid = Math.round((bb.left + bb.right) / 2), sw = Math.sin(ph) * .5;
-  const bob = Math.round(Math.abs(Math.cos(ph)) * 192 * .018);
+  const bob = Math.round(Math.abs(Math.cos(ph)) * 192 * .018), top = cut - 4;   // the legs start a little under the body, so no gap shows
   walkX.setTransform(1, 0, 0, 1, 0, 0); walkX.clearRect(0, 0, 256, 200);
+  // the middle stays still, so round bodies don't tear open between the two halves
+  const cw = Math.max(5, Math.round((bb.right - bb.left) * .1)), ch = Math.round((bb.bottom - top) * .5);
+  walkX.drawImage(img, mid - cw, top, cw * 2, ch, M + mid - cw, top + 8 - bob, cw * 2, ch);
   for (const [s0, s1, skew] of [[0, mid, -sw], [mid, 192, sw]]) {
-    walkX.setTransform(1, 0, skew, 1, M + s0, cut + 8);
-    walkX.drawImage(img, s0, cut, s1 - s0, 192 - cut, 0, 0, s1 - s0, 192 - cut);
+    walkX.setTransform(1, 0, skew, 1, M + s0, top + 8 - bob);
+    walkX.drawImage(img, s0, top, s1 - s0, 192 - top, 0, 0, s1 - s0, 192 - top);
   }
   walkX.setTransform(1, 0, 0, 1, 0, 0);
-  walkX.drawImage(img, 0, 0, 192, cut + 2, M, 8 - bob, 192, cut + 2);
+  walkX.drawImage(img, 0, 0, 192, cut, M, 8 - bob, 192, cut);
   // one picture of the whole animal, so the glow goes smoothly around it
   ctx.drawImage(walkCv, -size / 2 - M * k, -size / 2 - 8 * k, 256 * k, 200 * k);
 }
@@ -6169,10 +6172,10 @@ function drawGuard(g, B0, z, t) {
     ctx.beginPath(); ctx.arc(g.x, g.y, B.guard.seeCarry, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
   }
   ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(g.x, g.y + 18, 22, 7, 0, 0, 7); ctx.fill();
-  const gmv = g.st === 'chase' || g.st === 'fetch' || g.st === 'return', legs = gmv && !/shark|ghost|griffin|thunder/.test(B.guard.m);
+  const gmv = g.st === 'chase' || g.st === 'fetch' || g.st === 'return', legs = gmv && !/shark|ghost|griffin|thunder|snowman/.test(B.guard.m), waddle = gmv && !legs && /snowman/.test(B.guard.m);
   const hop = legs ? Math.abs(Math.cos(t * (g.st === 'chase' ? 16 : 9))) * 2 : g.st === 'chase' ? Math.abs(Math.sin(t * 18)) * 5 : Math.abs(Math.sin(t * 6)) * 2;
   const shk = g.st === 'wait' && !reduce ? Math.sin(t * 50) * 3 : 0;
-  drawModel(B.guard.m, g.x + shk, g.y + 18 - hop, 88, g.fx >= 0 ? 1 : -1, null, 0, 0, 1, 1, null, legs ? t * (g.st === 'chase' ? 16 : 9) : null);
+  drawModel(B.guard.m, g.x + shk, g.y + 18 - hop, 88, g.fx >= 0 ? 1 : -1, null, 0, waddle ? Math.sin(t * (g.st === 'chase' ? 16 : 9)) * .12 : 0, 1, 1, null, legs ? t * (g.st === 'chase' ? 16 : 9) : null);
   if (g.carry) drawEgg(g.x + shk, g.y - 54 - hop, EGG_W * EGG_SIZES[g.carry.es || 0].scale, g.carry.r, B.egg, t, g.carry.sid, g.carry.mut);
   if (g.st === 'chase' || g.st === 'wait') {
     ctx.fillStyle = g.st === 'wait' ? '#F2B418' : '#E8402C'; ctx.beginPath(); ctx.arc(g.x, g.y - 60, 12 + g.alert * 6, 0, 7); ctx.fill();
