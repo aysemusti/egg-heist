@@ -279,6 +279,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <button class="runbtn dropbtn" id="dropBtn" hidden>DROP<small>or X</small></button>
   <button class="runbtn jumpbtn" id="jumpBtn">JUMP<small>or Space</small></button>
 
+  <div class="mini" id="nameOv" hidden style="z-index:70">
+    <div class="mini-card" role="dialog" aria-modal="true" aria-label="Your username">
+      <h2 id="nameTitle">👋 Pick a username</h2>
+      <p class="note" id="nameNote">This is your name in Egg Heist. Friends in your party see it over your head. You can change it later in Style.</p>
+      <input id="nameIn" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your username" style="width:100%;font:inherit;font-size:20px;font-weight:800;padding:10px 14px;border-radius:12px;border:3px solid #E8402C;text-align:center;box-sizing:border-box">
+      <p class="note" id="nameErr" style="color:#C0392B;min-height:1.2em;margin:6px 0"></p>
+      <div class="mini-btns"><button class="buy" id="nameOk">Save</button><button class="sell" id="nameNo" hidden>Cancel</button></div>
+    </div>
+  </div>
   <div class="mini" id="mini" hidden>
     <div class="mini-card" role="dialog" aria-modal="true" aria-label="Minigame">
       <div id="miniTop"></div>
@@ -771,7 +780,7 @@ const SAVE_KEY = 'egg-heist-save-v1';
 let G = freshSave();
 const CARRY_LOSS = { C: 0, R: 30, E: 100, L: 250, M: 300, S: 600, T: 1000, D: 2000 }, SIZE_LOSS = [0, 600, 2000];
 const carryLoss = c => c ? (CARRY_LOSS[c.r] || 0) + (SIZE_LOSS[c.es || 0] || 0) : 0;
-function freshSave() { return { money: 0, speed: 0, tL: 1, pL: 1, pen: [], found: {}, fusedFound: {}, gifts: [], inv: [], muts: {}, nextId: 1, muted: false, clock: 0, carry: null, slow: false, savedAt: 0, lang: 'en', rocks: 0, ev: {}, bats: [], bat: 'wood', penSkins: [], penSkin: 'default', born: Date.now(), mounts: 0, ride: 0, cos: { own: [], shirt: 'orange', hat: 'cap', back: 'none', trail: 'none', tone: 't1' } }; }
+function freshSave() { return { money: 0, speed: 0, tL: 1, pL: 1, pen: [], found: {}, fusedFound: {}, gifts: [], inv: [], muts: {}, nextId: 1, muted: false, clock: 0, carry: null, slow: false, savedAt: 0, lang: 'en', rocks: 0, ev: {}, bats: [], bat: 'wood', penSkins: [], penSkin: 'default', born: Date.now(), name: '', mounts: 0, ride: 0, cos: { own: [], shirt: 'orange', hat: 'cap', back: 'none', trail: 'none', tone: 't1' } }; }
 function loadSave(obj) {
   const g = freshSave();
   if (obj && typeof obj === 'object') {
@@ -1868,7 +1877,7 @@ function syncHud() {
 // ---------- modal ----------
 let tab = 'shop';
 function openModal(t) { tab = t; modalOpen = true; joy = null; for (const k in keys) keys[k] = false; $('modal').hidden = false; renderTab(); $('closeBtn').focus(); }
-function closeModal() { modalOpen = false; $('modal').hidden = true; save(); }
+function closeModal() { modalOpen = nameOpen; $('modal').hidden = true; save(); }
 $('shopBtn').onclick = () => openModal('shop');
 $('penBtn').onclick = () => openModal('pen');
 $('indexBtn').onclick = () => openModal('index');
@@ -1888,6 +1897,7 @@ $('modal').addEventListener('click', ev => {
   else if (b.dataset.topen) toPen(+b.dataset.topen);
   else if (b.dataset.bagsell) sellFromBag(+b.dataset.bagsell);
   else if (b.dataset.bag === 'carry') storeCarry();
+  else if (b.dataset.rename) openName(true);
   else if (b.dataset.cos) cosAction(b.dataset.cos);
   else if (b.dataset.bat) batAction(b.dataset.bat);
   else if (b.dataset.trade) doTrade(b.dataset.trade);
@@ -2025,7 +2035,7 @@ async function getRoom() {
   return room;
 }
 function newPartyCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 5; i++) c += A[Math.floor(Math.random() * A.length)]; return c; }
-const friendName = p => (p.by && partyNames[p.by]) || (p.presence && typeof p.presence.n === 'string' && p.presence.n.trim().slice(0, 16)) || 'Friend';
+const friendName = p => (p.presence && typeof p.presence.n === 'string' && p.presence.n.trim().slice(0, 16)) || (p.by && partyNames[p.by]) || 'Friend';
 function friendColor(p) { const k = partyPeers.indexOf(p); return FRIEND_COLORS[(k < 0 ? 0 : k) % FRIEND_COLORS.length]; }
 // presence comes from another player's page: read it defensively
 function friendState(p) {
@@ -2124,7 +2134,7 @@ function sendPresence(force) {
   const pres = { x: Math.round(player.x), y: Math.round(player.y), f: player.fx < 0 ? -1 : 1, m: player.moving ? 1 : 0,
     z: scene === 'hub' ? -1 : scene, c: player.carry ? [player.carry.r, player.carry.b, player.carry.es || 0, player.carry.sid || ''] : null, h: lastHatch || null,
     lk: [G.cos.shirt, G.cos.hat, G.cos.back, G.cos.tone], rd: rideP() ? [rideP().sid, rideP().f || 0, rideP().mut || '', rideP().z || 0] : null,
-    j: Math.round(player.jz), em: player.emote ? [player.emote.id, emoteSeq] : null, v: GAME_VERSION, bt: G.bat || 'wood', ps: G.penSkin || 'default', tk: myTaken.slice(-30), dr: myDrops.slice(-6), hb: myHit, sw: swingSeq,
+    n: G.name || '', j: Math.round(player.jz), em: player.emote ? [player.emote.id, emoteSeq] : null, v: GAME_VERSION, bt: G.bat || 'wood', ps: G.penSkin || 'default', tk: myTaken.slice(-30), dr: myDrops.slice(-6), hb: myHit, sw: swingSeq,
     ck: [Math.floor(G.clock), partyDay], tl: G.tL, pl: G.pL, bs: bossPresence(), al: Math.floor(Date.now() / 3000),
     pe: G.pen.filter(q => q.egg).slice(0, 24).map(q => [q.r, q.b, q.es || 0, q.mut || '', Math.round(clamp(1 - q.left / RAR[q.r].hatch, 0, 1) * 10), q.sid || '', mutKey(q) || '']),
     pp: G.pen.filter(q => !q.egg).slice(0, 24).map(q => [q.sid, q.f || 0, q.z || 0, mutKey(q) || '']) };
@@ -3121,7 +3131,7 @@ function miniScreen() {
 }
 function closeMini() {
   if (!mini) return;
-  const wasDrop = mini.isDrop; mini = null; $('mini').hidden = true; modalOpen = false; save(); syncHud();
+  const wasDrop = mini.isDrop; mini = null; $('mini').hidden = true; modalOpen = nameOpen; save(); syncHud();
   if (wasDrop) toast(DROP.emoji, 'Have fun with the update!', 'Tap the 🎄 Event button any time to play the minigame or visit the Shard Shop.');
 }
 function endMini() {
@@ -3262,7 +3272,38 @@ function drawSB(t, xs, xe) {
 }
 addEventListener('keydown', ev => { if (!mini || mini.st === 'play') return; ev.stopPropagation(); if (ev.key === 'Escape') closeMini(); }, true);
 // when a new update was dropped, show what is new and the minigame (once per drop)
+// ---------- username: everyone picks one, and can change it in Style ----------
+const NAME_BAD = ['fuck', 'shit', 'bitch', 'orospu', 'amk', 'sikik', 'piç'];
+function nameProblem(n) {
+  if (n.length < 3) return 'Use at least 3 letters.';
+  if (n.length > 16) return 'Use 16 letters or fewer.';
+  if (!/^[A-Za-z0-9ÇĞİÖŞÜçğıöşü _.-]+$/.test(n)) return 'Only letters, numbers, spaces, _ . and - please.';
+  if (NAME_BAD.some(w => n.toLowerCase().replace(/[^a-zçğıöşü]/g, '').includes(w))) return 'Please pick a nicer name.';
+  return '';
+}
+let nameOpen = false;
+function openName(change) {
+  nameOpen = true; modalOpen = true; joy = null; for (const k in keys) keys[k] = false;
+  $('nameOv').hidden = false; $('nameNo').hidden = !change;
+  $('nameTitle').textContent = change ? '✏️ Change your username' : '👋 Pick a username';
+  $('nameErr').textContent = ''; $('nameIn').value = change ? G.name : '';
+  setTimeout(() => $('nameIn').focus(), 50);
+}
+function closeName() { nameOpen = false; $('nameOv').hidden = true; modalOpen = !$('modal').hidden || !$('mini').hidden; }
+function saveName() {
+  const n = $('nameIn').value.trim().replace(/\s+/g, ' '), bad = nameProblem(n);
+  if (bad) { $('nameErr').textContent = bad; return; }
+  const first = !G.name; G.name = n; save(); sendPresence(true); closeName(); sfx.buy();
+  toast('👤', first ? `Welcome, ${n}!` : 'Username changed', first ? 'Have fun stealing eggs!' : `You are now ${n}.`);
+  if (!$('modal').hidden) renderTab();
+  if (first) setTimeout(dropPopup, 600);
+}
+$('nameOk').onclick = saveName;
+$('nameNo').onclick = closeName;
+$('nameIn').addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') saveName(); if (ev.key === 'Escape' && !$('nameNo').hidden) closeName(); });
+$('nameIn').addEventListener('keyup', ev => ev.stopPropagation());
 function dropPopup() {
+  if (!G.name) return;   // the username comes first
   if (!eventOn() || mini) return;
   const ev = evState(); if (ev.seen) return;
   ev.seen = 1; save();
@@ -3424,7 +3465,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 134;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 135;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -4104,7 +4145,7 @@ function styleHTML() {
     const btn = on ? '<button class="sell" disabled>Wearing</button>' : own ? `<button class="sell" data-cos="${cat}:${it.id}">Wear</button>` : `<button class="buy" data-cos="${cat}:${it.id}" data-cost="${it.price}">Buy $${fmt(it.price)}</button>`;
     return `<div class="cos${on ? ' on' : ''}"><img src="${cosThumb(cat, it.id)}" alt="" width="72" height="84"><b>${esc(it.name)}</b>${btn}</div>`;
   };
-  return `<div class="style-top"><canvas id="stylePrev" width="120" height="140"></canvas><div><h3>Your look</h3><p class="note">Buy clothes and extras with your money, then wear them. Friends in your party see your look too.</p></div></div>` +
+  return `<div class="style-top"><canvas id="stylePrev" width="120" height="140"></canvas><div><h3>Your look</h3><p class="note"><b>👤 ${esc(G.name || 'No name yet')}</b> <button class="sell" data-rename="1" style="padding:4px 10px;font-size:13px">✏️ Change name</button></p><p class="note">Buy clothes and extras with your money, then wear them. Friends in your party see your look too.</p></div></div>` +
     COS_CATS.map(([cat, title]) => `<div class="cos-sec"><h3>${title}</h3><div class="cos-grid">${COS[cat].map(it => card(cat, it)).join('')}</div></div>`).join('');
 }
 function drawStylePreview() {
@@ -6105,6 +6146,10 @@ function drawKid(x, y, fx, moving, step, carry, look, t, fade, c = ctx) {
   if (carry && c === ctx) drawEgg(x, y - 70 - bob - 7 * (carry.es || 0), (EGG_W + 3) * EGG_SIZES[carry.es || 0].scale, carry.r, BIOMES[carry.b].egg, t, carry.sid, carry.mut);
 }
 function drawPlayer(t) {
+  drawPlayerBody(t);
+  if (G.name) label(G.name, player.x, player.y - player.jz - (rideP() ? 40 : 0) - (player.carry ? 100 : 68), 15, '#FFFFFF');
+}
+function drawPlayerBody(t) {
   const rq = rideP(), mv = player.moving || onTread;
   if (rq) { const lift = drawMount(rq, player.x, player.y, player.fx, mv, player.step, t); drawKid(player.x, player.y - lift, player.fx, false, 0, player.carry, Object.assign(myLook(), { ns: 1 }), t, player.invuln > 0 && Math.floor(t * 12) % 2 ? .45 : 0); return; }
   const em = player.emote, dance = em && em.id === 'dance' ? Math.abs(Math.sin(t * 10)) * 10 : 0;
@@ -6502,6 +6547,7 @@ function boot(data) {
   if (savedParty) joinParty(savedParty, 'rejoin');
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {});
   setTimeout(dropPopup, 1600);
+  if (!G.name) setTimeout(() => openName(false), 400);
   requestAnimationFrame(frame);
 }
 window.claude?.hot?.snapshot?.(() => { G.carry = player.carry; return { save: G }; });
