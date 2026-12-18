@@ -2035,7 +2035,7 @@ async function getRoom() {
   return room;
 }
 function newPartyCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 5; i++) c += A[Math.floor(Math.random() * A.length)]; return c; }
-const friendName = p => (p.presence && typeof p.presence.n === 'string' && p.presence.n.trim().slice(0, 16)) || (p.by && partyNames[p.by]) || 'Friend';
+const friendName = p => (p.presence && typeof p.presence.n === 'string' && Array.from(p.presence.n.trim()).slice(0, 16).join('')) || (p.by && partyNames[p.by]) || 'Friend';
 function friendColor(p) { const k = partyPeers.indexOf(p); return FRIEND_COLORS[(k < 0 ? 0 : k) % FRIEND_COLORS.length]; }
 // presence comes from another player's page: read it defensively
 function friendState(p) {
@@ -2168,7 +2168,7 @@ function drawFriend(fr, t) {
   if (ri >= 0) {
     const q = { sp: ri, f: [0, 1, 2].includes(rd[1]) ? rd[1] : 0, mut: MUT[rd[2]] ? rd[2] : undefined, z: [0, 1, 2].includes(rd[3]) ? rd[3] : 0 };
     const lift = drawMount(q, fr.v.x, fr.v.y, fr.st.f, fr.st.m, fr.v.step, t);
-    drawKid(fr.v.x, fr.v.y - lift, fr.st.f, false, 0, fr.st.c, Object.assign(friendLook(fr.p), { ns: 1 }), t, 0);
+    drawKid(fr.v.x, fr.v.y - lift, fr.st.f, false, 0, fr.st.c, Object.assign(friendLook(fr.p), { bat: party ? (fr.v.swingT ? 1 - fr.v.swingT / .28 : -1) : undefined, ns: 1 }), t, 0);
     label(friendName(fr.p), fr.v.x, fr.v.y - lift - (fr.st.c ? 100 : 68), 15, '#FFE066');
     return;
   }
@@ -3275,6 +3275,8 @@ addEventListener('keydown', ev => { if (!mini || mini.st === 'play') return; ev.
 // ---------- username: everyone picks one, and can change it in Style ----------
 const NAME_BAD = ['fuck', 'shit', 'bitch', 'orospu', 'amk', 'sikik', 'piç'];
 function nameProblem(n) {
+  const len = Array.from(n).length;
+  if (isAdmin) return len < 1 ? 'Write at least 1 character.' : len > 16 ? 'Use 16 characters or fewer.' : '';   // admins can use any characters, and short names
   if (n.length < 3) return 'Use at least 3 letters.';
   if (n.length > 16) return 'Use 16 letters or fewer.';
   if (!/^[A-Za-z0-9ÇĞİÖŞÜçğıöşü _.-]+$/.test(n)) return 'Only letters, numbers, spaces, _ . and - please.';
@@ -3286,7 +3288,8 @@ function openName(change) {
   nameOpen = true; modalOpen = true; joy = null; for (const k in keys) keys[k] = false;
   $('nameOv').hidden = false; $('nameNo').hidden = !change;
   $('nameTitle').textContent = change ? '✏️ Change your username' : '👋 Pick a username';
-  $('nameErr').textContent = ''; $('nameIn').value = change ? G.name : '';
+  $('nameErr').textContent = ''; $('nameIn').value = change ? G.name : ''; $('nameIn').maxLength = isAdmin ? 64 : 16;
+  $('nameNote').textContent = isAdmin ? 'You are an admin: you can use any characters (emoji too!) and names with just 1 or 2 letters.' : 'This is your name in Egg Heist. Friends in your party see it over your head. You can change it later in Style.';
   setTimeout(() => $('nameIn').focus(), 50);
 }
 function closeName() { nameOpen = false; $('nameOv').hidden = true; modalOpen = !$('modal').hidden || !$('mini').hidden; }
@@ -3465,7 +3468,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 135;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 136;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -6149,13 +6152,19 @@ function drawPlayer(t) {
   drawPlayerBody(t);
   if (G.name) label(G.name, player.x, player.y - player.jz - (rideP() ? 40 : 0) - (player.carry ? 100 : 68), 15, '#FFFFFF');
 }
+// when the bat (or pickaxe) is out, and how far it has swung
+function myBatLook() {
+  const pick = scene === THUNDER && (nearRock || rocksOnGround.length) && !(boss && Math.abs(player.x - boss.x) < 1600);
+  const out = party || nearRock || (scene === THUNDER && rocksOnGround.length) || (boss && Math.abs(player.x - boss.x) < 1600) || (sbOn() && scene !== 'hub');
+  return Object.assign(pick ? { batType: 'pickaxe' } : {}, { bat: out ? (player.swingT ? 1 - player.swingT / .28 : -1) : undefined });
+}
 function drawPlayerBody(t) {
   const rq = rideP(), mv = player.moving || onTread;
-  if (rq) { const lift = drawMount(rq, player.x, player.y, player.fx, mv, player.step, t); drawKid(player.x, player.y - lift, player.fx, false, 0, player.carry, Object.assign(myLook(), { ns: 1 }), t, player.invuln > 0 && Math.floor(t * 12) % 2 ? .45 : 0); return; }
+  if (rq) { const lift = drawMount(rq, player.x, player.y, player.fx, mv, player.step, t); drawKid(player.x, player.y - lift, player.fx, false, 0, player.carry, Object.assign(myLook(), myBatLook(), { ns: 1 }), t, player.invuln > 0 && Math.floor(t * 12) % 2 ? .45 : 0); return; }
   const em = player.emote, dance = em && em.id === 'dance' ? Math.abs(Math.sin(t * 10)) * 10 : 0;
   const jz = player.jz + dance;
   if (jz) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(player.x, player.y + 4, 14, 5, 0, 0, 7); ctx.fill(); }
-  drawKid(player.x, player.y - jz, dance ? (Math.sin(t * 5) > 0 ? 1 : -1) : player.fx, (player.moving || onTread) && !jz, player.step, player.carry, Object.assign(myLook(), scene === THUNDER && (nearRock || rocksOnGround.length) && !(boss && Math.abs(player.x - boss.x) < 1600) ? { batType: 'pickaxe' } : {}, { bat: party || nearRock || (scene === THUNDER && rocksOnGround.length) || (boss && Math.abs(player.x - boss.x) < 1600) ? (player.swingT ? 1 - player.swingT / .28 : -1) : undefined, ns: jz ? 1 : 0 }), t, player.invuln > 0 && Math.floor(t * 12) % 2 ? .45 : 0);
+  drawKid(player.x, player.y - jz, dance ? (Math.sin(t * 5) > 0 ? 1 : -1) : player.fx, (player.moving || onTread) && !jz, player.step, player.carry, Object.assign(myLook(), myBatLook(), { ns: jz ? 1 : 0 }), t, player.invuln > 0 && Math.floor(t * 12) % 2 ? .45 : 0);
   if (em) drawEmoteBubble(player.x, player.y - jz - (player.carry ? 132 : 98), em.id, em.t);
 }
 
