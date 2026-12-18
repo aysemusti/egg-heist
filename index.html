@@ -2230,7 +2230,7 @@ function partyHTML() {
 // playing right now on the "spawn" room topic, which only owners and editors can send.
 let isAdmin = false, adminDb = null, giftList = [], giftsLoaded = false, myUid = null;
 const mutBoxes = fld => MUT_KEYS.map(k => `<label><input type="checkbox" data-mutcb="${fld}" value="${k}"${String(admForm[fld] || '').split(',').includes(k) ? ' checked' : ''}>${MUT[k].name} ×${MUT[k].mult}</label>`).join('');
-const admForm = { admMoney: '1000000', admSpeed: '100', admPet: 'phoenix', admPetSize: '0', admPetFuse: '0', admPetN: '1', admBiome: '0', admRar: 'L', admEggSize: '0', admEggN: '3', admPlace: 'g:0', admPlaceSize: '0', admPlaceFuse: '0', admTo: 'all', admGiftBiome: '0', admGiftRar: 'L', admGiftSize: '0', admGiftN: '1', admGiftMut: '', admMutK: 'golden', admMutN: '1', admPetMut: '', admPlaceMut: '', admObj: 'tree', admObjSize: '1', admDay: '', admNight: '', admAbuseMin: '5', admEvMin: '5', admRocks: '100', admGiftAnimal: '', admSpawnAnimal: '', admBossBiome: '-1' };
+const admForm = { admShards: '100', admMoney: '1000000', admSpeed: '100', admPet: 'phoenix', admPetSize: '0', admPetFuse: '0', admPetN: '1', admBiome: '0', admRar: 'L', admEggSize: '0', admEggN: '3', admPlace: 'g:0', admPlaceSize: '0', admPlaceFuse: '0', admTo: 'all', admGiftBiome: '0', admGiftRar: 'L', admGiftSize: '0', admGiftN: '1', admGiftMut: '', admMutK: 'golden', admMutN: '1', admPetMut: '', admPlaceMut: '', admObj: 'tree', admObjSize: '1', admDay: '', admNight: '', admAbuseMin: '5', admEvMin: '5', admRocks: '100', admGiftAnimal: '', admSpawnAnimal: '', admBossBiome: '-1' };
 async function adminInit() {
   try {
     if (!window.claude || !window.claude.use) return;
@@ -2289,6 +2289,9 @@ function applyGift(g, from) {
   } else if (g.kind === 'rocks') {
     const a = int(g.amount, 0, 1e9, 0); if (!a) return;
     G.rocks = (G.rocks || 0) + a; toast('🪨', `Gift: ${fmt(a)} meteor rocks`, from + '. Trade them with the trader in Thunder Peaks.');
+  } else if (g.kind === 'shards') {
+    const a = int(g.amount, 0, 1e9, 0); if (!a) return;
+    const ev = evState(); ev.shards = (ev.shards || 0) + a; toast('❄️', `Gift: ${fmt(a)} shards`, from + '. Spend them in the Shard Shop (🎄 Event button).');
   } else if (g.kind === 'speed') {
     const a = int(g.amount, 0, 1e9, 0); if (!a) return;
     G.speed += a;
@@ -2405,6 +2408,7 @@ async function adminAction(what) {
     g.amount = clamp(m ? Math.round(Number(m[1]) * (m[2] ? mul[m[2].toLowerCase()] : 1)) || 1 : 1, 1, 1e36);
   }
   else if (kind === 'rocks') g.amount = clamp(num(f.admRocks), 1, 1e9);
+  else if (kind === 'shards') g.amount = clamp(num(f.admShards), 1, 1e9);
   else if (kind === 'speed') g.amount = clamp(num(f.admSpeed), 1, 1e9);
   else if (kind === 'mut') Object.assign(g, { k: MUT[f.admMutK] || f.admMutK === 'mount' ? f.admMutK : 'golden', n: clamp(num(f.admMutN), 1, 50) });
   else if (kind === 'pet') Object.assign(g, { m: mutListStr(f.admPetMut) || undefined, sid: f.admPet, z: clamp(num(f.admPetSize), 0, 2), f: clamp(num(f.admPetFuse), 0, 2), n: clamp(num(f.admPetN), 1, 10) });
@@ -2447,6 +2451,7 @@ function giftText(g) {
   if (g.kind === 'egg' && spIndex(String(g.sid || '')) >= 0) return `${g.n > 1 ? g.n + '\u00d7 ' : ''}${SPECIES[spIndex(String(g.sid))].name} egg${g.n > 1 ? 's' : ''}`;
   if (g.kind === 'egg' && RAR[g.r] && BIOMES[g.b]) return `${g.n > 1 ? g.n + '\u00d7 ' : ''}${RAR[g.r].name} ${BIOMES[g.b].name} egg${g.n > 1 ? 's' : ''}`;
   if (g.kind === 'rocks') return `${fmt(g.amount)} meteor rocks`;
+  if (g.kind === 'shards') return `${fmt(g.amount)} shards`;
   if (g.kind === 'index') return 'Full Index';
   if (g.kind === 'cos') return 'Every cosmetic';
   if (g.kind === 'bats') return 'Every bat';
@@ -2492,6 +2497,10 @@ function adminHTML() {
         <label>How many rocks<input id="admRocks" type="number" min="1" max="1000000000" value="${esc(f.admRocks)}"></label>
         <span class="note" style="font-size:12px">Players trade rocks with the trader in Thunder Peaks.</span>
         <div class="adm-btns"><button class="buy" data-adm="rocks:to">Give</button></div></div>
+      <div class="up"><h3>❄️ Shards</h3>
+        <label>How many shards<input id="admShards" type="number" min="1" max="1000000000" value="${esc(f.admShards)}"></label>
+        <span class="note" style="font-size:12px">Event shards: spend them in the Shard Shop (🎄 Event button).</span>
+        <div class="adm-btns"><button class="buy" data-adm="shards:to">Give</button></div></div>
       <div class="up"><h3>Speed</h3>
         <label>Extra speed<input id="admSpeed" type="number" min="1" max="1000000000" value="${esc(f.admSpeed)}"></label>
         <div class="adm-btns"><button class="buy" data-adm="speed:to">Give</button></div></div>
@@ -3471,7 +3480,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 137;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 138;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
