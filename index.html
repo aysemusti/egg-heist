@@ -631,7 +631,7 @@ const SPECIES = [
 // event animals: only from that event (its shard shop eggs, or its minigame), never from biome eggs
 const EVENT_ANIMALS = { xmas26: ['giftcat', 'candycanesnake', 'nutcrackerbear', 'ornamentowl', 'frostkingstag', 'jinglepup'] };
 for (const evId in EVENT_ANIMALS) for (const id of EVENT_ANIMALS[evId]) { const sp = SPECIES.find(q => q.id === id); if (sp) sp.ev = evId; }
-SPECIES.find(q => q.id === 'jinglepup').mini = 1;   // the Present Catch minigame pet
+SPECIES.find(q => q.id === 'jinglepup').mini = 1;   // the Snow Battle minigame pet
 // Always add new animals at the END of this list. Version 5 briefly had Reef/Cave/Moon (36-53)
 // inserted before the Volcano animals (30-35); this is that order, used only to repair those saves.
 const V5_ORDER = [...SPECIES.slice(0, 30), ...SPECIES.slice(36, 54), ...SPECIES.slice(30, 36)];
@@ -2832,12 +2832,12 @@ async function startEvent(name, ms) {
 // and an event for `days` days: a boss every 10 minutes that drops shards, and a shard shop with event eggs.
 const DROPS = [
   { id: 'xmas26', at: 1797155115000, name: 'Christmas Update', emoji: '🎄', biome: 'Christmas Village', abuseMin: 60, days: 7,
-    game: 'Present Catch', pet: 'jinglepup', boss: 'Frost Giant',
+    game: 'Snow Battle', until: Date.UTC(2027, 2, 21), pet: 'jinglepup', boss: 'Frost Giant',
     eggs: [['E', 'Gift Egg', 120, 5], ['L', 'Holly Egg', 350, 3], ['M', 'Ornament Egg', 900, 2], ['D', 'Star Egg', 2500, 1]] },   // [rarity, name, shards, how many each player may buy]
 ];
 const DROP = DROPS[DROPS.length - 1];
 const XMAS = BIOMES.findIndex(b => b.name === DROP.biome);
-const eventEnd = () => DROP.at + DROP.days * 864e5;
+const eventEnd = () => DROP.until || DROP.at + DROP.days * 864e5;   // the Christmas event lasts the whole winter (until 21 March)
 const eventOn = () => Date.now() >= DROP.at && Date.now() < eventEnd();
 function evState() { if (!G.ev || typeof G.ev !== 'object' || G.ev.id !== DROP.id) G.ev = { id: DROP.id, shards: 0 }; G.ev.shards = Math.max(0, Math.floor(+G.ev.shards || 0)); return G.ev; }
 const timeLeft = ms => { ms = Math.max(0, ms); const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4), sec = Math.floor(ms % 6e4 / 1000);
@@ -3006,7 +3006,7 @@ function eventHTML() {
   const ev = evState(), sh = ev.shards, v = shardValue(), slot = bossSlot();
   const bossTxt = boss ? `The ${DROP.boss} is in the <b>${esc(bossWhere())}</b> right now! (${Math.max(0, Math.ceil(boss.hp))}/${BOSS_HP} HP)` : slot >= 0 && bossDoneHas(slot) ? `You beat this one! The next ${DROP.boss} comes in <b>${timeLeft(nextBossIn())}</b>.` : `The next ${DROP.boss} comes in <b>${timeLeft(nextBossIn())}</b>.`;
   return `<div class="cloud-box xmasbox"><p><b>${DROP.emoji} ${esc(DROP.name)}</b><br>New biome: <b>${esc(DROP.biome)}</b> (at the far end of the map). The event ends in <b>${timeLeft(eventEnd() - Date.now())}</b>.</p><b style="font-size:22px">❄️ ${fmt(sh)}</b></div>
-    <h3>🎁 ${DROP.game}</h3><div class="up"><span class="note">${ev.pet ? `You won your ${SPECIES[spIndex(DROP.pet)].name}! You can still play for fun (best: ${ev.best || 0}).` : `Play ${MINI_PLAYS} games to win a <b>${SPECIES[spIndex(DROP.pet)].name}</b>! It can only be won here. Games played: <b>${ev.plays || 0}/${MINI_PLAYS}</b>`}</span><div class="adm-btns"><button class="buy" data-ev="mini">Play</button></div></div>
+    <h3>❄️ ${DROP.game}</h3><div class="up"><span class="note">${ev.pet ? `You won your ${SPECIES[spIndex(DROP.pet)].name}! You can still play for fun (best: ${ev.best || 0}).` : `Beat elves, snowmen and winter animals for shards! Finish ${MINI_PLAYS} games to win a <b>${SPECIES[spIndex(DROP.pet)].name}</b> (only here). Games finished: <b>${ev.plays || 0}/${MINI_PLAYS}</b>`}</span><div class="adm-btns"><button class="buy" data-ev="mini">Play</button></div></div>
     <h3>❄️ ${DROP.boss}</h3><div class="up"><span class="note">${bossTxt} Beat it with your bat for ${BOSS_SHARDS} shards.</span></div>
     <h3>Shard Shop</h3><div class="up"><span class="note">Sell shards for $${fmt(v)} each (more when your pets earn more).</span>
       <div class="adm-btns"><button class="sell" data-ev="sell:1" ${sh < 1 ? 'disabled' : ''}>Sell 1</button><button class="sell" data-ev="sell:10" ${sh < 10 ? 'disabled' : ''}>Sell 10</button><button class="sell" data-ev="sell:all" ${sh < 1 ? 'disabled' : ''}>Sell all</button></div></div>
@@ -3033,8 +3033,15 @@ function eventAction(v) {
   save(); syncHud(); renderTab();
 }
 
-// ---------- the minigame: Present Catch ----------
-const MINI_TIME = 40, MINI_PLAYS = 50;   // the minigame pet is won by finishing this many games
+// ---------- the minigame: Snow Battle ----------
+// Snow falls, and elves, snowmen and winter animals run at you. Bonk them with your bat (Space, F or HIT) to win shards.
+// It lasts 5 minutes; the shards you win are yours straight away, even if you stop early.
+const MINI_TIME = 300, MINI_PLAYS = 5;   // the minigame pet is won by finishing this many games
+const SB_FOES = [
+  // [model, name, hp, speed, shards, size, chance]
+  ['elfcat', 'Elf', 1, 95, 1, 46, 34], ['xmaspenguin', 'Penguin', 2, 70, 1, 44, 22], ['g-snowman', 'Snowman', 3, 48, 2, 60, 20],
+  ['xmasreindeer', 'Reindeer', 3, 120, 2, 56, 12], ['polarcub', 'Polar Cub', 5, 60, 3, 58, 9], ['goldreindeer', 'Golden Reindeer', 6, 135, 6, 60, 3],
+];
 let mini = null;
 function giveEventPet(z) {
   const i = spIndex(DROP.pet), sp = SPECIES[i];
@@ -3043,104 +3050,155 @@ function giveEventPet(z) {
   G.found[sp.id] = (G.found[sp.id] || 0) + 1;
   return it;
 }
+const miniFresh = () => ({ st: 'play', x: 180, y: 260, fx: 1, step: 0, foes: [], pops: [], kills: 0, shards: 0, t: MINI_TIME, spawn: 1, flash: 0, stun: 0, inv: 0, swing: 0, cd: 0, tx: null, ty: null, last: performance.now() });
 function openMini(isDrop) {
   if (mini) return;
   modalOpen = true; joy = null; for (const k in keys) keys[k] = false;
   const ov = $('mini'); ov.hidden = false;
-  mini = { st: 'intro', isDrop, x: 180, items: [], score: 0, t: MINI_TIME, spawn: 0, keys: {}, flash: 0, last: performance.now() };
+  mini = Object.assign(miniFresh(), { st: 'intro', isDrop, keys: {} });
   miniScreen();
 }
 function miniScreen() {
   const ev = evState(), pet = SPECIES[spIndex(DROP.pet)];
   const intro = `${mini.isDrop ? `<h2>${DROP.emoji} The ${esc(DROP.name)} is here!</h2>
-      <ul class="mini-new"><li>🎁 A minigame: play it ${MINI_PLAYS} times to win the <b>${pet.name}</b> (only here!)</li><li>⚡ Admin abuse for everyone for ${DROP.abuseMin} minutes</li><li>🏔️ New biome: <b>${esc(DROP.biome)}</b> with new animals</li>
-      <li>❄️ For ${DROP.days} days: the <b>${DROP.boss}</b> comes every 10 minutes. Beat it for shards!</li><li>🛒 Shard Shop with event eggs and an Event Index</li></ul>` : `<h2>🎁 ${DROP.game}</h2>`}
-      <p class="note">Move the sled with ← → (or A D) or your finger. Presents +1, golden presents +3, coal −2. You have ${MINI_TIME} seconds!</p>
-      <p class="note">${ev.pet ? `You already won your ${pet.name}, so this one is just for fun.` : `Games played: <b>${ev.plays || 0}/${MINI_PLAYS}</b>. After ${MINI_PLAYS} games you win the ${pet.name}! Your best score decides its size: 20+ Big, 40+ Huge.`}</p>`;
+      <ul class="mini-new"><li>❄️ A minigame: <b>${DROP.game}</b>. Win shards, and finish it ${MINI_PLAYS} times to win the <b>${pet.name}</b> (only here!)</li><li>⚡ Admin abuse for everyone for ${DROP.abuseMin} minutes</li><li>🏔️ New biome: <b>${esc(DROP.biome)}</b> with new animals</li>
+      <li>❄️ All winter long: the <b>${DROP.boss}</b> comes every 10 minutes. Beat it for shards!</li><li>🛒 Shard Shop with event eggs and an Event Index</li></ul>` : `<h2>❄️ ${DROP.game}</h2>`}
+      <p class="note">A snowstorm starts and elves, snowmen and winter animals run at you! Move with WASD or the arrows (or tap where to go) and bonk them with <b>Space</b>, <b>F</b> or the <b>HIT</b> button. Every one you beat gives shards ❄️. Bigger ones need more hits but give more. It lasts 5 minutes.</p>
+      <p class="note">${ev.pet ? `You already won your ${pet.name}. Keep playing for shards!` : `Games finished: <b>${ev.plays || 0}/${MINI_PLAYS}</b>. Finish ${MINI_PLAYS} games to win the ${pet.name}! Your best score decides its size: 60+ Big, 120+ Huge.`}</p>`;
   $('miniTop').innerHTML = mini.st === 'intro' ? intro : '';
   $('miniCv').hidden = mini.st !== 'play';
   $('miniBtns').innerHTML = mini.st === 'intro' ? `<button class="buy" id="miniGo">Play!</button><button class="sell" id="miniNo">${mini.isDrop ? 'Later' : 'Close'}</button>`
+    : mini.st === 'play' ? `<button class="buy" id="miniHit" style="font-size:20px;padding:12px 34px">HIT</button><button class="sell" id="miniQuit">Stop</button>`
     : mini.st === 'end' ? `<button class="buy" id="miniAgain">Play again</button><button class="sell" id="miniNo">Done</button>` : '';
-  if ($('miniGo')) $('miniGo').onclick = () => { mini.st = 'play'; mini.last = performance.now(); miniScreen(); requestAnimationFrame(miniFrame); };
+  const go = () => { Object.assign(mini, miniFresh()); miniScreen(); requestAnimationFrame(miniFrame); };
+  if ($('miniGo')) $('miniGo').onclick = go;
+  if ($('miniAgain')) $('miniAgain').onclick = go;
   if ($('miniNo')) $('miniNo').onclick = closeMini;
-  if ($('miniAgain')) $('miniAgain').onclick = () => { Object.assign(mini, { st: 'play', x: 180, items: [], score: 0, t: MINI_TIME, spawn: 0, flash: 0, pop: null, tx: null, last: performance.now() }); miniScreen(); requestAnimationFrame(miniFrame); };
+  if ($('miniHit')) $('miniHit').addEventListener('pointerdown', ev => { ev.preventDefault(); miniSwing(); });
+  if ($('miniQuit')) $('miniQuit').onclick = () => endMini(true);
 }
 function closeMini() {
   if (!mini) return;
   const wasDrop = mini.isDrop; mini = null; $('mini').hidden = true; modalOpen = false; save(); syncHud();
   if (wasDrop) toast(DROP.emoji, 'Have fun with the update!', 'Tap the 🎄 Event button any time to play the minigame or visit the Shard Shop.');
 }
-function endMini() {
-  const ev = evState(), sc = Math.max(0, mini.score); mini.st = 'end';
+function endMini(stopped) {
+  const ev = evState(), sc = mini.kills; mini.st = 'end';
   ev.best = Math.max(ev.best || 0, sc);
-  if (!ev.pet) ev.plays = (ev.plays || 0) + 1;
+  if (!ev.pet && !stopped) ev.plays = (ev.plays || 0) + 1;
   let msg;
-  if (!ev.pet && ev.plays < MINI_PLAYS) {
-    const left = MINI_PLAYS - ev.plays, pc = Math.round(ev.plays / MINI_PLAYS * 100);
-    msg = `<p class="note">Game <b>${ev.plays}/${MINI_PLAYS}</b> done! Play <b>${left}</b> more time${left > 1 ? 's' : ''} to win the ${SPECIES[spIndex(DROP.pet)].name}.</p>
+  if (!ev.pet && (ev.plays || 0) < MINI_PLAYS) {
+    const left = MINI_PLAYS - (ev.plays || 0), pc = Math.round((ev.plays || 0) / MINI_PLAYS * 100);
+    msg = `<p class="note">${stopped ? 'You stopped early, so this game does not count for the pet.' : `Game <b>${ev.plays}/${MINI_PLAYS}</b> done!`} Finish <b>${left}</b> more game${left > 1 ? 's' : ''} to win the ${SPECIES[spIndex(DROP.pet)].name}.</p>
       <div style="height:14px;border-radius:7px;background:#EDE4D3;overflow:hidden;margin:6px 0"><div style="height:100%;width:${pc}%;background:linear-gradient(90deg,#E8402C,#2FA35A)"></div></div>
-      <p class="note">Best score so far: ${ev.best} (20+ = Big pet, 40+ = Huge pet)</p>`;
+      <p class="note">Best score so far: ${ev.best} (60+ = Big pet, 120+ = Huge pet)</p>`;
   } else if (!ev.pet) {
-    const z = ev.best >= 40 ? 2 : ev.best >= 20 ? 1 : 0, it = giveEventPet(z);
+    const z = ev.best >= 120 ? 2 : ev.best >= 60 ? 1 : 0, it = giveEventPet(z);
     ev.pet = 1; sfx.hatch(true);
     msg = `<div class="mini-win">${modelTag(DROP.pet, 'em')}<div><b>You won a ${esc(petName(it))}!</b><br><span class="note">${G.pen.includes(it) ? 'It is in your pen.' : 'Your pen is full, so it went into your bag.'}</span></div></div>`;
     toast(DROP.pet, `You won a ${petName(it)}!`, 'Only the minigame gives this pet.', false, true, 'mythic');
   } else msg = `<p class="note">Your best score: ${ev.best}. Your ${SPECIES[spIndex(DROP.pet)].name} is already yours!</p>`;
-  save(); syncHud(); miniScreen(); $('miniTop').innerHTML = `<h2>Time's up! Score: ${sc}</h2>${msg}`;
+  save(); syncHud(); miniScreen();
+  $('miniTop').innerHTML = `<h2>${stopped ? 'Stopped!' : "Time's up!"} You beat ${sc}</h2><p style="font-size:20px;margin:4px 0"><b>+${fmt(mini.shards)} ❄️ shards</b></p>${msg}`;
+}
+function miniSwing() {
+  if (!mini || mini.st !== 'play' || mini.cd > 0) return;
+  mini.cd = .3; mini.swing = .28; sfx.swing();
+  // everything in front of you (and a little behind) gets bonked
+  let hit = false;
+  for (const f of mini.foes) {
+    const dx = f.x - mini.x, dy = f.y - mini.y;
+    if (f.hp <= 0 || Math.hypot(dx, dy) > 62 + f.s * .25 || dx * mini.fx < -18) continue;
+    hit = true; f.hp--; f.hurt = .2; f.x += Math.sign(dx || mini.fx) * 26; f.y += Math.sign(dy) * 8;
+    if (f.hp <= 0) {
+      const D = SB_FOES[f.k]; mini.kills++; mini.shards += D[4];
+      const ev = evState(); ev.shards = (ev.shards || 0) + D[4];
+      mini.pops.push({ x: f.x, y: f.y - f.s * .6, t: .9, txt: '+' + D[4] + ' ❄️', col: '#BFE6FF' });
+      for (let k = 0; k < 10; k++) mini.pops.push({ x: f.x, y: f.y - 20, vx: rand(-90, 90), vy: rand(-140, -30), t: .6, flake: 1 });
+    }
+  }
+  if (hit) sfx.bonk();
 }
 function miniFrame(now) {
   if (!mini || mini.st !== 'play') return;
   const dt = Math.min(.05, (now - mini.last) / 1000); mini.last = now;
-  const c = $('miniCv'), x = c.getContext('2d'), Wm = 360, Hm = 480;
-  mini.t -= dt; if (mini.t <= 0) { endMini(); return; }
-  const mv = (mini.keys.arrowright || mini.keys.d ? 1 : 0) - (mini.keys.arrowleft || mini.keys.a ? 1 : 0);
-  if (mv) mini.x = clamp(mini.x + mv * 380 * dt, 34, Wm - 34);
-  if (mini.tx != null) mini.x += clamp(mini.tx - mini.x, -520 * dt, 520 * dt);
+  const c = $('miniCv'), x = c.getContext('2d'), Wm = 360, Hm = 480, tt = now / 1000;
+  mini.t -= dt; if (mini.t <= 0) { mini.t = 0; endMini(false); return; }
+  mini.cd = Math.max(0, mini.cd - dt); mini.swing = Math.max(0, mini.swing - dt); mini.stun = Math.max(0, mini.stun - dt); mini.inv = Math.max(0, mini.inv - dt);
+  if (mini.keys[' '] || mini.keys.f) miniSwing();
+  // moving
+  let mx = (mini.keys.arrowright || mini.keys.d ? 1 : 0) - (mini.keys.arrowleft || mini.keys.a ? 1 : 0), my = (mini.keys.arrowdown || mini.keys.s ? 1 : 0) - (mini.keys.arrowup || mini.keys.w ? 1 : 0);
+  if (!mx && !my && mini.tx != null) { const dx = mini.tx - mini.x, dy = mini.ty - mini.y, d = Math.hypot(dx, dy); if (d > 6) { mx = dx / d; my = dy / d; } }
+  const mm = Math.hypot(mx, my) || 1, moving = (mx || my) && mini.stun <= 0;
+  if (moving) { mini.x = clamp(mini.x + mx / mm * 210 * dt, 20, Wm - 20); mini.y = clamp(mini.y + my / mm * 210 * dt, 70, Hm - 16); mini.step += dt * 12; if (Math.abs(mx) > .1) mini.fx = Math.sign(mx); }
+  // more and tougher ones come as time goes on
   const prog = 1 - mini.t / MINI_TIME;
   mini.spawn -= dt;
-  if (mini.spawn <= 0) {
-    mini.spawn = .62 - prog * .32;
-    const roll = Math.random(), kind = roll < .1 ? 'gold' : roll < .32 ? 'coal' : 'gift';
-    mini.items.push({ x: rand(24, Wm - 24), y: -20, v: 150 + prog * 190 + rand(0, 50), kind, col: ['#E8402C', '#2FA35A', '#3FA8F0', '#B06AE8'][Math.floor(Math.random() * 4)], rot: rand(-.4, .4) });
+  if (mini.spawn <= 0 && mini.foes.length < 6 + Math.floor(prog * 8)) {
+    mini.spawn = 1.5 - prog * .9;
+    let r = Math.random() * SB_FOES.reduce((a, f, i) => a + f[6] * (i > 2 ? .5 + prog : 1), 0), k = 0;
+    for (; k < SB_FOES.length - 1; k++) { r -= SB_FOES[k][6] * (k > 2 ? .5 + prog : 1); if (r < 0) break; }
+    const D = SB_FOES[k], side = Math.floor(Math.random() * 4);
+    const fx = side === 0 ? -30 : side === 1 ? Wm + 30 : rand(20, Wm - 20), fy = side === 2 ? 50 : side === 3 ? Hm + 30 : rand(80, Hm - 20);
+    mini.foes.push({ k, x: fx, y: fy, hp: D[2], s: D[5], v: D[3] * (1 + prog * .35), hurt: 0, ph: Math.random() * 6 });
   }
-  for (const it of mini.items) {
-    it.y += it.v * dt;
-    if (!it.done && it.y > Hm - 70 && it.y < Hm - 30 && Math.abs(it.x - mini.x) < 46) {
-      it.done = true; const g = it.kind === 'gold' ? 3 : it.kind === 'coal' ? -2 : 1; mini.score = Math.max(0, mini.score + g);
-      mini.pop = { x: it.x, y: Hm - 90, t: .7, txt: (g > 0 ? '+' : '') + g, col: g > 0 ? '#FFD23F' : '#FF5A4A' };
-      if (g < 0) { mini.flash = .25; sfx.caught(); } else sfx.grab();
+  for (const f of mini.foes) {
+    if (f.hp <= 0) continue;
+    f.hurt = Math.max(0, f.hurt - dt);
+    const dx = mini.x - f.x, dy = mini.y - f.y, d = Math.hypot(dx, dy) || 1;
+    if (d > 22) { f.x += dx / d * f.v * dt; f.y += dy / d * f.v * dt; f.ph += dt * 9; }
+    // a foe that reaches you knocks you back for a moment
+    if (d < 24 && mini.inv <= 0) { mini.stun = .35; mini.inv = 1.2; mini.flash = .3; sfx.caught(); mini.x = clamp(mini.x - dx / d * 40, 20, Wm - 20); mini.y = clamp(mini.y - dy / d * 40, 70, Hm - 16); }
+  }
+  // foes don't stack on each other
+  for (let i = 0; i < mini.foes.length; i++) for (let j = i + 1; j < mini.foes.length; j++) { const a = mini.foes[i], b = mini.foes[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, min = (a.s + b.s) * .3; if (d < min) { const p = (min - d) / 2; a.x -= dx / d * p; a.y -= dy / d * p; b.x += dx / d * p; b.y += dy / d * p; } }
+  mini.foes = mini.foes.filter(f => f.hp > 0);
+  // drawing: a snowy field in a snowstorm
+  const gr = x.createLinearGradient(0, 0, 0, Hm); gr.addColorStop(0, '#DCEBF5'); gr.addColorStop(1, '#F6FAFD'); x.fillStyle = gr; x.fillRect(0, 0, Wm, Hm);
+  x.fillStyle = 'rgba(160,190,215,.35)'; for (let k = 0; k < 9; k++) { x.beginPath(); x.ellipse((k * 131) % Wm, 70 + (k * 89) % (Hm - 80), 40, 12, 0, 0, 7); x.fill(); }
+  for (const [px, py] of [[30, 110], [330, 160], [40, 400], [320, 430]]) { x.fillStyle = '#7A4A26'; x.fillRect(px - 3, py + 8, 6, 10); [[18, 8, '#1E7A3A'], [14, -4, '#24904A'], [9, -15, '#2CA458']].forEach(([w, yy, col]) => { x.fillStyle = col; x.beginPath(); x.moveTo(px - w, py + yy + 6); x.lineTo(px, py + yy - 14); x.lineTo(px + w, py + yy + 6); x.closePath(); x.fill(); }); x.fillStyle = '#FFFFFF'; x.beginPath(); x.arc(px - 6, py - 4, 3, 0, 7); x.arc(px + 7, py + 8, 3, 0, 7); x.fill(); }
+  const all = mini.foes.map(f => ({ y: f.y, f })).concat([{ y: mini.y, me: 1 }]).sort((a, b) => a.y - b.y);
+  for (const o of all) {
+    if (o.me) {
+      if (mini.inv > 0 && Math.floor(tt * 20) % 2) continue;
+      x.save(); x.translate(mini.x, mini.y); x.scale(.8, .8);
+      drawKid(0, 0, mini.fx, !!moving, mini.step, null, Object.assign(myLook(), { bat: mini.swing ? 1 - mini.swing / .28 : -1 }), tt, 0, x);
+      x.restore(); continue;
     }
+    const f = o.f, D = SB_FOES[f.k], img = modelImg(D[0]), s = f.s, bob = Math.abs(Math.sin(f.ph)) * 3;
+    x.fillStyle = 'rgba(0,0,0,.15)'; x.beginPath(); x.ellipse(f.x, f.y + 2, s * .3, s * .1, 0, 0, 7); x.fill();
+    x.save(); x.translate(f.x, f.y - bob); x.scale(mini.x < f.x ? -1 : 1, 1); x.rotate(Math.sin(f.ph) * .08);
+    x.drawImage(img, -s / 2, -s * .84, s, s); x.restore();
+    if (f.hurt > 0) { x.globalAlpha = f.hurt * 3; x.fillStyle = '#FFFFFF'; x.beginPath(); x.arc(f.x, f.y - s * .4, s * .36, 0, 7); x.fill(); x.globalAlpha = 1; }
+    if (D[2] > 1) { const w = s * .6; x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(f.x - w / 2, f.y - s * .9, w, 5); x.fillStyle = '#FF5A4A'; x.fillRect(f.x - w / 2, f.y - s * .9, w * f.hp / D[2], 5); }
   }
-  mini.items = mini.items.filter(it => !it.done && it.y < Hm + 30);
-  // draw
-  const gr = x.createLinearGradient(0, 0, 0, Hm); gr.addColorStop(0, '#1E2A5A'); gr.addColorStop(1, '#4A6AA8'); x.fillStyle = gr; x.fillRect(0, 0, Wm, Hm);
-  x.fillStyle = 'rgba(255,255,255,.8)'; for (let k = 0; k < 40; k++) { const sx = (k * 97 + now * .02 * (1 + k % 3)) % Wm, sy = (k * 53 + now * .05 * (1 + k % 2)) % Hm; x.beginPath(); x.arc(sx, sy, 1.5 + k % 2, 0, 7); x.fill(); }
-  x.fillStyle = '#F2F7FB'; x.fillRect(0, Hm - 34, Wm, 34);
-  for (const it of mini.items) {
-    x.save(); x.translate(it.x, it.y); x.rotate(it.rot);
-    if (it.kind === 'coal') { x.fillStyle = '#2B2B33'; x.beginPath(); for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283, rr = 15 * (k % 2 ? .8 : 1); x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } x.closePath(); x.fill(); x.fillStyle = '#4A4A55'; x.beginPath(); x.arc(-4, -4, 4, 0, 7); x.fill(); }
-    else { const s2 = it.kind === 'gold' ? 17 : 15; x.fillStyle = it.kind === 'gold' ? '#FFD23F' : it.col; x.fillRect(-s2, -s2, s2 * 2, s2 * 2); x.fillStyle = it.kind === 'gold' ? '#FFFFFF' : '#FFD23F'; x.fillRect(-3, -s2, 6, s2 * 2); x.fillRect(-s2, -3, s2 * 2, 6);
-      x.beginPath(); x.ellipse(-6, -s2 - 3, 6, 4, -.5, 0, 7); x.ellipse(6, -s2 - 3, 6, 4, .5, 0, 7); x.fill(); if (it.kind === 'gold') { x.shadowColor = '#FFE066'; x.shadowBlur = 12; x.strokeStyle = '#FFF6C8'; x.strokeRect(-s2, -s2, s2 * 2, s2 * 2); x.shadowBlur = 0; } }
-    x.restore();
+  // falling snow (heavier later)
+  x.fillStyle = 'rgba(255,255,255,.95)';
+  const nf = 50 + Math.floor(prog * 50);
+  for (let k = 0; k < nf; k++) { const sx = (k * 97 + tt * 22 * (1 + k % 3) + Math.sin(tt + k) * 10) % Wm, sy = (k * 53 + tt * 60 * (1 + k % 2)) % Hm; x.beginPath(); x.arc(sx, sy, 1.5 + k % 3, 0, 7); x.fill(); }
+  x.strokeStyle = 'rgba(140,170,200,.6)'; x.lineWidth = 1;
+  for (const p of mini.pops) {
+    p.t -= dt;
+    if (p.flake) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; x.globalAlpha = Math.max(0, p.t / .6); x.fillStyle = '#FFFFFF'; x.beginPath(); x.arc(p.x, p.y, 3, 0, 7); x.fill(); x.stroke(); }
+    else { x.globalAlpha = Math.max(0, p.t / .9); x.font = 'bold 20px system-ui, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#2A5A8A'; x.fillText(p.txt, p.x, p.y - (.9 - p.t) * 40); }
+    x.globalAlpha = 1;
   }
-  // the sled
-  const sx = mini.x, sy = Hm - 50;
-  x.fillStyle = '#B8322A'; x.beginPath(); x.moveTo(sx - 44, sy - 14); x.lineTo(sx + 40, sy - 14); x.quadraticCurveTo(sx + 50, sy - 14, sx + 46, sy + 2); x.lineTo(sx - 44, sy + 2); x.closePath(); x.fill();
-  x.strokeStyle = '#FFD23F'; x.lineWidth = 4; x.beginPath(); x.moveTo(sx - 46, sy + 10); x.lineTo(sx + 44, sy + 10); x.quadraticCurveTo(sx + 58, sy + 10, sx + 54, sy - 4); x.stroke();
-  x.lineWidth = 3; x.beginPath(); x.moveTo(sx - 30, sy + 2); x.lineTo(sx - 30, sy + 10); x.moveTo(sx + 26, sy + 2); x.lineTo(sx + 26, sy + 10); x.stroke();
-  if (mini.pop) { mini.pop.t -= dt; x.globalAlpha = Math.max(0, mini.pop.t / .7); x.font = 'bold 26px system-ui, sans-serif'; x.textAlign = 'center'; x.fillStyle = mini.pop.col; x.fillText(mini.pop.txt, mini.pop.x, mini.pop.y - (.7 - mini.pop.t) * 40); x.globalAlpha = 1; if (mini.pop.t <= 0) mini.pop = null; }
+  mini.pops = mini.pops.filter(p => p.t > 0);
   if (mini.flash > 0) { mini.flash -= dt; x.fillStyle = `rgba(255,60,60,${mini.flash})`; x.fillRect(0, 0, Wm, Hm); }
-  x.font = 'bold 22px system-ui, sans-serif'; x.textAlign = 'left'; x.fillStyle = '#FFFFFF'; x.fillText('🎁 ' + mini.score, 12, 30);
-  x.textAlign = 'right'; x.fillText('⏱ ' + Math.ceil(mini.t), Wm - 12, 30);
+  // top bar
+  x.fillStyle = 'rgba(20,40,80,.75)'; x.fillRect(0, 0, Wm, 44);
+  x.font = 'bold 20px system-ui, sans-serif'; x.textAlign = 'left'; x.fillStyle = '#FFFFFF'; x.fillText('❄️ ' + mini.shards + '   💥 ' + mini.kills, 12, 29);
+  const left = Math.ceil(mini.t); x.textAlign = 'right'; x.fillText('⏱ ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'), Wm - 12, 29);
   requestAnimationFrame(miniFrame);
 }
-addEventListener('keydown', ev => { if (!mini) return; ev.stopPropagation(); mini.keys[ev.key.toLowerCase()] = true; if (ev.key.startsWith('Arrow') || ev.key === ' ') ev.preventDefault(); if (ev.key === 'Escape' && mini.st !== 'play') closeMini(); }, true);
+addEventListener('keydown', ev => { if (!mini) return; ev.stopPropagation(); mini.keys[ev.key.toLowerCase()] = true; if (!ev.repeat && (ev.key === ' ' || ev.key.toLowerCase() === 'f')) miniSwing(); if (ev.key.startsWith('Arrow') || ev.key === ' ') ev.preventDefault(); if (ev.key === 'Escape' && mini.st !== 'play') closeMini(); }, true);
 addEventListener('keyup', ev => { if (mini) { ev.stopPropagation(); mini.keys[ev.key.toLowerCase()] = false; } }, true);
 {
-  const mc = $('miniCv'), tgt = ev => { if (!mini) return; const r = mc.getBoundingClientRect(); mini.tx = clamp((ev.clientX - r.left) / r.width * 360, 34, 326); };
+  // tap or drag on the field: walk there
+  const mc = $('miniCv'), tgt = ev => { if (!mini) return; const r = mc.getBoundingClientRect(); mini.tx = clamp((ev.clientX - r.left) / r.width * 360, 20, 340); mini.ty = clamp((ev.clientY - r.top) / r.height * 480, 70, 464); };
   mc.addEventListener('pointerdown', ev => { mc.setPointerCapture(ev.pointerId); tgt(ev); });
   mc.addEventListener('pointermove', ev => { if (ev.buttons || ev.pointerType !== 'mouse') tgt(ev); });
-  mc.addEventListener('pointerup', () => { if (mini) mini.tx = null; });
+  mc.addEventListener('pointerup', () => { if (mini) mini.tx = mini.ty = null; });
 }
 // when a new update was dropped, show what is new and the minigame (once per drop)
 function dropPopup() {
@@ -3305,7 +3363,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 126;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 127;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
