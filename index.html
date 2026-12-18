@@ -1699,7 +1699,7 @@ function updateGuards(dt) {
       let tx, ty, sp;
       if (g.st === 'chase') {
         tx = player.x; ty = player.y; sp = GD.speed;
-        if (d < 30 && player.invuln <= 0) { caught({ guard: GD }, g); return; }
+        if (d < 40 && player.invuln <= 0) { caught({ guard: GD }, g); return; }
       } else if (g.st === 'fetch') {
         const e = loose.find(o => o.id === g.fetchId);
         if (!e || zoneAt(e.x) === 'hub') { g.st = 'return'; g.fetchId = null; continue; }
@@ -1730,7 +1730,7 @@ function updateGuards(dt) {
       const step = Math.min(m, sp * dt), n = Math.max(1, Math.ceil(step / 14));
       for (let q = 0; q < n; q++) { g.x += dx / m * step / n; g.y += dy / m * step / n; pushOut(g, 20); }
       // a very fast guardian can reach you within one frame: check again after it moved
-      if (g.st === 'chase' && player.invuln <= 0 && dist(player.x, player.y, g.x, g.y) < 30) { caught({ guard: GD }, g); return; }
+      if (g.st === 'chase' && player.invuln <= 0 && dist(player.x, player.y, g.x, g.y) < 40) { caught({ guard: GD }, g); return; }
       if (Math.abs(dx) > 2) g.fx = Math.sign(dx);
       g.x = clamp(g.x, HOME_W + 20, WORLD_W - 20); g.y = clamp(g.y, 20, BH - 20);
       g.alert = Math.max(0, g.alert - dt);
@@ -3425,7 +3425,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 131;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 132;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -5794,11 +5794,40 @@ function mutImg(key, tier, mut) {
 }
 function modelURL(key, tier = 0, mut = null) { const ck = key + '|' + tier + '|' + (mut || ''); return modelUrlCache[ck] || (modelUrlCache[ck] = (mut && mutOk(mut) ? mutImg(key, tier, mut) : tier ? fusedImg(key, tier) : modelImg(key)).toDataURL()); }
 // draws a model so its feet land at (x, footY)
-function drawModel(key, x, footY, size, flip = 1, glow = null, tier = 0, rot = 0, sx = 1, sy = 1, mut = null, walk = null) {
+// guardians get their own boss skin: a fur/scale texture, deep shading, a rim light and a thick dark outline
+const guardSkinCache = {};
+function guardImg(key) {
+  if (guardSkinCache[key]) return guardSkinCache[key];
+  const src = modelImg(key), c = document.createElement('canvas'); c.width = c.height = 192;
+  const x = c.getContext('2d');
+  x.drawImage(src, 0, 0);
+  x.globalCompositeOperation = 'source-atop';
+  // texture: little overlapping scales / tufts all over the body
+  const R = seeded(hashStr('skin:' + key));
+  for (let yy = 0; yy < 192; yy += 7) for (let xx = (yy / 7) % 2 ? 0 : 4; xx < 192; xx += 8) {
+    x.strokeStyle = 'rgba(0,0,0,.16)'; x.lineWidth = 1.3; x.beginPath(); x.arc(xx + R() * 2, yy + R() * 2, 4, .2, Math.PI - .2); x.stroke();
+    x.strokeStyle = 'rgba(255,255,255,.13)'; x.lineWidth = 1; x.beginPath(); x.arc(xx + R() * 2, yy - 1.5 + R() * 2, 3, Math.PI + .5, -.5); x.stroke();
+  }
+  // deep shading: lit from the top, dark underneath
+  const bb = alphaBox(src), g = x.createLinearGradient(0, bb.top, 0, bb.bottom);
+  g.addColorStop(0, 'rgba(255,255,255,.28)'); g.addColorStop(.35, 'rgba(255,255,255,0)'); g.addColorStop(.7, 'rgba(0,0,0,.08)'); g.addColorStop(1, 'rgba(0,0,0,.38)');
+  x.fillStyle = g; x.fillRect(0, 0, 192, 192);
+  // a cool rim light along the front
+  const rg = x.createLinearGradient(bb.right - 26, 0, bb.right, 0); rg.addColorStop(0, 'rgba(255,255,255,0)'); rg.addColorStop(1, 'rgba(210,235,255,.35)');
+  x.fillStyle = rg; x.fillRect(0, 0, 192, 192);
+  // a thick dark outline around the whole guardian
+  x.globalCompositeOperation = 'destination-over';
+  const sil = document.createElement('canvas'); sil.width = sil.height = 192; const sx2 = sil.getContext('2d');
+  sx2.drawImage(src, 0, 0); sx2.globalCompositeOperation = 'source-in'; sx2.fillStyle = '#1A120C'; sx2.fillRect(0, 0, 192, 192);
+  for (let a = 0; a < 12; a++) x.drawImage(sil, Math.cos(a / 12 * 6.283) * 2.6, Math.sin(a / 12 * 6.283) * 2.6);
+  x.globalCompositeOperation = 'source-over';
+  return (guardSkinCache[key] = c);
+}
+function drawModel(key, x, footY, size, flip = 1, glow = null, tier = 0, rot = 0, sx = 1, sy = 1, mut = null, walk = null, skin = false) {
   ctx.save(); ctx.translate(x, footY); ctx.rotate(rot); ctx.scale(flip * sx, sy); ctx.translate(0, -size * 0.34);
   if (glow === 'RAINBOW') glow = rainbow(performance.now() / 1000);
   if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 18; }
-  const img = mut && mutOk(mut) ? mutImg(key, tier, mut) : tier ? fusedImg(key, tier) : modelImg(key);
+  const img = skin ? guardImg(key) : mut && mutOk(mut) ? mutImg(key, tier, mut) : tier ? fusedImg(key, tier) : modelImg(key);
   if (walk === null || !Number.isFinite(walk)) ctx.drawImage(img, -size / 2, -size / 2, size, size);
   else drawWalking(img, key, size, walk);
   ctx.restore();
@@ -6327,6 +6356,7 @@ function drawGate(i) {
   if (!night && zones[i] && zones[i].eggs.some(e => e.r === 'T')) for (const sy of [BH * .2, BH * .5, BH * .8]) label('🩵 ETERNAL egg inside!', x, sy - 44, 16, '#9FF2FF');
   if (!night && zones[i] && zones[i].eggs.some(e => e.r === 'S')) for (const sy of [BH * .2, BH * .5, BH * .8]) label('🟣 SECRET egg inside!', x, sy - 84, 16, '#D9B8FF');
 }
+const GUARD_SIZE = 135;   // guardians are big (they were 88)
 function drawGuard(g, B0, z, t) {
   const B = g.def ? { guard: g.def } : B0;
   if (g.st !== 'chase') {
@@ -6335,16 +6365,16 @@ function drawGuard(g, B0, z, t) {
     ctx.globalAlpha = theirs ? 1 : .4;
     ctx.beginPath(); ctx.arc(g.x, g.y, B.guard.seeCarry, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
   }
-  ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(g.x, g.y + 18, 22, 7, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(g.x, g.y + 18, 40, 12, 0, 0, 7); ctx.fill();
   const gmv = g.st === 'chase' || g.st === 'fetch' || g.st === 'return', legs = gmv && !/shark|ghost|griffin|thunder|snowman/.test(B.guard.m), waddle = gmv && !legs && /snowman/.test(B.guard.m);
   const hop = legs ? Math.abs(Math.cos(t * (g.st === 'chase' ? 16 : 9))) * 2 : g.st === 'chase' ? Math.abs(Math.sin(t * 18)) * 5 : Math.abs(Math.sin(t * 6)) * 2;
   const shk = g.st === 'wait' && !reduce ? Math.sin(t * 50) * 3 : 0;
-  drawModel(B.guard.m, g.x + shk, g.y + 18 - hop, 88, g.fx >= 0 ? 1 : -1, null, 0, waddle ? Math.sin(t * (g.st === 'chase' ? 16 : 9)) * .12 : 0, 1, 1, null, legs ? t * (g.st === 'chase' ? 16 : 9) : null);
-  if (g.carry) drawEgg(g.x + shk, g.y - 54 - hop, EGG_W * EGG_SIZES[g.carry.es || 0].scale, g.carry.r, B.egg, t, g.carry.sid, g.carry.mut);
+  drawModel(B.guard.m, g.x + shk, g.y + 18 - hop, GUARD_SIZE, g.fx >= 0 ? 1 : -1, g.st === 'chase' ? `rgba(255,60,40,${.75 + .25 * Math.sin(t * 10)})` : 'rgba(255,240,200,.55)', 0, waddle ? Math.sin(t * (g.st === 'chase' ? 16 : 9)) * .12 : 0, 1, 1, null, legs ? t * (g.st === 'chase' ? 16 : 9) : null, true);
+  if (g.carry) drawEgg(g.x + shk, g.y - 92 - hop, EGG_W * EGG_SIZES[g.carry.es || 0].scale, g.carry.r, B.egg, t, g.carry.sid, g.carry.mut);
   if (g.st === 'chase' || g.st === 'wait') {
-    ctx.fillStyle = g.st === 'wait' ? '#F2B418' : '#E8402C'; ctx.beginPath(); ctx.arc(g.x, g.y - 60, 12 + g.alert * 6, 0, 7); ctx.fill();
-    if (g.st === 'wait') { ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(g.x, g.y - 60, 20, -Math.PI / 2, -Math.PI / 2 + Math.max(0, g.wait) * 6.283); ctx.stroke(); }
-    ctx.fillStyle = '#fff'; ctx.font = '18px "Lilita One", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', g.x, g.y - 53);
+    ctx.fillStyle = g.st === 'wait' ? '#F2B418' : '#E8402C'; ctx.beginPath(); ctx.arc(g.x, g.y - 112, 14 + g.alert * 6, 0, 7); ctx.fill();
+    if (g.st === 'wait') { ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(g.x, g.y - 112, 22, -Math.PI / 2, -Math.PI / 2 + Math.max(0, g.wait) * 6.283); ctx.stroke(); }
+    ctx.fillStyle = '#fff'; ctx.font = '18px "Lilita One", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', g.x, g.y - 105);
   }
 }
 function drawGrabPrompt(e, t, word = 'grab') {
