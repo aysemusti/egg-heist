@@ -1637,7 +1637,6 @@ function caught(B, catcher) {
   // close to home, the guardian takes the egg straight out of your hands (it never lies on the ground,
   // so nobody can grab it at the same moment and it can't be copied in a party)
   if (lost && !far && catcher && !catcher.wild) { catcher.carry = { r: lost.r, es: lost.es || 0, sid: lost.sid, b: lost.b, mut: lost.mut }; catcher.st = 'return'; catcher.fetchId = null; player.carry = null; }
-  if (lost && far) { knock(dir, `The ${B.guard.name.toLowerCase()} hit you!`, `You're too far from its home, so it can't take your egg. You kept it!`, B.guard.m, power, true); return; }
   knock(dir, `The ${B.guard.name.toLowerCase()} hit you!`, lost ? (far ? `You dropped the egg, but it's too far from its home to take it. Grab it again!` : `The ${B.guard.name.toLowerCase()} grabbed the ${RAR[lost.r].name.toLowerCase()} egg back!`) : 'Ouch!', B.guard.m, power);
 }
 
@@ -1699,7 +1698,7 @@ function updateGuards(dt) {
       let tx, ty, sp;
       if (g.st === 'chase') {
         tx = player.x; ty = player.y; sp = GD.speed;
-        if (d < 40 && player.invuln <= 0) { caught({ guard: GD }, g); return; }
+        if (d < 35 && player.invuln <= 0) { caught({ guard: GD }, g); return; }
       } else if (g.st === 'fetch') {
         const e = loose.find(o => o.id === g.fetchId);
         if (!e || zoneAt(e.x) === 'hub') { g.st = 'return'; g.fetchId = null; continue; }
@@ -1730,7 +1729,7 @@ function updateGuards(dt) {
       const step = Math.min(m, sp * dt), n = Math.max(1, Math.ceil(step / 14));
       for (let q = 0; q < n; q++) { g.x += dx / m * step / n; g.y += dy / m * step / n; pushOut(g, 20); }
       // a very fast guardian can reach you within one frame: check again after it moved
-      if (g.st === 'chase' && player.invuln <= 0 && dist(player.x, player.y, g.x, g.y) < 40) { caught({ guard: GD }, g); return; }
+      if (g.st === 'chase' && player.invuln <= 0 && dist(player.x, player.y, g.x, g.y) < 35) { caught({ guard: GD }, g); return; }
       if (Math.abs(dx) > 2) g.fx = Math.sign(dx);
       g.x = clamp(g.x, HOME_W + 20, WORLD_W - 20); g.y = clamp(g.y, 20, BH - 20);
       g.alert = Math.max(0, g.alert - dt);
@@ -3425,7 +3424,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 132;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 133;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -4785,15 +4784,20 @@ const MODELS = {
     h.eye(27, -25, 2.8);
     [[-16, -2], [-4, 0], [4, -4], [-10, 8], [30, -16]].forEach(([x, y]) => h.dot(x, y, 1.8, '#FFFFFF'));
   },
-  'g-shark': (h) => {
-    h.P([[-30, 6], [-52, -16], [-44, 6], [-52, 26]], '#6A7F96');
-    h.P([[-8, -6], [2, -32], [12, -6]], '#6A7F96');
-    h.E(-2, 8, 36, 15, 0, '#7A8FA6'); h.F(4, 15, 28, 6, 0, '#E6EEF5');
-    h.P([[4, 16], [16, 30], [18, 16]], '#6A7F96');
-    [14, 18, 22].forEach(x => h.line([[x, 2], [x - 2, 10]], '#4E5F72', 2));
-    h.line([[24, 14], [40, 12]], '#2B2219', 2.5);
-    [27, 32, 37].forEach(x => h.tri(x, 13, 3.5, 3.5, '#FFFFFF'));
-    h.eye(28, 2, 2.8); h.brow(23, -3, 33, 0);
+  'g-shark': (h, x) => {
+    h.B(c => { c.moveTo(-34, 6); c.quadraticCurveTo(-46, -6, -56, -24); c.quadraticCurveTo(-48, 4, -54, 30); c.quadraticCurveTo(-44, 16, -34, 12); }, '#5F7FA0');
+    h.P([[-6, 16], [-16, 31], [4, 18]], '#4E6C8C');
+    h.B(c => { c.moveTo(-14, -4); c.quadraticCurveTo(-8, -26, 6, -37); c.quadraticCurveTo(1, -18, 10, -5); }, '#5F7FA0');
+    h.B(c => { c.moveTo(-38, 8); c.quadraticCurveTo(-20, -10, 10, -9); c.quadraticCurveTo(36, -7, 47, 7); c.quadraticCurveTo(37, 22, 10, 24); c.quadraticCurveTo(-20, 24, -38, 10); }, '#6F93B8');
+    x.beginPath(); x.moveTo(-31, 12); x.quadraticCurveTo(0, 9, 45, 9); x.quadraticCurveTo(35, 21, 10, 22.5); x.quadraticCurveTo(-16, 23, -31, 12); x.fillStyle = '#EEF4FA'; x.fill();
+    h.F(2, -3, 22, 3, -.05, 'rgba(255,255,255,.28)');
+    [14, 18, 22].forEach(gx => h.line([[gx, -1], [gx - 2, 11]], '#3E5878', 1.8));
+    h.B(c => { c.moveTo(27, 13); c.quadraticCurveTo(36, 22, 45, 11); c.quadraticCurveTo(36, 15, 27, 13); }, '#C2455A');
+    [31, 35, 39, 42].forEach(tx => h.tri(tx, 12.4, 2.6, 3, '#FFFFFF'));
+    [32, 36, 40].forEach(tx => h.PF([[tx - 1.3, 18.5], [tx, 15.3], [tx + 1.3, 18.5]], '#FFFFFF'));
+    h.P([[6, 18], [-3, 36], [18, 20]], '#5F7FA0');
+    h.C(31, 2, 3.4, '#1E1A16'); h.dot(32, .8, 1.2, '#FFFFFF'); h.brow(25, -4, 35, -1.5);
+    h.dot(42, 3, 1.1, '#2B3F55');
   },
   'g-spider': (h) => {
     for (let i = 0; i < 8; i++) { const bx = -16 + i * 4.5, o = i - 3.5; h.L([[bx, 8], [bx + o * 8, -10 - (i % 2) * 8], [bx + o * 13, 40]], i % 2 ? '#2B2230' : '#3A2E48', 3); }
@@ -6356,7 +6360,7 @@ function drawGate(i) {
   if (!night && zones[i] && zones[i].eggs.some(e => e.r === 'T')) for (const sy of [BH * .2, BH * .5, BH * .8]) label('🩵 ETERNAL egg inside!', x, sy - 44, 16, '#9FF2FF');
   if (!night && zones[i] && zones[i].eggs.some(e => e.r === 'S')) for (const sy of [BH * .2, BH * .5, BH * .8]) label('🟣 SECRET egg inside!', x, sy - 84, 16, '#D9B8FF');
 }
-const GUARD_SIZE = 135;   // guardians are big (they were 88)
+const GUARD_SIZE = 110;   // guardians are big (they were 88)
 function drawGuard(g, B0, z, t) {
   const B = g.def ? { guard: g.def } : B0;
   if (g.st !== 'chase') {
@@ -6365,16 +6369,16 @@ function drawGuard(g, B0, z, t) {
     ctx.globalAlpha = theirs ? 1 : .4;
     ctx.beginPath(); ctx.arc(g.x, g.y, B.guard.seeCarry, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
   }
-  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(g.x, g.y + 18, 40, 12, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(g.x, g.y + 18, 32, 10, 0, 0, 7); ctx.fill();
   const gmv = g.st === 'chase' || g.st === 'fetch' || g.st === 'return', legs = gmv && !/shark|ghost|griffin|thunder|snowman/.test(B.guard.m), waddle = gmv && !legs && /snowman/.test(B.guard.m);
   const hop = legs ? Math.abs(Math.cos(t * (g.st === 'chase' ? 16 : 9))) * 2 : g.st === 'chase' ? Math.abs(Math.sin(t * 18)) * 5 : Math.abs(Math.sin(t * 6)) * 2;
   const shk = g.st === 'wait' && !reduce ? Math.sin(t * 50) * 3 : 0;
   drawModel(B.guard.m, g.x + shk, g.y + 18 - hop, GUARD_SIZE, g.fx >= 0 ? 1 : -1, g.st === 'chase' ? `rgba(255,60,40,${.75 + .25 * Math.sin(t * 10)})` : 'rgba(255,240,200,.55)', 0, waddle ? Math.sin(t * (g.st === 'chase' ? 16 : 9)) * .12 : 0, 1, 1, null, legs ? t * (g.st === 'chase' ? 16 : 9) : null, true);
-  if (g.carry) drawEgg(g.x + shk, g.y - 92 - hop, EGG_W * EGG_SIZES[g.carry.es || 0].scale, g.carry.r, B.egg, t, g.carry.sid, g.carry.mut);
+  if (g.carry) drawEgg(g.x + shk, g.y - 74 - hop, EGG_W * EGG_SIZES[g.carry.es || 0].scale, g.carry.r, B.egg, t, g.carry.sid, g.carry.mut);
   if (g.st === 'chase' || g.st === 'wait') {
-    ctx.fillStyle = g.st === 'wait' ? '#F2B418' : '#E8402C'; ctx.beginPath(); ctx.arc(g.x, g.y - 112, 14 + g.alert * 6, 0, 7); ctx.fill();
-    if (g.st === 'wait') { ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(g.x, g.y - 112, 22, -Math.PI / 2, -Math.PI / 2 + Math.max(0, g.wait) * 6.283); ctx.stroke(); }
-    ctx.fillStyle = '#fff'; ctx.font = '18px "Lilita One", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', g.x, g.y - 105);
+    ctx.fillStyle = g.st === 'wait' ? '#F2B418' : '#E8402C'; ctx.beginPath(); ctx.arc(g.x, g.y - 90, 13 + g.alert * 6, 0, 7); ctx.fill();
+    if (g.st === 'wait') { ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(g.x, g.y - 90, 21, -Math.PI / 2, -Math.PI / 2 + Math.max(0, g.wait) * 6.283); ctx.stroke(); }
+    ctx.fillStyle = '#fff'; ctx.font = '18px "Lilita One", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', g.x, g.y - 83);
   }
 }
 function drawGrabPrompt(e, t, word = 'grab') {
