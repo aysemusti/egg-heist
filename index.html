@@ -958,7 +958,8 @@ function spawnEgg(i, forced, R = Math.random, meta = null) {
     // now and then an egg already has a mutation: Bronze 5%, Silver 2%, Golden 0.8%, Rainbow 0.2%
     const mr = R() * 1000, mut = forced ? (MUT[forced.mut] ? forced.mut : undefined) : mr < 2 ? 'rainbow' : mr < 10 ? 'golden' : mr < 30 ? 'silver' : mr < 80 ? 'bronze' : undefined;
     zd.eggs.push(Object.assign({ x, y, r, es, b: i, sid, ph: rnd(0, 6) }, mut ? { mut } : {}, meta || {}));
-    if (mut === 'rainbow' && !forced) setTimeout(() => toast(B.guard.m, `A RAINBOW egg appeared in the ${B.name}!`, 'Its animal hatches with the Rainbow mutation (×15 money).', false, true, 'mythic'), 1400);
+    const egg = zd.eggs[zd.eggs.length - 1];
+    if (mut === 'rainbow' && !forced) setTimeout(() => zd.eggs.includes(egg) && toast(B.guard.m, `A RAINBOW egg appeared in the ${B.name}!`, 'Its animal hatches with the Rainbow mutation (×15 money).', false, true, 'mythic'), 1400);
     if (r === 'M' && !forced) announceMythic(i);
     if ((r === 'S' || r === 'T') && !forced) setTimeout(() => toast(B.guard.m, `A ${RAR[r].name.toUpperCase()} egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest${G.speed + 1e-6 < B.req ? ` (needs speed ${fmt(B.req)})` : ''}.`, false, true, 'mythic'), 1000);
     if (r === 'D' && !forced) setTimeout(() => toast(B.guard.m, `A DIVINE egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest${G.speed + 1e-6 < B.req ? ` (needs speed ${fmt(B.req)})` : ''}. The rarest egg there is!`, false, true, 'mythic'), 1200);
@@ -3047,6 +3048,11 @@ const SB_FOES = [
   ['elfcat', 'Elf', 1, 95, 1, 46, 34], ['xmaspenguin', 'Penguin', 2, 70, 1, 44, 22], ['g-snowman', 'Snowman', 3, 48, 2, 60, 20],
   ['xmasreindeer', 'Reindeer', 3, 120, 2, 56, 12], ['polarcub', 'Polar Cub', 5, 60, 3, 58, 9], ['goldreindeer', 'Golden Reindeer', 6, 135, 6, 60, 3],
 ];
+// now and then a boss dragon flies in: lots of hits, lots of shards
+const SB_BOSSES = [
+  // [model, name, hp, speed, shards, size, chance]
+  ['crystaldragon', 'Ice Dragon', 20, 70, 25, 80, 70], ['g-elderdragon', 'Elder Dragon', 35, 62, 50, 95, 30],
+];
 let mini = null;
 function giveEventPet(z) {
   const i = spIndex(DROP.pet), sp = SPECIES[i];
@@ -3055,7 +3061,7 @@ function giveEventPet(z) {
   G.found[sp.id] = (G.found[sp.id] || 0) + 1;
   return it;
 }
-const miniFresh = () => ({ st: 'play', foes: [], kills: 0, shards: 0, t: MINI_TIME, spawn: 1, inv: 0, sec: -1 });
+const miniFresh = () => ({ st: 'play', foes: [], kills: 0, shards: 0, t: MINI_TIME, spawn: 1, inv: 0, sec: -1, dragT: rand(45, 110), dragons: 0 });
 const sbOn = () => !!(mini && mini.st === 'play');
 function openMini(isDrop) {
   if (mini) { if (sbOn()) toast('❄️', 'Snow Battle is already on!', 'Beat the winter animals around you.'); return; }
@@ -3080,7 +3086,7 @@ function miniScreen() {
   const intro = `${mini.isDrop ? `<h2>${DROP.emoji} The ${esc(DROP.name)} is here!</h2>
       <ul class="mini-new"><li>❄️ A minigame: <b>${DROP.game}</b>. Win shards, and finish it ${MINI_PLAYS} times to win the <b>${pet.name}</b> (only here!)</li><li>⚡ Admin abuse for everyone for ${DROP.abuseMin} minutes</li><li>🏔️ New biome: <b>${esc(DROP.biome)}</b> with new animals</li>
       <li>❄️ All winter long: the <b>${DROP.boss}</b> comes every 10 minutes. Beat it for shards!</li><li>🛒 Shard Shop with event eggs and an Event Index</li></ul>` : `<h2>❄️ ${DROP.game}</h2>`}
-      <p class="note">The battle happens on the real map: you go to the <b>${esc(DROP.biome)}</b> and a snowstorm starts! Elves, snowmen and winter animals run at you. Bonk them with <b>Space</b>, <b>F</b> or the <b>HIT</b> button. Every one you beat gives shards ❄️. Bigger ones need more hits but give more.</p>
+      <p class="note">The battle happens on the real map: you go to the <b>${esc(DROP.biome)}</b> and a snowstorm starts! Elves, snowmen and winter animals run at you. Bonk them with <b>Space</b>, <b>F</b> or the <b>HIT</b> button. Every one you beat gives shards ❄️. Bigger ones need more hits but give more. Watch out: sometimes a <b>boss dragon</b> flies in. Beat it for lots of shards! 🐉</p>
       <p class="note"><b>It lasts 5 minutes and can't be stopped!</b> Your home is safe, but the clock keeps going.</p>
       <p class="note">${ev.pet ? `You already won your ${pet.name}. Keep playing for shards!` : `Games finished: <b>${ev.plays || 0}/${MINI_PLAYS}</b>. Finish ${MINI_PLAYS} games to win the ${pet.name}! Your best score decides its size: 60+ Big, 120+ Huge.`}</p>`;
   $('miniTop').innerHTML = mini.st === 'intro' ? intro : '';
@@ -3124,12 +3130,13 @@ function sbHit() {
   let hit = false;
   for (const f of mini.foes) {
     const dx = f.x - player.x, dy = f.y - player.y;
-    if (f.hp <= 0 || Math.abs(dy) > 70 || Math.hypot(dx, dy) > 85 + f.s * .3 || dx * player.fx < -25) continue;
-    hit = true; f.hp--; f.hurt = .2; f.x += Math.sign(dx || player.fx) * 40; f.y += Math.sign(dy) * 10;
+    if (f.hp <= 0 || Math.abs(dy) > 70 + f.s * .15 || Math.hypot(dx, dy) > 85 + f.s * .3 || dx * player.fx < -25) continue;
+    hit = true; f.hp--; f.hurt = .2; f.x += Math.sign(dx || player.fx) * (f.boss ? 12 : 40); f.y += Math.sign(dy) * (f.boss ? 3 : 10);
     if (f.hp <= 0) {
-      const D = SB_FOES[f.k]; mini.kills++; mini.shards += D[4];
+      const D = f.D; mini.kills++; mini.shards += D[4];
       const ev = evState(); ev.shards = (ev.shards || 0) + D[4];
-      floatText(f.x, f.y - f.s * .8, '+' + D[4] + ' ❄️', '#BFE6FF', 1.1); burst(f.x, f.y - f.s * .4, '#FFFFFF', 12);
+      floatText(f.x, f.y - f.s * .8, '+' + D[4] + ' ❄️', '#BFE6FF', f.boss ? 2 : 1.1); burst(f.x, f.y - f.s * .4, '#FFFFFF', f.boss ? 40 : 12);
+      if (f.boss) { sfx.hatch(true); if (!reduce) shake = 12; toast(D[0], `You beat the ${D[1]}!`, `+${D[4]} shards ❄️`, false, true, 'mythic'); }
     } else burst(f.x, f.y - f.s * .5, '#DDEFFF', 5);
   }
   if (hit) { sfx.bonk(); syncHud(); }
@@ -3159,18 +3166,30 @@ function sbUpdate(dt) {
     const D = SB_FOES[k], a = rand(0, 6.283), rr = rand(380, 480);
     let fx = player.x + Math.cos(a) * rr; if (fx < minX) fx = player.x + Math.abs(Math.cos(a)) * rr;
     const fy = clamp(player.y + Math.sin(a) * rr * .7, 50, BH - 40);
-    mini.foes.push({ k, x: clamp(fx, minX, worldW - 40), y: fy, hp: D[2], s: Math.round(D[5] * 1.7), v: D[3] * 1.8 * (1 + prog * .35), hurt: 0, ph: Math.random() * 6 });
+    mini.foes.push({ k, D, x: clamp(fx, minX, worldW - 40), y: fy, hp: D[2], s: Math.round(D[5] * 1.7), v: D[3] * 1.8 * (1 + prog * .35), hurt: 0, ph: Math.random() * 6 });
+  }
+  // a boss dragon: up to 3 in a battle, never two at once
+  if (out && !mini.foes.some(f => f.boss)) mini.dragT -= dt;
+  if (out && mini.dragT <= 0 && mini.dragons < 3) {
+    mini.dragT = rand(60, 120);
+    if (Math.random() < .75) {
+      const D = Math.random() * 100 < SB_BOSSES[0][6] ? SB_BOSSES[0] : SB_BOSSES[1], a = rand(0, 6.283);
+      let fx = player.x + Math.cos(a) * 520; if (fx < minX) fx = player.x + 520;
+      mini.foes.push({ k: -1, D, boss: 1, x: clamp(fx, minX, worldW - 60), y: clamp(player.y + Math.sin(a) * 300, 80, BH - 40), hp: D[2], s: Math.round(D[5] * 1.7), v: D[3] * 1.8, hurt: 0, ph: 0 });
+      mini.dragons++; sfx.hatch(true); if (!reduce) shake = 10;
+      toast(D[0], `A boss ${D[1].toUpperCase()} flies in!`, `It needs ${D[2]} hits. Beat it for ${D[4]} shards!`, false, true, 'mythic');
+    }
   }
   for (const f of mini.foes) {
     if (f.hp <= 0) continue;
     f.hurt = Math.max(0, f.hurt - dt);
     const dx = player.x - f.x, dy = player.y - f.y, d = Math.hypot(dx, dy) || 1;
-    if (out && d > 34) { f.x += dx / d * f.v * dt; f.y += dy / d * f.v * dt; f.ph += dt * 9; }
+    if (out && d > 24 + f.s * .12) { f.x += dx / d * f.v * dt; f.y += dy / d * f.v * dt; f.ph += dt * 9; }
     f.x = Math.max(minX, f.x);   // your home is a safe zone: they can't come in
     // one that reaches you knocks you back a little
-    if (out && d < 40 && mini.inv <= 0 && player.jz <= 0) {
+    if (out && d < 30 + f.s * .12 && mini.inv <= 0 && player.jz <= 0) {
       mini.inv = 1.2; sfx.caught(); if (!reduce) shake = 6;
-      player.fly = { vx: -Math.sign(dx || 1) * 420, t: .22 };
+      player.fly = { vx: -Math.sign(dx || 1) * (f.boss ? 650 : 420), t: f.boss ? .3 : .22 };
       burst(player.x, player.y - 30, '#FFFFFF', 10); floatText(player.x, player.y - 90, 'Ouch!', '#FF9A8A', .8);
     }
   }
@@ -3183,11 +3202,13 @@ function drawSB(t, xs, xe) {
   if (!sbOn()) return;
   for (const f of mini.foes) {
     if (f.x < xs - 150 || f.x > xe + 150) continue;
-    const D = SB_FOES[f.k], s = f.s, bob = Math.abs(Math.sin(f.ph)) * 4;
+    const D = f.D, s = f.s, bob = Math.abs(Math.sin(f.ph)) * 4 + (f.boss ? 18 + Math.sin(f.ph * .5) * 8 : 0);
     ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 3, s * .32, s * .1, 0, 0, 7); ctx.fill();
-    drawModel(D[0], f.x, f.y - bob, s, player.x < f.x ? -1 : 1, null, 0, Math.sin(f.ph) * .08);
+    if (f.boss) { ctx.shadowColor = '#9AD8FF'; ctx.shadowBlur = 24; }
+    drawModel(D[0], f.x, f.y - bob, s, player.x < f.x ? -1 : 1, null, 0, Math.sin(f.ph) * .08); ctx.shadowBlur = 0;
     if (f.hurt > 0) { ctx.globalAlpha = f.hurt * 3; ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(f.x, f.y - s * .42, s * .36, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
-    if (D[2] > 1) { const w = s * .6; ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(f.x - w / 2, f.y - s - 8, w, 6); ctx.fillStyle = '#FF5A4A'; ctx.fillRect(f.x - w / 2, f.y - s - 8, w * f.hp / D[2], 6); }
+    if (f.boss) { const w = 170, k = Math.max(0, f.hp / D[2]); ctx.fillStyle = 'rgba(0,0,0,.55)'; roundRect(ctx, f.x - w / 2 - 3, f.y - s - 40, w + 6, 18, 8); ctx.fill(); ctx.fillStyle = k > .5 ? '#5AD06A' : k > .25 ? '#FFC23F' : '#FF5A4A'; roundRect(ctx, f.x - w / 2, f.y - s - 37, w * k, 12, 6); ctx.fill(); label('🐉 BOSS ' + D[1].toUpperCase(), f.x, f.y - s - 50, 18, '#FFE066'); }
+    else if (D[2] > 1) { const w = s * .6; ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(f.x - w / 2, f.y - s - 8, w, 6); ctx.fillStyle = '#FF5A4A'; ctx.fillRect(f.x - w / 2, f.y - s - 8, w * f.hp / D[2], 6); }
   }
   // a snowstorm over the part of the map you can see (heavier later)
   if (zoneAt(player.x) === 'hub') return;
@@ -3362,7 +3383,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 128;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 129;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -5927,6 +5948,7 @@ function drawEggMuts(mk, t) {
   list.forEach((k, i) => {
     const y0 = 1 + 24 * i / n, h = 24 / n + .5;
     if (k === 'rainbow') { const g = ctx.createLinearGradient(0, 0, 24, 0); for (let q = 0; q <= 6; q++) g.addColorStop(q / 6, `hsl(${(q * 60 + t * 120) % 360},95%,62%)`); ctx.fillStyle = g; ctx.globalAlpha = .62; }
+    else if (k === 'bronze' || k === 'silver' || k === 'golden') { const g = ctx.createLinearGradient(0, 1, 18, 26), c = MUT[k].egg; g.addColorStop(0, '#FFFFFF'); g.addColorStop(.3, c); g.addColorStop(.6, k === 'bronze' ? '#8A4A1E' : k === 'silver' ? '#8C96A6' : '#B8860B'); g.addColorStop(1, c); ctx.fillStyle = g; ctx.globalAlpha = .85; }
     else { ctx.fillStyle = MUT[k].egg; ctx.globalAlpha = k === 'dark' ? .55 : .5; }
     ctx.fillRect(0, y0, 24, h); ctx.globalAlpha = 1;
   });
@@ -5941,6 +5963,8 @@ function drawEgg(x, y, w, rarity, base, t = 0, sid = null, mk = null) {
   if (rarity === 'T') base = '#E4FBFF';
   ctx.save(); ctx.translate(x, y);
   ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(0, w * .62, w * .62, w * .2, 0, 0, 7); ctx.fill();
+  const m0 = mk ? String(mk).split('+').find(q => MUT[q]) : null, mcol = m0 ? (m0 === 'rainbow' ? rainbow(t) : MUT[m0].egg) : null;
+  if (mcol) { ctx.fillStyle = mcol; ctx.globalAlpha = .45 + Math.sin(t * 5) * .15; ctx.beginPath(); ctx.ellipse(0, w * .5, w * 1.25, w * .5, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   if (rarity !== 'C') { ctx.fillStyle = col; ctx.globalAlpha = .25 + Math.sin(t * 4) * .1; ctx.beginPath(); ctx.ellipse(0, w * .55, w * 1.1, w * .45, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   if (rarity === 'L' || rarity === 'M' || rarity === 'D' || rarity === 'S' || rarity === 'T') { ctx.shadowColor = rarity === 'D' ? '#FFFFFF' : rarity === 'S' ? '#9A4AE0' : col; ctx.shadowBlur = rarity === 'D' ? 34 : rarity === 'M' || rarity === 'L' ? (rarity === 'M' ? 24 : 16) : 28; }
   const k = w / 17; ctx.scale(k, k); ctx.translate(-12, -13);
@@ -5963,7 +5987,7 @@ function drawEgg(x, y, w, rarity, base, t = 0, sid = null, mk = null) {
   ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.ellipse(16, 21, 4, 2, -.5, 0, 7); ctx.fill();
   if (mk) drawEggMuts(mk, t);
   ctx.restore();
-  ctx.lineWidth = rarity === 'C' ? 1.1 : 1.8; ctx.strokeStyle = rarity === 'C' ? 'rgba(0,0,0,.28)' : col; ctx.stroke(EGG);
+  ctx.lineWidth = mcol ? 2.2 : rarity === 'C' ? 1.1 : 1.8; ctx.strokeStyle = mcol || (rarity === 'C' ? 'rgba(0,0,0,.28)' : col); ctx.stroke(EGG);
   ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(8.2, 7.6, 1.3, 2.6, -.45, 0, 7); ctx.fill();
   if (parts) drawEggParts(ctx, parts, pal, false, t);
   ctx.restore();
