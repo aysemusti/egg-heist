@@ -629,6 +629,25 @@ const SPECIES = [
   ['obsidianserpent', 'Obsidian Serpent', '', 17, 'E'], ['hoarddrake', 'Hoard Drake', '', 17, 'E'], ['magmawyrm', 'Magma Wyrm', '', 17, 'L'], ['wyvernlord', 'Wyvern Lord', '', 17, 'L'],
   ['infernohydra', 'Inferno Hydra', '', 17, 'M'], ['magmarex', 'Magma Rex', '', 17, 'M'], ['shadowdrake', 'Shadow Drake', '', 17, 'S'], ['eternalflamedragon', 'Eternal Flame Dragon', '', 17, 'T'],
   ['dragonking', 'Dragon King', '', 17, 'D'],
+  // every biome's guardian, as a Mythic pet from its own biome
+  ['g-chicken', 'Guardian Chicken', '', 0, 'M'],
+  ['g-swan', 'Guardian Swan', '', 1, 'M'],
+  ['g-scorpion', 'Guardian Scorpion', '', 2, 'M'],
+  ['g-gorilla', 'Guardian Gorilla', '', 3, 'M'],
+  ['g-polarbear', 'Guardian Polar Bear', '', 4, 'M'],
+  ['g-golem', 'Guardian Magma Golem', '', 5, 'M'],
+  ['g-shark', 'Guardian Shark', '', 6, 'M'],
+  ['g-spider', 'Guardian Giant Spider', '', 7, 'M'],
+  ['g-alien', 'Guardian Alien', '', 8, 'M'],
+  ['g-gingerbread', 'Guardian Gingerbread Giant', '', 9, 'M'],
+  ['g-griffin', 'Guardian Storm Griffin', '', 10, 'M'],
+  ['g-trex', 'Guardian T-Rex', '', 11, 'M'],
+  ['g-ghost', 'Guardian Giant Ghost', '', 12, 'M'],
+  ['g-prism', 'Guardian Prism Golem', '', 13, 'M'],
+  ['g-toadstool', 'Guardian Toadstool Troll', '', 14, 'M'],
+  ['g-thunder', 'Guardian Thunder Titan', '', 15, 'M'],
+  ['g-snowman', 'Guardian Giant Snowman', '', 16, 'M'],
+  ['g-elderdragon', 'Guardian Elder Dragon', '', 17, 'M'],
 ].map(([id, name, e, b, r]) => ({ id, name, e, b, r }));
 // event animals: only from that event (its shard shop eggs, or its minigame), never from biome eggs
 const EVENT_ANIMALS = { xmas26: ['giftcat', 'candycanesnake', 'nutcrackerbear', 'ornamentowl', 'frostkingstag', 'jinglepup'] };
@@ -645,6 +664,7 @@ const STYLE_IDS = {
   swim: 'clownfish seahorse octopus dolphin narwhal leviathan cosmicwhale skywhale magmakraken starjelly',
   slither: 'glowworm snail lollisnail pumpkinsnail cobra rainbowcobra starfish',
 };
+STYLE_IDS.fly += ' g-ghost g-griffin g-thunder'; STYLE_IDS.swim += ' g-shark'; STYLE_IDS.hop += ' g-snowman';
 const STYLE_OF = {};
 for (const [st, ids] of Object.entries(STYLE_IDS)) for (const id of ids.split(' ')) STYLE_OF[id] = st;
 const moveStyle = id => STYLE_OF[id] || (typeof VAR !== 'undefined' && VAR[id] ? moveStyle(VAR[id].base) : 'walk');
@@ -3198,6 +3218,21 @@ function sbUpdate(dt) {
   // ones left far behind (for example when night sends you home) melt away
   mini.foes = mini.foes.filter(f => f.hp > 0 && dist(f.x, f.y, player.x, player.y) < 1300);
 }
+// during the Snow Battle the whole map is covered in snow (it fades in and melts away at the end)
+let snowCover = 0;
+function drawSnowCover(t, xs, xe) {
+  snowCover = clamp(snowCover + (sbOn() ? .02 : -.02), 0, 1);
+  if (snowCover <= 0) return;
+  const ys = camY, ye = camY + H / Z, k = snowCover;
+  ctx.fillStyle = `rgba(244,249,255,${.5 * k})`; ctx.fillRect(xs, ys, xe - xs, ye - ys);
+  // snowdrifts that stay in place on the ground
+  const G2 = 240;
+  for (let gx = Math.floor(xs / G2) - 1; gx <= Math.ceil(xe / G2); gx++) for (let gy = Math.floor(ys / G2) - 1; gy <= Math.ceil(ye / G2); gy++) {
+    const h = Math.abs(Math.sin(gx * 12.9898 + gy * 78.233) * 43758.5453) % 1, px = gx * G2 + h * G2, py = gy * G2 + ((h * 7.13) % 1) * G2, w = 50 + h * 70;
+    ctx.fillStyle = `rgba(255,255,255,${.85 * k})`; ctx.beginPath(); ctx.ellipse(px, py, w, w * .32, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = `rgba(170,200,225,${.35 * k})`; ctx.beginPath(); ctx.ellipse(px + w * .1, py + w * .14, w * .8, w * .12, 0, 0, 7); ctx.fill();
+  }
+}
 function drawSB(t, xs, xe) {
   if (!sbOn()) return;
   for (const f of mini.foes) {
@@ -3210,8 +3245,7 @@ function drawSB(t, xs, xe) {
     if (f.boss) { const w = 170, k = Math.max(0, f.hp / D[2]); ctx.fillStyle = 'rgba(0,0,0,.55)'; roundRect(ctx, f.x - w / 2 - 3, f.y - s - 40, w + 6, 18, 8); ctx.fill(); ctx.fillStyle = k > .5 ? '#5AD06A' : k > .25 ? '#FFC23F' : '#FF5A4A'; roundRect(ctx, f.x - w / 2, f.y - s - 37, w * k, 12, 6); ctx.fill(); label('🐉 BOSS ' + D[1].toUpperCase(), f.x, f.y - s - 50, 18, '#FFE066'); }
     else if (D[2] > 1) { const w = s * .6; ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(f.x - w / 2, f.y - s - 8, w, 6); ctx.fillStyle = '#FF5A4A'; ctx.fillRect(f.x - w / 2, f.y - s - 8, w * f.hp / D[2], 6); }
   }
-  // a snowstorm over the part of the map you can see (heavier later)
-  if (zoneAt(player.x) === 'hub') return;
+  // a snowstorm over the whole map (heavier later)
   const vw = xe - xs, vh = H / Z, prog = 1 - mini.t / MINI_TIME, nf = 60 + Math.floor(prog * 60);
   ctx.fillStyle = 'rgba(255,255,255,.9)';
   for (let k = 0; k < nf; k++) {
@@ -3383,7 +3417,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 129;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 130;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -3699,6 +3733,7 @@ const TR_ANIMALS = {
   emberwhelp: 'Kor Yavru Ejderha', ashlizard: 'Mavi Alev Kertenkele', cinderhound: 'Kor Tazı', lavasalamander: 'Lav Semenderi', obsidianserpent: 'Obsidyen Yılan', hoarddrake: 'Hazine Ejderi', magmawyrm: 'Magma Ejderi', wyvernlord: 'Vivern Lordu', infernohydra: 'Cehennem Hidrası', magmarex: 'Magma Rex', shadowdrake: 'Gölge Ejder', eternalflamedragon: 'Ebedi Alev Ejderhası', dragonking: 'Ejderha Kral',
   xmaspenguin: 'Atkılı Penguen', elfcat: 'Elf Kedi', xmasreindeer: 'Ren Geyiği', snowbunny: 'Kar Tanesi Tavşanı', polarcub: 'Kutup Ayısı Yavrusu', goldreindeer: 'Altın Ren Geyiği', frostfox: 'Ayaz Tilki', auroradeer: 'Aurora Geyiği', midnightstag: 'Gece Yarısı Geyiği', eternalsnowowl: 'Ebedi Kar Baykuşu', winterstar: 'Kış Yıldızı Geyiği', giftcat: 'Hediye Kedi', candycanesnake: 'Baston Şeker Yılanı', nutcrackerbear: 'Fındıkkıran Ayı', ornamentowl: 'Süs Baykuşu', frostkingstag: 'Buz Kralı Geyiği', jinglepup: 'Çıngıraklı Köpek', titanrex: 'Titan Rex', wraithking: 'Hayalet Kral', radiantphoenix: 'Işıltılı Anka Kuşu',
 };
+for (const [i, n] of [['g-chicken', 'Chicken'], ['g-swan', 'Swan'], ['g-scorpion', 'Scorpion'], ['g-gorilla', 'Gorilla'], ['g-polarbear', 'Polar Bear'], ['g-golem', 'Magma Golem'], ['g-shark', 'Shark'], ['g-spider', 'Giant Spider'], ['g-alien', 'Alien'], ['g-gingerbread', 'Gingerbread Giant'], ['g-griffin', 'Storm Griffin'], ['g-trex', 'T-Rex'], ['g-ghost', 'Giant Ghost'], ['g-prism', 'Prism Golem'], ['g-toadstool', 'Toadstool Troll'], ['g-thunder', 'Thunder Titan'], ['g-snowman', 'Giant Snowman'], ['g-elderdragon', 'Elder Dragon']]) TR_ANIMALS[i] = 'Muhafız ' + (TR_NAMES[n] || n);
 const TR_EXACT = {
   'Shop': 'Mağaza', 'Pen': 'Ağıl', 'Bag': 'Çanta', 'Index': 'Koleksiyon', 'Party': 'Parti', 'Slow': 'Yavaş', 'Admin': 'Yönetici', 'Style': 'Stil',
   'Speed': 'Hız', 'Home': 'Ev', 'until night': 'geceye kadar', 'until morning': 'sabaha kadar', 'off': 'kapalı', 'on': 'açık', 'Fuse': 'Birleştir',
@@ -6309,6 +6344,7 @@ function drawWorld(t, dt) {
   if (xe > HOME_W) for (let i = zoneAt(Math.max(xs, HOME_W)); i <= zoneAt(xe); i++) vis.push(i);
   drawPlots(performance.now() / 1000, xs, xe);
   for (const z of vis) ctx.drawImage(getTile(z), z === 'hub' ? homeOff : ZX(z), 0, z === 'hub' ? HOME_W : BW, BH);
+  drawSnowCover(t, xs, xe);
   if (vis.includes('hub')) drawHub(t, dt);
   drawObjs(xs, xe);
   drawLoose(t, xs, xe);
