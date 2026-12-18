@@ -3095,7 +3095,7 @@ const SB_FOES = [
 // now and then a boss dragon flies in: lots of hits, lots of shards
 const SB_BOSSES = [
   // [model, name, hp, speed, shards, size, chance]
-  ['crystaldragon', 'Ice Dragon', 20, 70, 25, 80, 70], ['g-elderdragon', 'Elder Dragon', 35, 62, 50, 95, 30],
+  ['crystaldragon', 'Ice Dragon', 20, 70, 25, 80, 70], ['sb-frostelder', 'Frost Elder Dragon', 35, 62, 50, 95, 30],
 ];
 let mini = null;
 function giveEventPet(z) {
@@ -3480,7 +3480,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 138;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 139;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -5545,6 +5545,7 @@ const VAR = {
   magmarex: { base: 'spino', shift: 165, sat: .85 }, shadowdrake: { base: 'phantomdragon', hue: 275, shift: 40, sat: .5, dim: .5 },
   eternalflamedragon: { base: 'celestialdragon', divine: true, acc: [18, .95], lt: .85 }, dragonking: { base: 'dragon', divine: true, acc: [44, .95] },
   'g-elderdragon': { base: 'dragon', hue: 350, shift: 345, sat: .8, dim: .62 },
+  'sb-frostelder': { base: 'dragon', hue: 200, shift: 180, sat: .55, pale: .45, xmas: 'crown' },   // the Snow Battle's icy blue-and-white Elder Dragon
   wraithking: { base: 'phantomdragon', divine: true, acc: [140, .75] }, radiantphoenix: { base: 'aurorphoenix', divine: true, acc: 'rainbow', lt: .84 },
 };
 // recolours a drawn model in place (dark outlines and eyes stay as they are)
@@ -5566,6 +5567,7 @@ function tintCanvas(x, v) {
         if (sat < .15) { if (v.hue === undefined) continue; h = v.hue; } else h = (h + (v.shift || 0)) % 360;
         sat = Math.max(sat, v.sat || 0);
         if (v.dim) l = .1 + l * v.dim;
+        if (v.pale) { sat *= 1 - v.pale * .6; l = l + (1 - l) * v.pale; }   // frosty: paler and lighter
       }
       const [r, g, b] = hsl2rgb(h, sat, l); a[i] = r; a[i + 1] = g; a[i + 2] = b;
     }
