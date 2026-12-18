@@ -262,6 +262,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <button class="hbtn admin" id="adminBtn" hidden>Admin</button>
     <button class="hbtn" id="emoteBtn" aria-label="Emotes">😀</button>
     <button class="hbtn" id="styleBtn">Style</button>
+    <button class="hbtn" id="nameBtn" title="Change your username">👤 Name</button>
     <button class="hbtn" id="langBtn" aria-label="Language">TR</button>
     <button class="hbtn" id="partyBtn">Party <span class="cnt" id="partyCnt" hidden></span></button>
     <button class="hbtn" id="slowBtn" aria-pressed="false" title="Slow mode (Q)">Slow <span class="cnt" id="slowState">off</span></button>
@@ -729,12 +730,13 @@ function applyMount() {
   save(); renderTab();
 }
 // a pet you ride is drawn under you
-function drawMount(q, x, y, fx, moving, step, t) {
+function drawMount(q, x, y, fx, moving, step, t, jz = 0) {
   const sp = SPECIES[q.sp], size = Math.min(140, Math.max(100, PSIZE[sp.r] / 1.35 * 1.5 * SIZES[q.z || 0].scale * (1 + .1 * (q.f || 0))));
   const bob = moving ? Math.abs(Math.sin(step)) * 4 : Math.sin(t * 2) * 1;
-  ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x, y + 8, size * .38, size * .12, 0, 0, 7); ctx.fill();
-  drawModel(sp.id, x, y + 8 - bob, size, fx, (mutOf(q) && mutOf(q).glow) || null, q.f || 0, moving ? Math.sin(step) * .02 : 0, 1, 1, mutKey(q), moving && moveStyle(sp.id) === 'walk' ? step : null);
-  return size * .3 + bob;
+  const sh = 1 / (1 + jz / 120);   // the shadow stays on the ground and gets smaller while you are in the air
+  ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x, y + 8, size * .38 * sh, size * .12 * sh, 0, 0, 7); ctx.fill();
+  drawModel(sp.id, x, y + 8 - bob - jz, size, fx, (mutOf(q) && mutOf(q).glow) || null, q.f || 0, moving ? Math.sin(step) * .02 : 0, 1, 1, mutKey(q), moving && moveStyle(sp.id) === 'walk' ? step : null);
+  return size * .3 + bob + jz;
 }
 const mutOf = p => p && MUT[p.mut] ? MUT[p.mut] : null;
 // an egg can hold several different mutations: p.mut is the strongest (it sets the look), p.mx holds the others
@@ -1930,6 +1932,7 @@ $('adminBtn').onclick = () => openModal('admin');
 $('placeDone').onclick = stopPlacing;
 $('bagBtn').onclick = () => openModal('bag');
 $('styleBtn').onclick = () => openModal('style');
+$('nameBtn').onclick = () => { if (!nameOpen) openName(!!G.name); };
 $('langBtn').onclick = () => setLang(LANG === 'tr' ? 'en' : 'tr');
 const keepAdm = ev => {
   if (ev.target.dataset && ev.target.dataset.mutcb) { const fld = ev.target.dataset.mutcb; admForm[fld] = [...$('sheetBody').querySelectorAll(`[data-mutcb="${fld}"]`)].filter(x => x.checked).map(x => x.value).join(','); return; } if (ev.target.id && ev.target.id in admForm) admForm[ev.target.id] = ev.target.value; if (ev.target.id && ev.target.id in mutForm) { mutForm[ev.target.id] = ev.target.value; if (ev.target.id === 'mutPick' && ev.type === 'change') renderTab(); } };
@@ -2167,7 +2170,7 @@ function drawFriend(fr, t) {
   const rd = fr.p.presence && Array.isArray(fr.p.presence.rd) ? fr.p.presence.rd : null, ri = rd ? spIndex(String(rd[0])) : -1;
   if (ri >= 0) {
     const q = { sp: ri, f: [0, 1, 2].includes(rd[1]) ? rd[1] : 0, mut: MUT[rd[2]] ? rd[2] : undefined, z: [0, 1, 2].includes(rd[3]) ? rd[3] : 0 };
-    const lift = drawMount(q, fr.v.x, fr.v.y, fr.st.f, fr.st.m, fr.v.step, t);
+    const lift = drawMount(q, fr.v.x, fr.v.y, fr.st.f, fr.st.m, fr.v.step, t, Math.max(0, +fr.st.j || 0));
     drawKid(fr.v.x, fr.v.y - lift, fr.st.f, false, 0, fr.st.c, Object.assign(friendLook(fr.p), { bat: party ? (fr.v.swingT ? 1 - fr.v.swingT / .28 : -1) : undefined, ns: 1 }), t, 0);
     label(friendName(fr.p), fr.v.x, fr.v.y - lift - (fr.st.c ? 100 : 68), 15, '#FFE066');
     return;
@@ -3468,7 +3471,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 136;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 137;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -6150,7 +6153,7 @@ function drawKid(x, y, fx, moving, step, carry, look, t, fade, c = ctx) {
 }
 function drawPlayer(t) {
   drawPlayerBody(t);
-  if (G.name) label(G.name, player.x, player.y - player.jz - (rideP() ? 40 : 0) - (player.carry ? 100 : 68), 15, '#FFFFFF');
+  if (G.name) label(G.name, player.x, player.y - player.jz - (rideP() ? 40 : 0) - (player.carry ? 100 : 68), 15, '#FFFFFF');   // jz moves it up on a mount too
 }
 // when the bat (or pickaxe) is out, and how far it has swung
 function myBatLook() {
@@ -6160,7 +6163,7 @@ function myBatLook() {
 }
 function drawPlayerBody(t) {
   const rq = rideP(), mv = player.moving || onTread;
-  if (rq) { const lift = drawMount(rq, player.x, player.y, player.fx, mv, player.step, t); drawKid(player.x, player.y - lift, player.fx, false, 0, player.carry, Object.assign(myLook(), myBatLook(), { ns: 1 }), t, player.invuln > 0 && Math.floor(t * 12) % 2 ? .45 : 0); return; }
+  if (rq) { const lift = drawMount(rq, player.x, player.y, player.fx, mv && !player.jz, player.step, t, player.jz); drawKid(player.x, player.y - lift, player.fx, false, 0, player.carry, Object.assign(myLook(), myBatLook(), { ns: 1 }), t, player.invuln > 0 && Math.floor(t * 12) % 2 ? .45 : 0); return; }
   const em = player.emote, dance = em && em.id === 'dance' ? Math.abs(Math.sin(t * 10)) * 10 : 0;
   const jz = player.jz + dance;
   if (jz) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(player.x, player.y + 4, 14, 5, 0, 0, 7); ctx.fill(); }
