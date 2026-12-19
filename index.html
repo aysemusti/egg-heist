@@ -3522,7 +3522,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 141;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 142;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -6477,7 +6477,7 @@ function drawGuard(g, B0, z, t) {
   const gmv = g.st === 'chase' || g.st === 'fetch' || g.st === 'return', legs = gmv && !/shark|ghost|griffin|thunder|snowman/.test(B.guard.m), waddle = gmv && !legs && /snowman/.test(B.guard.m);
   const hop = legs ? Math.abs(Math.cos(t * (g.st === 'chase' ? 16 : 9))) * 2 : g.st === 'chase' ? Math.abs(Math.sin(t * 18)) * 5 : Math.abs(Math.sin(t * 6)) * 2;
   const shk = g.st === 'wait' && !reduce ? Math.sin(t * 50) * 3 : 0;
-  drawModel(B.guard.m, g.x + shk, g.y + 18 - hop, GUARD_SIZE, g.fx >= 0 ? 1 : -1, g.st === 'chase' ? `rgba(255,60,40,${.75 + .25 * Math.sin(t * 10)})` : 'rgba(255,240,200,.55)', 0, waddle ? Math.sin(t * (g.st === 'chase' ? 16 : 9)) * .12 : 0, 1, 1, null, legs ? t * (g.st === 'chase' ? 16 : 9) : null, true);
+  drawModel(B.guard.m, g.x + shk, g.y + 18 - hop, GUARD_SIZE, g.fx >= 0 ? 1 : -1, null, 0, waddle ? Math.sin(t * (g.st === 'chase' ? 16 : 9)) * .12 : 0, 1, 1, null, legs ? t * (g.st === 'chase' ? 16 : 9) : null, true);
   if (g.carry) drawEgg(g.x + shk, g.y - 74 - hop, EGG_W * EGG_SIZES[g.carry.es || 0].scale, g.carry.r, B.egg, t, g.carry.sid, g.carry.mut);
   if (g.st === 'chase' || g.st === 'wait') {
     ctx.fillStyle = g.st === 'wait' ? '#F2B418' : '#E8402C'; ctx.beginPath(); ctx.arc(g.x, g.y - 90, 13 + g.alert * 6, 0, 7); ctx.fill();
