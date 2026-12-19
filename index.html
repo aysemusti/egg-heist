@@ -3,10 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Egg Heist: steal eggs from guardians, hatch pets and play with friends.">
+<meta name="description" content="Egg Heist is a free browser game: steal eggs from guardians, hatch over 200 pets, build your pen, ride mounts and play with friends. No download needed.">
+<meta name="keywords" content="Egg Heist, egg heist game, steal eggs, hatch pets, free browser game, online game">
+<link rel="canonical" href="https://aysemusti.github.io/egg-heist/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Egg Heist - free egg-stealing pet game">
+<meta property="og:description" content="Steal eggs from guardians, hatch over 200 pets and play with friends. Free in your browser.">
+<meta property="og:url" content="https://aysemusti.github.io/egg-heist/">
+<meta name="robots" content="index, follow">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box;height:100%}
 body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
-<title>Egg Heist</title>
+<title>Egg Heist - Free Egg Stealing Pet Game</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -263,7 +270,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <button class="hbtn" id="emoteBtn" aria-label="Emotes">😀</button>
     <button class="hbtn" id="styleBtn">Style</button>
     <button class="hbtn" id="nameBtn" title="Change your username">👤 Name</button>
-    <button class="hbtn" id="langBtn" aria-label="Language">TR</button>
+    <button class="hbtn" id="langBtn" aria-label="Language" hidden>TR</button>
     <button class="hbtn" id="partyBtn">Party <span class="cnt" id="partyCnt" hidden></span></button>
     <button class="hbtn" id="slowBtn" aria-pressed="false" title="Slow mode (Q)">Slow <span class="cnt" id="slowState">off</span></button>
     <button class="hbtn" id="musicBtn" aria-pressed="true" title="Music on or off">🎵 <span class="cnt" id="musicState">on</span></button>
@@ -1291,9 +1298,9 @@ function musicTick() {
   if (!on) { musNext = 0; return; }
   if (!musGain) { musGain = ac.createGain(); musGain.gain.value = .55; musGain.connect(ac.destination); }
   const fight = typeof sbOn === 'function' && sbOn(), night = isNight(), home = scene === 'hub';
-  const st = 60 / (fight ? 150 : night ? 84 : home ? 104 : 120) / 2, up = fight ? 0 : home ? 0 : 2;
+  const st = 60 / 112 / 2, up = 0;   // always the same speed
   if (musNext < ac.currentTime) musNext = ac.currentTime + .05;
-  while (musNext < ac.currentTime + .25) {
+  while (musNext < ac.currentTime + .6) {
     const t = musNext, ch = (fight ? MUS_BATTLE : MUS_CH)[Math.floor(musStep / 8) % 4], s8 = musStep % 8, m = (fight ? MEL_B : MEL_A)[musStep % 32];
     if (s8 % 2 === 0) musNote(midi(ch[0] - 12 + up), t, st * 1.8, 'triangle', night ? .06 : .09);
     if (!night) musNote(midi(ch[s8 % 3] + 12 + up), t, st * .8, 'square', .016);
@@ -1302,6 +1309,7 @@ function musicTick() {
     musNext += st; musStep++;
   }
 }
+setInterval(() => { try { musicTick(); } catch (e) {} }, 100);   // its own steady clock, not tied to how fast the screen draws
 const sfx = {
   tap: () => tone(380 + Math.min(10, tapHeat) * 30, .05, 'square', .03, 1.2),
   grab: () => { tone(660, .08); tone(990, .1, 'triangle', .1, 1, .07); },
@@ -1931,6 +1939,7 @@ $('modal').addEventListener('click', ev => {
   else if (b.dataset.bagsell) sellFromBag(+b.dataset.bagsell);
   else if (b.dataset.bag === 'carry') storeCarry();
   else if (b.dataset.rename) openName(true);
+  else if (b.dataset.lang) { setLang(LANG === 'tr' ? 'en' : 'tr'); renderTab(); }
   else if (b.dataset.cos) cosAction(b.dataset.cos);
   else if (b.dataset.bat) batAction(b.dataset.bat);
   else if (b.dataset.trade) doTrade(b.dataset.trade);
@@ -1980,6 +1989,7 @@ function renderTab() {
   if (tab === 'shop') {
     const tMax = G.tL >= TREAD_MAX, pMax = G.pL >= PEN_MAX;
     body.innerHTML = `
+      <div class="cloud-box" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>🌐</b><button class="sell" data-lang="1">${LANG === 'tr' ? '🇬🇧 English' : '🇹🇷 Türkçe'}</button></div>
       <div class="ups">
         <div class="up">
           <div class="up-head"><h3>Treadmill</h3><span class="lv">Level ${G.tL}/${TREAD_MAX}</span></div>
@@ -3512,7 +3522,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 140;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 141;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -6533,7 +6543,6 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const t = now / 1000;
   update(dt);
-  musicTick();
   hudT += dt; if (hudT > .1) { hudT = 0; syncHud(); }
   presT += dt; if (presT > .066) { presT = 0; sendPresence(false); }
   if (THUNDER >= 0) updateMeteors(dt);
