@@ -2803,6 +2803,22 @@ function drawPenSkin(id, t, P = PEN, lvl = 0) {
   if (sk.id === 'rainbow') { const g = ctx.createLinearGradient(P.x, 0, P.x + P.w, 0); ['#FFD6D6', '#FFE9C8', '#FFF6C8', '#D9F5D0', '#D0ECFF', '#E4D6FF'].forEach((c, k) => g.addColorStop(k / 5, c)); ctx.fillStyle = g; }
   else ctx.fillStyle = sk.floor || 'rgba(0,0,0,0)';
   if (sk.floor || sk.id === 'rainbow') ctx.fillRect(P.x, P.y, P.w, P.h);
+  if (sk.id === 'default') {
+    // flowers: little patches along the fence and a few scattered in the grass; they sway gently
+    const fr = seeded(hashStr('flowers')), cols = ['#FF6FA8', '#FFD23F', '#FFFFFF', '#B07AF2', '#FF8A3D', '#5AB8FF', '#FF5A5A'];
+    const flower = (x, y, sz, col, k) => {
+      const sway = reduce ? 0 : Math.sin(t * 1.6 + k) * 1.5;
+      ctx.strokeStyle = '#3F8A34'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y + sz * 2.2); ctx.quadraticCurveTo(x + sway * .4, y + sz, x + sway, y); ctx.stroke();
+      ctx.fillStyle = '#4FA83E'; ctx.beginPath(); ctx.ellipse(x - sz * .7, y + sz * 1.6, sz * .6, sz * .28, -.5, 0, 7); ctx.fill();
+      ctx.fillStyle = col; for (let a = 0; a < 5; a++) { const an = a * 1.2566 + k; ctx.beginPath(); ctx.ellipse(x + sway + Math.cos(an) * sz * .62, y + Math.sin(an) * sz * .62, sz * .5, sz * .34, an, 0, 7); ctx.fill(); }
+      ctx.fillStyle = col === '#FFD23F' ? '#C86A1E' : '#FFD23F'; ctx.beginPath(); ctx.arc(x + sway, y, sz * .34, 0, 7); ctx.fill();
+    };
+    const spots = [];
+    for (let k = 0; k < 7; k++) { const along = fr(); spots.push([P.x + 16 + along * (P.w - 32), P.y + 14 + fr() * 10]); }                 // along the top fence
+    for (let k = 0; k < 4; k++) { const ds = fr(); spots.push([P.x + 12 + fr() * 10, P.y + 40 + ds * (P.h - 80)]); spots.push([P.x + P.w - 22 + fr() * 10, P.y + 40 + fr() * (P.h - 80)]); }   // along the sides
+    for (let k = 0; k < 6; k++) spots.push([P.x + 40 + fr() * (P.w - 80), P.y + 50 + fr() * (P.h - 100)]);                           // scattered in the grass
+    spots.forEach(([x, y], k) => { const n = 1 + (k % 3); for (let j = 0; j < n; j++) flower(x + (j - (n - 1) / 2) * 9, y + (j % 2) * 5, 5 + fr() * 2.5, cols[(k * 3 + j) % cols.length], k * 2 + j); });
+  }
   if (sk.id !== 'default') for (let k = 0; k < 46; k++) {
     const x = P.x + r() * P.w, y = P.y + r() * P.h, s2 = 4 + r() * 8;
     if (sk.id === 'default') { ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 2; const a = r() * 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); ctx.stroke(); }
@@ -3540,7 +3556,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 148;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 149;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
