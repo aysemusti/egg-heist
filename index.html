@@ -266,6 +266,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <button class="hbtn" id="langBtn" aria-label="Language">TR</button>
     <button class="hbtn" id="partyBtn">Party <span class="cnt" id="partyCnt" hidden></span></button>
     <button class="hbtn" id="slowBtn" aria-pressed="false" title="Slow mode (Q)">Slow <span class="cnt" id="slowState">off</span></button>
+    <button class="hbtn" id="musicBtn" aria-pressed="true" title="Music on or off">🎵 <span class="cnt" id="musicState">on</span></button>
     <button class="hbtn icon" id="muteBtn" aria-label="Mute sound">
       <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>
       <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -782,7 +783,7 @@ const SAVE_KEY = 'egg-heist-save-v1';
 let G = freshSave();
 const CARRY_LOSS = { C: 0, R: 30, E: 100, L: 250, M: 300, S: 600, T: 1000, D: 2000 }, SIZE_LOSS = [0, 600, 2000];
 const carryLoss = c => c ? (CARRY_LOSS[c.r] || 0) + (SIZE_LOSS[c.es || 0] || 0) : 0;
-function freshSave() { return { money: 0, speed: 0, tL: 1, pL: 1, pen: [], found: {}, fusedFound: {}, gifts: [], inv: [], muts: {}, nextId: 1, muted: false, clock: 0, carry: null, slow: false, savedAt: 0, lang: 'en', rocks: 0, ev: {}, bats: [], bat: 'wood', penSkins: [], penSkin: 'default', born: Date.now(), name: '', mounts: 0, ride: 0, cos: { own: [], shirt: 'orange', hat: 'cap', back: 'none', trail: 'none', tone: 't1' } }; }
+function freshSave() { return { money: 0, speed: 0, tL: 1, pL: 1, pen: [], found: {}, fusedFound: {}, gifts: [], inv: [], muts: {}, nextId: 1, muted: false, clock: 0, carry: null, slow: false, savedAt: 0, lang: 'en', rocks: 0, ev: {}, bats: [], bat: 'wood', penSkins: [], penSkin: 'default', born: Date.now(), name: '', music: true, mounts: 0, ride: 0, cos: { own: [], shirt: 'orange', hat: 'cap', back: 'none', trail: 'none', tone: 't1' } }; }
 function loadSave(obj) {
   const g = freshSave();
   if (obj && typeof obj === 'object') {
@@ -1232,7 +1233,7 @@ let joy = null, modalOpen = false;
 addEventListener('keydown', ev => {
   if (placing && ev.key === 'Escape') { stopPlacing(); return; }
   if (modalOpen) { if (ev.key === 'Escape') closeModal(); return; }
-  keys[ev.key.toLowerCase()] = true;
+  audioOn(); keys[ev.key.toLowerCase()] = true;
   if (ev.key.startsWith('Arrow') || ev.key === ' ') ev.preventDefault();
   if ((ev.key === ' ' || ev.key === 'e' || ev.key === 'E') && !ev.repeat) tap();
   if ((ev.key === 'q' || ev.key === 'Q') && !ev.repeat) toggleSlow();
@@ -1270,6 +1271,36 @@ function tone(f, d, type = 'triangle', v = .1, slide = 1, when = 0) {
   o.type = type; o.frequency.setValueAtTime(f, t); if (slide !== 1) o.frequency.exponentialRampToValueAtTime(f * slide, t + d);
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .03);
+}
+// ---------- background music: a little tune made right in the game (calm at home, adventure out in the biomes, slow at night, fast in the Snow Battle) ----------
+let musGain = null, musNext = 0, musStep = 0;
+const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+const MUS_CH = [[48, 52, 55], [45, 48, 52], [41, 45, 48], [43, 47, 50]];      // C, Am, F, G
+const MUS_BATTLE = [[45, 48, 52], [41, 45, 48], [48, 52, 55], [43, 47, 50]];  // Am, F, C, G
+const MEL_A = [0, -1, 1, 2, -1, 2, 1, -1, 2, -1, 1, 0, -1, 1, 2, -1, 1, -1, 2, 4, -1, 2, 1, -1, 0, 1, 2, -1, 3, -1, 2, -1];
+const MEL_B = [0, 2, 4, 2, 0, 2, 4, 5, 1, 3, 4, 3, 1, 3, 4, 3, 0, 2, 3, 2, 0, 2, 3, 5, 4, 3, 2, 1, 0, -1, 0, -1];
+function musNote(f, t, d, type, v, slide = 1) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide !== 1) o.frequency.exponentialRampToValueAtTime(f * slide, t + d);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(musGain); o.start(t); o.stop(t + d + .05);
+}
+function musicTick() {
+  const on = ac && !G.muted && G.music !== false && ac.state === 'running';
+  if (musGain) musGain.gain.value = on ? .55 : 0;
+  if (!on) { musNext = 0; return; }
+  if (!musGain) { musGain = ac.createGain(); musGain.gain.value = .55; musGain.connect(ac.destination); }
+  const fight = typeof sbOn === 'function' && sbOn(), night = isNight(), home = scene === 'hub';
+  const st = 60 / (fight ? 150 : night ? 84 : home ? 104 : 120) / 2, up = fight ? 0 : home ? 0 : 2;
+  if (musNext < ac.currentTime) musNext = ac.currentTime + .05;
+  while (musNext < ac.currentTime + .25) {
+    const t = musNext, ch = (fight ? MUS_BATTLE : MUS_CH)[Math.floor(musStep / 8) % 4], s8 = musStep % 8, m = (fight ? MEL_B : MEL_A)[musStep % 32];
+    if (s8 % 2 === 0) musNote(midi(ch[0] - 12 + up), t, st * 1.8, 'triangle', night ? .06 : .09);
+    if (!night) musNote(midi(ch[s8 % 3] + 12 + up), t, st * .8, 'square', .016);
+    if (m >= 0) musNote(midi(ch[m % 3] + 24 + 12 * Math.floor(m / 3) + up), t, st * (fight ? .9 : 1.7), 'triangle', night ? .035 : .05);
+    if (fight && s8 % 2 === 0) musNote(120, t, .1, 'sine', .12, .45);
+    musNext += st; musStep++;
+  }
 }
 const sfx = {
   tap: () => tone(380 + Math.min(10, tapHeat) * 30, .05, 'square', .03, 1.2),
@@ -1918,6 +1949,7 @@ $('modal').addEventListener('click', ev => {
   }
 });
 $('muteBtn').onclick = () => { G.muted = !G.muted; audioOn(); syncMute(); save(); };
+$('musicBtn').onclick = () => { G.music = G.music === false; audioOn(); syncMute(); save(); };
 function syncSlow() {
   $('slowBtn').classList.toggle('on', !!G.slow); $('slowBtn').setAttribute('aria-pressed', String(!!G.slow));
   $('slowState').textContent = G.slow ? 'on' : 'off';
@@ -1939,7 +1971,7 @@ const keepAdm = ev => {
 $('sheetBody').addEventListener('input', keepAdm); $('sheetBody').addEventListener('change', keepAdm);
 $('sheetBody').addEventListener('change', ev => { if (ev.target.id === 'admGiftAnimal' || ev.target.id === 'admSpawnAnimal') renderTab(); });
 $('sheetBody').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'partyCode') joinParty(ev.target.value, 'join'); });
-function syncMute() { $('muteBtn').classList.toggle('muted', G.muted); $('muteBtn').setAttribute('aria-label', G.muted ? 'Turn sound on' : 'Mute sound'); }
+function syncMute() { $('musicState').textContent = G.music === false ? 'off' : 'on'; $('musicBtn').setAttribute('aria-pressed', String(G.music !== false)); $('muteBtn').classList.toggle('muted', G.muted); $('muteBtn').setAttribute('aria-label', G.muted ? 'Turn sound on' : 'Mute sound'); }
 
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function renderTab() {
@@ -3480,7 +3512,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 139;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 140;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -6501,6 +6533,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const t = now / 1000;
   update(dt);
+  musicTick();
   hudT += dt; if (hudT > .1) { hudT = 0; syncHud(); }
   presT += dt; if (presT > .066) { presT = 0; sendPresence(false); }
   if (THUNDER >= 0) updateMeteors(dt);
