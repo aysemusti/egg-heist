@@ -927,7 +927,7 @@ function getZone(i) {
       i, x0, obstL, obst: obstL.map(o => ({ ...o, x: o.x + x0 })), eggs: [], respawn: [],
       guards: B.nests.map(([x, y]) => ({ x: x + x0, y, hx: x + x0, hy: y, tx: x + x0, ty: y, st: 'patrol', fx: -1, alert: 0 })),
     };
-    for (let k = 0; k < 10; k++) { if (party) spawnSlot(i, k, 0); else spawnEgg(i); }
+    for (let k = 0; k < 10; k++) spawnSlot(i, k, 0);
   }
   return zones[i];
 }
@@ -948,7 +948,7 @@ function changeZone(z) {
 // which animal an egg will hatch (in a party everyone gets the same answer)
 function pickSpeciesFor(bi, r, R = Math.random) {
   const pool = SPECIES.filter(sp => sp.b === bi && sp.r === r && !sp.ev); if (!pool.length) return undefined;
-  const wts = pool.map(sp => party || G.found[sp.id] ? 1 : 3);
+  const wts = pool.map(sp => party || R !== Math.random || G.found[sp.id] ? 1 : 3);
   let roll = R() * wts.reduce((a, b) => a + b, 0);
   for (let k = 0; k < pool.length; k++) if ((roll -= wts[k]) < 0) return pool[k].id;
   return pool[pool.length - 1].id;
@@ -1423,10 +1423,18 @@ function update(dt) {
   }
   G.money += rate * dt;
   // day and night
-  const prevClock = G.clock; G.clock += dt;
-  for (const w of [30, 10]) if (scene !== 'hub' && prevClock < DAY - w && G.clock >= DAY - w) toast('🌙', `Night falls in ${w} seconds`, 'Head home and put your egg in the pen before dark. Eggs you carry disappear at night.', true);
-  if (prevClock < DAY && G.clock >= DAY) startNight();
-  if (G.clock >= DAY + NIGHT) { G.clock -= DAY + NIGHT; startDay(); }
+  // one clock for the whole world: every player and every party has the same day, so the same eggs
+  const prevClock = G.clock; G.clock = worldClock();
+  const wd = worldDay();
+  if (wd !== partyDay) {
+    if (prevClock < DAY) startNight();
+    partyDay = wd;
+    if (isNight()) { takenSet = new Set(); myTaken = []; } else startDay();
+  } else {
+    for (const w of [30, 10]) if (scene !== 'hub' && prevClock < DAY - w && G.clock >= DAY - w) toast('🌙', `Night falls in ${w} seconds`, 'Head home and put your egg in the pen before dark. Eggs you carry disappear at night.', true);
+    if (prevClock < DAY && G.clock >= DAY) startNight();
+    if (prevClock >= DAY && G.clock < DAY) startDay();
+  }
   incomeTick += dt;
   if (incomeTick >= 1) { incomeTick -= 1; if (rate > 0 && scene === 'hub') floatText(PEN.x + PEN.w / 2, penPetTop() - 5, '+$' + fmt(rate), '#2F9A4C', 1.2); }
   if (penChanged && modalOpen && tab === 'pen') renderTab();
@@ -1708,10 +1716,8 @@ function startNight() {
 }
 function startDay() {
   mythicBatch = [];
-  if (party) { partyDay++; takenSet = new Set(); myTaken = []; regenPartyEggs(); }
-  else for (const k in zones) for (let n = 0; n < 10; n++) spawnEgg(+k);
+  takenSet = new Set(); myTaken = []; regenPartyEggs();
   const found = mythicBatch; mythicBatch = null;
-  if (!party) ensureMythic(found);
   dawnT = 2;
   toast('☀️', 'Good morning!', 'Fresh eggs are waiting in every biome.');
   toastMythic(found);
@@ -2102,7 +2108,7 @@ async function joinParty(raw, how) {
     window.__partyJoinHow = how;   // lets the website version tell 'make' from 'join'
     const rm = await r.join('party-' + code.toLowerCase());
     party = rm; partyCode = code; partyMsg = ''; partyPeers = []; lastPres = '';
-    myPeerId = window.__partyMe || ''; partyDay = 0; takenSet = new Set(); myTaken = []; myDrops = []; myHit = null; seenHit = {}; seenSwing = {}; knownLoose = new Set();
+    myPeerId = window.__partyMe || ''; partyDay = worldDay(); myDrops = []; myHit = null; seenHit = {}; seenSwing = {}; knownLoose = new Set();
     regenPartyEggs();
     try { localStorage.setItem(PARTY_KEY, code); } catch (e) {}
     rm.onPeers(onPartyPeers, () => { if (party === rm) { party = null; partyPeers = []; allPeers = []; partyMsg = 'Reconnecting to the party…'; syncParty(); renderTab(); setTimeout(() => { if (!party && !partyCode) return; if (!party) joinParty(code, 'rejoin'); }, 2500); } });
@@ -2897,10 +2903,10 @@ function checkEvents() {
 function runEvent(name) {
   if (name === 'eggstorm') {
     if (isNight()) return;
-    for (const k in zones) for (let n = 0; n < 10; n++) { if (party) spawnSlot(+k, 10 + n, 0); else spawnEgg(+k); }
+    for (const k in zones) for (let n = 0; n < 10; n++) spawnSlot(+k, 10 + n, 0);
     toast('🥚', 'EGG STORM!', 'Lots of extra eggs just appeared in every biome!', false, true, 'mythic');
-  } else if (name === 'night') { if (!isNight()) G.clock = DAY - .05; }
-  else if (name === 'day') { if (isNight()) G.clock = DAY + NIGHT - .05; else G.clock = 0; }
+  } else if (name === 'night') { if (!isNight()) clockShift += DAY - .05 - G.clock; }
+  else if (name === 'day') { if (isNight()) clockShift += DAY + NIGHT - .05 - G.clock; else { clockShift -= G.clock; G.clock = 0; } }
 }
 function onEvent(msg) {
   const d = msg && msg.data; if (!d || msg.isMe) return;
@@ -3393,7 +3399,7 @@ function checkAbuse() {
   if (on && !abuseWas) {
     toast('⚡', 'ADMIN ABUSE!', `Better eggs, eggs hatch 2× faster, and an admin treadmill (+${fmt(ABUSE_GAIN)}/s) is at your home!`, false, true, 'mythic');
     sfx.hatch(true);
-    if (party) regenPartyEggs(); else if (!isNight()) randomEggsAgain();
+    regenPartyEggs();
   } else if (!on && abuseWas) toast('⚡', 'Admin abuse is over', 'Thanks for playing!');
   abuseWas = on;
   const pill = $('abusePill');
@@ -3457,8 +3463,6 @@ function setTimes(d, n, quiet) {
   if (d === DAY && n === NIGHT) return;
   const wasNight = isNight();
   DAY = d; NIGHT = n;
-  if (G.clock >= DAY + NIGHT) G.clock = 0;
-  if (wasNight && !isNight()) G.clock = 0;
   try { localStorage.setItem(TIMES_KEY, JSON.stringify([DAY, NIGHT])); } catch (e) {}
   syncHud();
   if (!quiet) toast('🕑', 'Day and night changed', `Day lasts ${DAY} seconds and night lasts ${NIGHT} seconds now.`);
@@ -3521,8 +3525,13 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // In a party everyone sees the same eggs: each biome has 10 egg spots, and what grows in a spot comes from the
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
+let clockShift = 0;
+const worldT = () => Date.now() / 1000 + clockShift;
+const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIGHT);
+const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
+const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 143;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 144;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -3534,24 +3543,22 @@ function friendSpot(p) {
 function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 2147483646 + 1; }
 const slotKey = (z, slot, gen) => `${partyDay}.${z}.${slot}.${gen}`;
 function spawnSlot(z, slot, gen) {
-  if (!party || isNight() || !zones[z]) return;
+  if (isNight() || !zones[z]) return;
   let g = gen; while (takenSet.has(slotKey(z, slot, g)) && g < gen + 60) g++;
   const id = slotKey(z, slot, g);
   if (zones[z].eggs.some(e => e.id === id)) return;
-  spawnEgg(z, null, seeded(hashStr(partyCode + ':' + id)), { id, slot, gen: g, day: partyDay });
+  spawnEgg(z, null, seeded(hashStr('world:' + id)), { id, slot, gen: g, day: partyDay });
 }
-function slotRespawn(e) { const day = e.day; setTimeout(() => { if (party && partyDay === day) spawnSlot(e.b, e.slot, e.gen + 1); }, 3000); }
+function slotRespawn(e) { const day = e.day; setTimeout(() => { if (partyDay === day) spawnSlot(e.b, e.slot, e.gen + 1); }, 3000); }
 function regenPartyEggs() {
   for (const k in zones) { zones[k].eggs = []; zones[k].respawn = []; }
   loose = []; nearEgg = null;
-  if (party && !isNight()) for (const k in zones) for (let s2 = 0; s2 < 10; s2++) spawnSlot(+k, s2, 0);
+  if (!isNight()) for (const k in zones) for (let s2 = 0; s2 < 10; s2++) spawnSlot(+k, s2, 0);
 }
-function randomEggsAgain() {
-  for (const k in zones) { zones[k].eggs = []; zones[k].respawn = []; if (!isNight()) for (let n = 0; n < 10; n++) spawnEgg(+k); }
-  loose = []; nearEgg = null;
-}
+function randomEggsAgain() { regenPartyEggs(); }
 function markTaken(id) {
   if (!id) return; takenSet.add(id);
+  try { localStorage.setItem(TAKEN_KEY, JSON.stringify({ d: partyDay, ids: [...takenSet].slice(-400) })); } catch (e) {}
   if (party) { myTaken.push(id); if (myTaken.length > 30) myTaken.shift(); sendPresence(true); }
 }
 function dropEgg(c, x, y) {
@@ -3615,6 +3622,7 @@ function readFriends() {
 // everyone in a party shares one clock (one player, the same for everyone, keeps it)
 function leaderId() { const ids = [myPeerId, ...partyPeers.map(p => p.peer)].filter(Boolean).sort(); return ids[0] || ''; }
 function syncPartyClock() {
+  return;   // everyone now shares one world clock, so there is nothing to sync
   if (!party || !myPeerId) return;
   const L = leaderId(); if (L === myPeerId) return;
   const lp = partyPeers.find(p => p.peer === L), ck = lp && lp.presence && lp.presence.ck;
@@ -6591,6 +6599,8 @@ function boot(data) {
   let saved = data && data.save;
   if (!saved) { try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {} }
   G = loadSave(saved);
+  G.clock = worldClock(); partyDay = worldDay();
+  try { const tk = JSON.parse(localStorage.getItem(TAKEN_KEY) || 'null'); if (tk && tk.d === partyDay && Array.isArray(tk.ids)) takenSet = new Set(tk.ids.filter(x => typeof x === 'string')); } catch (e) {}
   worldW = WORLD_W; worldH = BH;
   resize();
   goHome();
@@ -6599,7 +6609,6 @@ function boot(data) {
   // set up every biome now so Mythic eggs can appear (and be announced) anywhere
   mythicBatch = []; for (let i = 0; i < BIOMES.length; i++) getZone(i);
   const startMythics = mythicBatch; mythicBatch = null;
-  ensureMythic(startMythics);
   setTimeout(() => toastMythic(startMythics), 900);
   syncMute(); syncSlow(); syncHud(); setLang(G.lang, true);
   new ResizeObserver(() => { resize(); snapCam(); }).observe($('game'));
