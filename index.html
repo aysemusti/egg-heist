@@ -3531,7 +3531,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 145;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 146;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -5910,11 +5910,11 @@ function modelURL(key, tier = 0, mut = null) { const ck = key + '|' + tier + '|'
 const guardSkinCache = {};
 function guardImg(key) {
   if (guardSkinCache[key]) return guardSkinCache[key];
-  const src = modelImg(key), c = document.createElement('canvas'); c.width = c.height = 192;
+  const src = rawModelImg(key), c = document.createElement('canvas'); c.width = c.height = 192;   // flat colours: no light or shine
   const x = c.getContext('2d');
   x.drawImage(src, 0, 0);
   x.globalCompositeOperation = 'source-atop';
-  // deep shading: lit from the top, dark underneath
+  // a soft shadow underneath (no light on top)
   const bb = alphaBox(src), g = x.createLinearGradient(0, bb.top, 0, bb.bottom);
   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.35, 'rgba(0,0,0,0)'); g.addColorStop(.7, 'rgba(0,0,0,.08)'); g.addColorStop(1, 'rgba(0,0,0,.38)');
   x.fillStyle = g; x.fillRect(0, 0, 192, 192);
