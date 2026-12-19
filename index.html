@@ -884,9 +884,11 @@ function eggSlot(i, n, P = PEN) {
 }
 // without a pen skin, every pen level has its own colours
 function levelPenSkin(L) {
-  if (L <= 1) return { id: 'default', floor: '#D8BE86', bed: '#C9A766', fence: '#8A5A35', post: '#6E4426' };
-  const hue = Math.round((28 + (L - 1) * 137.5) % 360);
-  return { id: 'default', floor: `hsl(${hue},40%,76%)`, bed: `hsl(${hue},36%,63%)`, fence: `hsl(${(hue + 20) % 360},42%,36%)`, post: `hsl(${(hue + 20) % 360},46%,26%)` };
+  // the ground is always green grass; only the fence changes colour, and only from level 10
+  const base = { id: 'default', floor: '#7DC25A', bed: '#6AAE4A', fence: '#8A5A35', post: '#6E4426' };
+  if (L < 10) return base;
+  const hue = Math.round((28 + (L - 9) * 137.5) % 360);
+  return { ...base, fence: `hsl(${hue},62%,48%)`, post: `hsl(${hue},58%,32%)` };
 }
 const TM = { x: 545, y: 570, w: 210, h: 92 };
 const EXIT = { x: 72, y: BH / 2 };
@@ -939,7 +941,7 @@ function changeZone(z) {
   const prev = scene; scene = z;
   biome = z === 'hub' ? null : getZone(z);
   $('where').textContent = z === 'hub' ? 'Home' : BIOMES[z].name;
-  if (z === 'hub') { if (player.carry) toast('🏃', `Made it home with a ${RAR[player.carry.r].name.toLowerCase()} egg`, 'Walk it into your pen'); }
+  if (z === 'hub') { if (player.carry) toast('🏃', `Made it home with a ${RAR[player.carry.r].name.toLowerCase()} egg`, 'Walk into your pen and press PLACE'); }
   else if (prev === 'hub' || z > prev) { const B = BIOMES[z]; gateToast('enter' + z, B.guard.m, `Entered the ${B.name}`, `Watch out for the ${B.guard.name.toLowerCase()}${B.nests.length > 1 ? 's' : ''}`); }
   // draw the next stretch of world ahead of time so running into it stays smooth
   setTimeout(() => { const n = z === 'hub' ? 0 : z + 1; if (n < BIOMES.length) getTile(n); }, 60);
@@ -1336,6 +1338,7 @@ function setActionBtn(mode) {
   if (mode === 'adopt') b.innerHTML = 'ADOPT<small>or Space</small>';
   if (mode === 'trade') b.innerHTML = 'TRADE<small>or Space</small>';
   if (mode === 'hatch') b.innerHTML = 'HATCH<small>or Space</small>';
+  if (mode === 'place') b.innerHTML = 'PLACE<small>or Space</small>';
 }
 function tryGrab() {
   const e = nearEgg; if (!e || player.carry) return;
@@ -1355,7 +1358,7 @@ function tryGrab() {
 }
 function tap() {
   if (modalOpen) return;
-  if (nearEgg) tryGrab(); else if (readyEgg && scene === 'hub') hatchEgg(readyEgg.id); else if (nearPet) adoptPet(); else if (nearTrader) openTrader(); else if (nearRock) mineRock(); else if (sbOn() && scene !== 'hub') swingBat(); else jump();
+  if (nearEgg) tryGrab(); else if (placeReady && scene === 'hub') placeEgg(); else if (readyEgg && scene === 'hub') hatchEgg(readyEgg.id); else if (nearPet) adoptPet(); else if (nearTrader) openTrader(); else if (nearRock) mineRock(); else if (sbOn() && scene !== 'hub') swingBat(); else jump();
 }
 // put down the egg you are carrying, right where you stand (in a party everyone sees it)
 function dropCarry() {
@@ -1490,7 +1493,10 @@ function updateHub(dt) {
   nearEgg = null; if (!player.carry) { let bl = 1e9; for (const e of loose) { const d = dist(player.x, player.y, e.x, e.y); if (d < 46 + 8 * (e.es || 0) && d < bl) { bl = d; nearEgg = e; } } }
   const inPenNow = player.x > PEN.x && player.x < PEN.x + PEN.w && player.y > PEN.y && player.y < PEN.y + PEN.h;
   readyEgg = !nearEgg && !player.carry && inPenNow ? G.pen.find(q => q.egg && q.left <= 0) || null : null;
-  setActionBtn(nearEgg ? 'grab' : nearPet ? 'adopt' : readyEgg ? 'hatch' : null);
+  placeReady = !nearEgg && inPenNow && !!player.carry;
+  if (placeReady && !wasPlaceReady) gateToast('place', '🥚', 'Press PLACE to put your egg down', 'Walk to any spot in the pen first. Space or E works too.');
+  wasPlaceReady = placeReady;
+  setActionBtn(nearEgg ? 'grab' : placeReady ? 'place' : nearPet ? 'adopt' : readyEgg ? 'hatch' : null);
   if (onTread) {
     if (!player.moving) { player.x += (TM.x + TM.w / 2 - player.x) * Math.min(1, dt * 8); player.y += (TM.y + TM.h / 2 - player.y) * Math.min(1, dt * 8); player.step += dt * (8 + tapHeat * 2); player.fx = 1; }
     G.speed += treadIdle(G.tL) * dt;
@@ -1507,12 +1513,16 @@ function updateHub(dt) {
     }
   }
 
-  // deposit
-  const inPen = player.x > PEN.x && player.x < PEN.x + PEN.w && player.y > PEN.y && player.y < PEN.y + PEN.h;
+  updateHubMore(dt);
+}
+// put the egg you carry down in the pen, right where you stand
+function placeEgg() {
+  const inPen = scene === 'hub' && player.x > PEN.x && player.x < PEN.x + PEN.w && player.y > PEN.y && player.y < PEN.y + PEN.h;
   if (inPen && player.carry) {
     if (G.pen.length < penSlots(G.pL)) {
       const e = player.carry; player.carry = null;
       const { item, ES, r, upgraded } = makeEggItem(e);
+      item.ex = clamp((player.x - PEN.x) / PEN.w, .1, .9); item.ey = clamp((player.y - 14 - PEN.y) / PEN.h, .14, .88);
       G.pen.push(item);
       sfx.drop(); burst(player.x, player.y - 40, RAR[r].color, 14 + 10 * (e.es || 0));
       if (upgraded) toast('🥚', `Your ${ES.name.toLowerCase()} egg turned ${RAR[r].name}!`, `Hatches in ${RAR[r].hatch} seconds`, false, true);
@@ -1525,6 +1535,8 @@ function updateHub(dt) {
       save(); syncHud();
     } else gateToast('full', '🚧', 'Your pen and bag are full', 'Sell some pets or upgrade the pen to make room', true);
   }
+}
+function updateHubMore(dt) {
 
   // fuse machine
   const df = dist(player.x, player.y, FUSER.x, FUSER.y + 30);
@@ -1643,7 +1655,7 @@ function hatchEgg(id) {
   hatch(p); if (modalOpen && tab === 'pen') renderTab(); syncHud();
   return true;
 }
-let hatchBtns = [], readyEgg = null;   // where the HATCH buttons are on screen (world coordinates), so a tap can find them
+let hatchBtns = [], readyEgg = null, placeReady = false, wasPlaceReady = false;   // where the HATCH buttons are on screen (world coordinates), so a tap can find them
 function hatchAt(x, y) { const b = hatchBtns.find(h => Math.abs(x - h.x) < h.w / 2 + 6 && Math.abs(y - h.y) < h.h / 2 + 6); return b ? hatchEgg(b.id) : false; }
 function hatch(p) {
   const sp = SPECIES[p.sp];
@@ -2187,7 +2199,7 @@ function sendPresence(force) {
     lk: [G.cos.shirt, G.cos.hat, G.cos.back, G.cos.tone], rd: rideP() ? [rideP().sid, rideP().f || 0, rideP().mut || '', rideP().z || 0] : null,
     n: G.name || '', j: Math.round(player.jz), em: player.emote ? [player.emote.id, emoteSeq] : null, v: GAME_VERSION, bt: G.bat || 'wood', ps: G.penSkin || 'default', tk: myTaken.slice(-30), dr: myDrops.slice(-6), hb: myHit, sw: swingSeq,
     ck: [Math.floor(G.clock), partyDay], tl: G.tL, pl: G.pL, bs: bossPresence(), al: Math.floor(Date.now() / 3000),
-    pe: G.pen.filter(q => q.egg).slice(0, 24).map(q => [q.r, q.b, q.es || 0, q.mut || '', Math.round(clamp(1 - q.left / RAR[q.r].hatch, 0, 1) * 10), q.sid || '', mutKey(q) || '']),
+    pe: G.pen.filter(q => q.egg).slice(0, 24).map(q => [q.r, q.b, q.es || 0, q.mut || '', Math.round(clamp(1 - q.left / RAR[q.r].hatch, 0, 1) * 10), q.sid || '', mutKey(q) || '', Number.isFinite(q.ex) ? Math.round(q.ex * 100) / 100 : null, Number.isFinite(q.ey) ? Math.round(q.ey * 100) / 100 : null]),
     pp: G.pen.filter(q => !q.egg).slice(0, 24).map(q => [q.sid, q.f || 0, q.z || 0, mutKey(q) || '']) };
   const key = JSON.stringify(pres);
   if (!force && key === lastPres) return;
@@ -3531,7 +3543,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 146;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 147;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -3677,8 +3689,9 @@ function drawPlots(t, xs, xe) {
       let ei = 0;
       for (const e of eggs) {
         if (!Array.isArray(e) || !RAR[e[0]] || !BIOMES[e[1]]) continue;
-        const [x, y] = eggSlot(ei++, eggs.length), frac = clamp(+e[4] || 0, 0, 10) / 10;
-        ctx.fillStyle = '#A9874C'; ctx.beginPath(); ctx.ellipse(x, y + 14, 25, 10, 0, 0, 7); ctx.fill();
+        let [x, y] = eggSlot(ei++, eggs.length); const frac = clamp(+e[4] || 0, 0, 10) / 10;
+        if (Number.isFinite(e[7]) && Number.isFinite(e[8])) { x = PEN.x + clamp(e[7], .05, .95) * PEN.w; y = PEN.y + clamp(e[8], .05, .95) * PEN.h; }
+        ctx.fillStyle = 'rgba(60,90,40,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 14, 25, 10, 0, 0, 7); ctx.fill();
         drawEgg(x, y, EGG_W * Math.min(1.4, EGG_SIZES[[0, 1, 2].includes(e[2]) ? e[2] : 0].scale), e[0], MUT[e[3]] ? MUT[e[3]].egg : BIOMES[e[1]].egg, t, spIndex(String(e[5] || '')) >= 0 ? String(e[5]) : null, cleanMutKey(e[6] || e[3]));
         ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x + 23, y - 20, 7, 0, 7); ctx.stroke();
         ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 23, y - 20, 7, -Math.PI / 2, -Math.PI / 2 + frac * 6.283); ctx.stroke();
@@ -3926,7 +3939,7 @@ const TR_EXACT = {
   'Store or sell something in the pen first, or upgrade it in the Shop.': 'Önce ağıldan bir şey sakla ya da sat, veya Mağaza\'dan geliştir.',
   'Make room first, then come back for it.': 'Önce yer aç, sonra onun için geri gel.', 'Sell some pets or upgrade the pen to make room': 'Yer açmak için hayvan sat ya da ağılı geliştir',
   'Pen full, so the egg went into your bag': 'Ağıl dolu, yumurta çantana gitti', 'Open Bag to put it in the pen when there is room.': 'Yer açılınca ağıla koymak için Çanta\'yı aç.',
-  'Walk it into your pen': 'Onu ağılına götür', 'Back to the start': 'Başa döndün', 'It went to your pen.': 'Ağılına gitti.', 'Your pen is full, so it went into your bag.': 'Ağılın dolu, çantana gitti.',
+  'Walk it into your pen': 'Onu ağılına götür', 'Walk into your pen and press PLACE': 'Ağılına gir ve YERLEŞTİR’e bas', 'PLACE': 'YERLEŞTİR', 'Press PLACE to put your egg down': 'Yumurtanı koymak için YERLEŞTİR’e bas', 'Walk to any spot in the pen first. Space or E works too.': 'Önce ağılda istediğin yere yürü. Boşluk veya E de olur.', 'Back to the start': 'Başa döndün', 'It went to your pen.': 'Ağılına gitti.', 'Your pen is full, so it went into your bag.': 'Ağılın dolu, çantana gitti.',
   'It will wait in your bag without hatching.': 'Çantanda çıkmadan bekleyecek.', 'It waits in your bag and does not earn money there.': 'Çantanda bekler ve orada para kazandırmaz.',
   'Put it in the pen from your bag when you want it to hatch.': 'Çıkmasını istediğinde çantandan ağıla koy.', 'Slow mode on': 'Yavaş mod açık', 'Slow mode off': 'Yavaş mod kapalı',
   'You walk at normal speed. Press Q or tap Slow to go fast again.': 'Normal hızda yürüyorsun. Tekrar hızlanmak için Q\'ya bas ya da Yavaş\'a dokun.',
@@ -6422,8 +6435,9 @@ function drawHub(t, dt) {
   const pets = [], nEggs = G.pen.filter(q => q.egg).length; hatchBtns = [];
   for (const p of G.pen) {
     if (p.egg) {
-      const [x, y] = eggSlot(ei++, nEggs);
-      ctx.fillStyle = '#A9874C'; ctx.beginPath(); ctx.ellipse(x, y + 14, 25, 10, 0, 0, 7); ctx.fill();
+      let [x, y] = eggSlot(ei++, nEggs);
+      if (Number.isFinite(p.ex) && Number.isFinite(p.ey)) { x = PEN.x + p.ex * PEN.w; y = PEN.y + p.ey * PEN.h; }
+      ctx.fillStyle = 'rgba(60,90,40,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 14, 25, 10, 0, 0, 7); ctx.fill();
       const wob = p.left < 2 && !reduce ? Math.sin(t * 30) * .15 : 0;
       ctx.save(); ctx.translate(x, y); ctx.rotate(wob); drawEgg(0, 0, EGG_W * Math.min(1.4, EGG_SIZES[p.es || 0].scale), p.r, mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg, t, p.sid, mutKey(p)); ctx.restore();
       if (p.left <= 0) {
