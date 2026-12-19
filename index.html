@@ -237,6 +237,29 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .card.M:not(.locked){border-color:#FF3FD0;background:linear-gradient(160deg,#FFE6F8,#E8E4FF 55%,#DDF6FB)}
 .card.E:not(.locked){border-color:#DCC2F5}
 @media (prefers-reduced-motion:reduce){.toast,.toast.out{animation-duration:.01s}}
+
+/* phones and small screens: smaller buttons so you can see the game */
+@media (max-width:900px),(max-height:520px){
+  .hud{gap:4px;padding-block:6px}
+  .pill{padding:3px 8px;gap:5px;border-radius:10px}
+  .pill b{font-size:15px}
+  .pill small{font-size:10px}
+  .coin{width:16px;height:16px;font-size:10px}
+  .ci{width:13px;height:13px}
+  .bar{width:40px;height:6px}
+  .speed .lbl{font-size:9px}
+  .where{font-size:12px}
+  .hbtn{font-size:12px;padding:4px 8px;border-radius:10px;gap:4px;box-shadow:0 3px 0 var(--line)}
+  .hbtn.shop{box-shadow:0 3px 0 var(--accent-dark)}
+  .hbtn.icon{padding:4px 7px}
+  .hbtn svg{width:14px;height:14px}
+  .hbtn .cnt{font-size:10px;padding:0 4px;border-radius:6px}
+  .runbtn{width:68px;height:68px;font-size:18px;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  .runbtn small{font-size:9px}
+  .runbtn.hitbtn{right:calc(max(12px,env(safe-area-inset-right,0px)) + 76px);width:54px;height:54px;font-size:14px}
+  .runbtn.dropbtn{right:calc(max(12px,env(safe-area-inset-right,0px)) + 76px);bottom:calc(76px + env(safe-area-inset-bottom,0px));width:48px;height:48px;font-size:11px}
+  .runbtn.jumpbtn{bottom:calc(88px + env(safe-area-inset-bottom,0px));width:50px;height:50px;font-size:12px}
+}
 </style>
 
 </head>
@@ -3556,7 +3579,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 150;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 151;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
