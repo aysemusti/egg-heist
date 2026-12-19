@@ -877,7 +877,7 @@ let penLvl = 0;   // set while a friend's pen is drawn
 // level 1 is a little pen; every upgrade makes it bigger, up to the full size at the top level
 function penDims(L) { const k = (clamp(L | 0, 1, PEN_MAX) - 1) / (PEN_MAX - 1); return { w: Math.round(240 + 210 * k), h: Math.round(220 + 120 * k) }; }
 const penBedH = h => Math.round(h * .41);
-const penPetTop = (P = PEN) => P.y + 16 + penBedH(P.h) + 34;
+const penPetTop = (P = PEN) => P.y + 40;
 function eggSlot(i, n, P = PEN) {
   const cols = Math.max(2, Math.floor((P.w - 40) / 50)), rows = Math.max(1, Math.ceil(n / cols)), gap = Math.min(44, (penBedH(P.h) - 30) / Math.max(1, rows - 1));
   return [P.x + 46 + (i % cols) * 50, P.y + 40 + Math.floor(i / cols) * gap];
@@ -885,10 +885,10 @@ function eggSlot(i, n, P = PEN) {
 // without a pen skin, every pen level has its own colours
 function levelPenSkin(L) {
   // the ground is always green grass; only the fence changes colour, and only from level 10
-  const base = { id: 'default', floor: '#7DC25A', bed: '#6AAE4A', fence: '#8A5A35', post: '#6E4426' };
+  const base = { id: 'default', floor: null, bed: null, fence: '#C8894A', post: '#9A6232' };
   if (L < 10) return base;
   const hue = Math.round((28 + (L - 9) * 137.5) % 360);
-  return { ...base, fence: `hsl(${hue},62%,48%)`, post: `hsl(${hue},58%,32%)` };
+  return { ...base, fence: `hsl(${hue},90%,60%)`, post: `hsl(${hue},80%,44%)` };
 }
 const TM = { x: 545, y: 570, w: 210, h: 92 };
 const EXIT = { x: 72, y: BH / 2 };
@@ -2801,9 +2801,9 @@ function drawPenSkin(id, t, P = PEN, lvl = 0) {
   // floor
   ctx.beginPath(); ctx.rect(P.x, P.y, P.w, P.h); ctx.clip();
   if (sk.id === 'rainbow') { const g = ctx.createLinearGradient(P.x, 0, P.x + P.w, 0); ['#FFD6D6', '#FFE9C8', '#FFF6C8', '#D9F5D0', '#D0ECFF', '#E4D6FF'].forEach((c, k) => g.addColorStop(k / 5, c)); ctx.fillStyle = g; }
-  else ctx.fillStyle = sk.floor;
-  ctx.fillRect(P.x, P.y, P.w, P.h);
-  for (let k = 0; k < 46; k++) {
+  else ctx.fillStyle = sk.floor || 'rgba(0,0,0,0)';
+  if (sk.floor || sk.id === 'rainbow') ctx.fillRect(P.x, P.y, P.w, P.h);
+  if (sk.id !== 'default') for (let k = 0; k < 46; k++) {
     const x = P.x + r() * P.w, y = P.y + r() * P.h, s2 = 4 + r() * 8;
     if (sk.id === 'default') { ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 2; const a = r() * 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); ctx.stroke(); }
     else if (sk.id === 'stone') { ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, s2 * 2.2, s2 * 1.4, 0, 0, 7); ctx.stroke(); }
@@ -2817,9 +2817,6 @@ function drawPenSkin(id, t, P = PEN, lvl = 0) {
     else if (sk.id === 'winter') { if (k % 3 === 0) { ctx.fillStyle = 'rgba(190,215,235,.5)'; ctx.beginPath(); ctx.ellipse(x, y, s2 * 3, s2 * 1.1, 0, 0, 7); ctx.fill(); } else { ctx.strokeStyle = 'rgba(127,190,230,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let a = 0; a < 3; a++) { const an = a * Math.PI / 3; ctx.moveTo(x - Math.cos(an) * s2 * .6, y - Math.sin(an) * s2 * .6); ctx.lineTo(x + Math.cos(an) * s2 * .6, y + Math.sin(an) * s2 * .6); } ctx.stroke(); } }
     else if (sk.id === 'storm') { ctx.strokeStyle = 'rgba(127,216,245,.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8, y + 10); ctx.lineTo(x + 3, y + 12); ctx.lineTo(x + 12, y + 24); ctx.stroke(); }
   }
-  // the incubator bed
-  ctx.fillStyle = sk.bed; roundRect(ctx, P.x + 18, P.y + 16, P.w - 36, penBedH(P.h), 14); ctx.fill();
-  ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 3; roundRect(ctx, P.x + 18, P.y + 16, P.w - 36, penBedH(P.h), 14); ctx.stroke();
   ctx.restore();
   // fence and posts (gap in the middle at the bottom, like the farm pen)
   const fc = sk.fence === 'rainbow' ? `hsl(${hue},85%,60%)` : sk.fence;
@@ -3543,7 +3540,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 147;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 148;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
