@@ -3129,7 +3129,7 @@ function drawBoss(t, xs, xe) {
   if (boss.slamFx > 0) { const k = 1 - boss.slamFx / .45; ctx.strokeStyle = `rgba(230,245,255,${1 - k})`; ctx.lineWidth = 10; ctx.beginPath(); ctx.ellipse(boss.x, boss.y, SLAM_R * (.4 + k * .8), SLAM_R * .55 * (.4 + k * .8), 0, 0, 7); ctx.stroke(); }
   ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(boss.x, boss.y + 4, 115, 30, 0, 0, 7); ctx.fill();
   if (boss.hurt > 0) ctx.globalAlpha = .6;
-  drawModel('g-frostgiant', boss.x, boss.y + 4, 380 + Math.sin(t * 3) * 6, boss.fx, '#9FE4FF');
+  drawModel('g-frostgiant', boss.x, boss.y + 4, 380 + Math.sin(t * 3) * 6, boss.fx);
   ctx.globalAlpha = 1;
   const w = 200, k = Math.max(0, boss.hp / BOSS_HP);
   ctx.fillStyle = 'rgba(0,0,0,.55)'; roundRect(ctx, boss.x - w / 2 - 3, boss.y - 372, w + 6, 18, 8); ctx.fill();
@@ -3579,7 +3579,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 151;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 152;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -5450,29 +5450,19 @@ const MODELS = {
     h.P([[-14, -40], [14, -40], [10, -62], [-10, -62]], '#2B2B33'); h.P([[-20, -42], [20, -42], [20, -37], [-20, -37]], '#2B2B33'); h.P([[-10, -48], [10, -48], [10, -44], [-10, -44]], '#E8402C');
   },
   'g-frostgiant': (h, x) => {
-    // a huge ice king in blue armour, with a crystal club, an icicle beard and an ice crown (shrunk a little so the crown fits in the picture)
-    x.translate(0, 9); x.scale(.84, .84);
-    h.E(-15, 40, 13, 6, 0, '#3E5A78'); h.E(15, 40, 13, 6, 0, '#3E5A78');
-    h.P([[-23, 16], [-7, 16], [-8, 38], [-24, 38]], '#7FA8CC'); h.P([[7, 16], [23, 16], [24, 38], [8, 38]], '#7FA8CC');
-    h.PF([[-24, 28], [-8, 28], [-8, 32], [-24, 32]], '#CFEFFF'); h.PF([[8, 28], [24, 28], [24, 32], [8, 32]], '#CFEFFF');
-    h.L([[-26, -8], [-40, 8], [-42, 22]], '#9CC8E8', 10); h.C(-42, 24, 8, '#CFE8F8');
-    h.B(c => { c.moveTo(-30, -16); c.quadraticCurveTo(-37, 22, -22, 24); c.lineTo(22, 24); c.quadraticCurveTo(37, 22, 30, -16); c.quadraticCurveTo(0, -28, -30, -16); }, '#4E7FB8');
-    h.P([[-15, -12], [15, -12], [19, 4], [0, 16], [-19, 4]], '#BFE6FF');
-    h.PF([[-8, -10], [4, -10], [-2, 6]], 'rgba(255,255,255,.7)');
-    h.C(0, 0, 5.5, '#5FE0FF'); h.dot(-1.5, -1.5, 2, '#FFFFFF');
-    h.P([[-25, 14], [25, 14], [26, 21], [-26, 21]], '#2E4A6A'); h.P([[-4, 13], [4, 13], [4, 22], [-4, 22]], '#CFF4FF');
-    h.E(-27, -15, 12, 9, 0, '#E6F4FC'); h.E(27, -15, 12, 9, 0, '#E6F4FC');
-    h.P([[-33, -19], [-38, -34], [-25, -21]], '#CFEFFF'); h.P([[33, -19], [38, -34], [25, -21]], '#CFEFFF');
-    h.P([[44, -8], [50, -10], [57, -44], [47, -48]], '#BFE6FF');
-    h.P([[48, -30], [41, -34], [49, -36]], '#E6F7FF'); h.P([[54, -22], [61, -24], [55, -30]], '#E6F7FF'); h.P([[50, -46], [52, -58], [56, -45]], '#E6F7FF');
-    h.L([[28, -8], [40, 2], [46, -6]], '#9CC8E8', 10); h.C(46, -7, 8, '#CFE8F8');
-    h.C(3, -30, 16, '#CFE8F8');
-    h.P([[-11, -25], [17, -25], [14, -15], [10, -5], [6, -14], [2, -2], [-2, -13], [-6, -6], [-9, -16]], '#F2FAFF');
-    h.dot(-3, -33, 5.5, 'rgba(95,224,255,.45)'); h.dot(11, -33, 5.5, 'rgba(95,224,255,.45)');
-    h.E(-3, -33, 3.6, 2.8, 0, '#5FE0FF'); h.E(11, -33, 3.6, 2.8, 0, '#5FE0FF'); h.dot(-2, -34, 1.3, '#FFFFFF'); h.dot(12, -34, 1.3, '#FFFFFF');
-    h.brow(-10, -40, 1, -36); h.brow(18, -40, 7, -36);
-    h.P([[-13, -41], [-12, -56], [-5, -45], [3, -64], [10, -45], [16, -56], [19, -41]], '#9FE4FF');
-    h.dot(3, -49, 3.2, '#FFFFFF'); h.dot(-10, -46, 1.8, '#E6FBFF'); h.dot(15, -46, 1.8, '#E6FBFF');
+    x.translate(0, 9); x.scale(.84, .84);   // the old Frost Giant, shrunk a little so its crown fits
+    h.E(-14, 40, 11, 6, 0, '#5A7A9A'); h.E(14, 40, 11, 6, 0, '#5A7A9A');
+    h.P([[-18, 20], [-8, 20], [-9, 38], [-19, 38]], '#8FB8D8'); h.P([[8, 20], [18, 20], [19, 38], [9, 38]], '#8FB8D8');
+    h.L([[-26, -6], [-42, 12], [-44, 26]], '#A8D0EA', 9); h.L([[26, -6], [42, 10], [48, -4]], '#A8D0EA', 9);
+    h.C(-44, 28, 8, '#CFE8F8'); h.C(48, -6, 8, '#CFE8F8');
+    h.B(c => { c.moveTo(-28, -14); c.quadraticCurveTo(-32, 24, -18, 26); c.lineTo(18, 26); c.quadraticCurveTo(32, 24, 28, -14); c.quadraticCurveTo(0, -24, -28, -14); }, '#A8D0EA');
+    h.F(0, 8, 16, 12, 0, '#E6F4FC');
+    h.C(0, -26, 17, '#CFE8F8');
+    h.E(-7, -28, 4.5, 4, 0, '#3FA8F0'); h.E(7, -28, 4.5, 4, 0, '#3FA8F0'); h.dot(-6, -28, 1.8, '#0A2A44'); h.dot(8, -28, 1.8, '#0A2A44');
+    h.brow(-14, -36, -3, -32); h.brow(14, -36, 3, -32);
+    h.line([[-8, -18], [-4, -15], [0, -18], [4, -15], [8, -18]], '#2B5A80', 2.5);
+    h.P([[-16, -38], [-12, -56], [-6, -42], [0, -62], [6, -42], [12, -56], [16, -38]], '#E6F4FC');
+    h.P([[-22, -2], [-30, -16], [-16, -10]], '#E6F4FC'); h.P([[22, -2], [30, -16], [16, -10]], '#E6F4FC');
   },
   'g-toadstool': (h) => {
     h.E(-12, 40, 10, 5, 0, '#6B4A2E'); h.E(12, 40, 10, 5, 0, '#6B4A2E');
