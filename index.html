@@ -330,7 +330,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 (() => {
   const NICK_KEY = 'egg-heist-nick';
   // ---- owner login: only hashes are stored here, never the password ----
-  const ADMIN_H1 = 'f1aa095eccdf68fbbbb5e0819dd0617ba2c1c3025b687c67489006c64f5b6657', ADMIN_H2 = '1b70fc5bbd78857547150c658223c695766f425f1881ea7edeaccc52139b48d5', ADMIN_KEY = 'egg-heist-owner';
+  const ADMIN_H1 = '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', ADMIN_H2 = '24546a4332121e230ee742bc2c628a48be110e07387be8097d3fbe6c9adfd6a6', ADMIN_KEY = 'egg-heist-owner';
   const sha = async str => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)))].map(b => b.toString(16).padStart(2, '0')).join('');
   let adminKey = null, adminOk = false, current = null;
   const lobby = {};
@@ -3522,7 +3522,7 @@ $('emoteBtn').onclick = () => { $('emotePop').hidden = !$('emotePop').hidden; };
 // party code, the day and how many times that spot was emptied, so every player's game makes the same egg.
 // Taking an egg tells everyone through your presence, and it disappears for them too.
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 142;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 143;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
