@@ -3531,7 +3531,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 144;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 145;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -5750,11 +5750,11 @@ function shadeModel(x, seed) {
     if (!m[i]) continue;
     const px = i % W, py = (i / W) | 0;
     const gx = B[i + 1] - B[i - 1], gy = B[i + W] - B[i - W];
-    let sh = 1.04 + (.6 * gx + .8 * gy) * 1.8 + (B[i] - .6) * .14;
-    sh = clamp(sh, .84, 1.26);
+    let sh = 1.05 + .6 * Math.min(0, (.6 * gx + .8 * gy) * 1.8 + (B[i] - .6) * .14);   // only soft shadow, no bright light spots
+    sh = clamp(sh, .9, 1.05);
     const grain = ((Math.imul(i + 13, 2654435761) >>> 24) / 255 - .5) * .07;
     const mk = seed ? mark(px, py) : 0;
-    const f = sh * (1 + grain) * (1 + mk * (mk < 0 ? .2 : .3)), spec = Math.max(0, sh - 1.14) * 1.1;
+    const f = sh * (1 + grain) * (1 + mk * (mk < 0 ? .2 : .3)), spec = 0;
     for (let ch = 0; ch < 3; ch++) a[i * 4 + ch] = clamp(a[i * 4 + ch] * f + spec * 255, 0, 255);
   }
   x.putImageData(d, 0, 0);
@@ -5916,11 +5916,8 @@ function guardImg(key) {
   x.globalCompositeOperation = 'source-atop';
   // deep shading: lit from the top, dark underneath
   const bb = alphaBox(src), g = x.createLinearGradient(0, bb.top, 0, bb.bottom);
-  g.addColorStop(0, 'rgba(255,255,255,.28)'); g.addColorStop(.35, 'rgba(255,255,255,0)'); g.addColorStop(.7, 'rgba(0,0,0,.08)'); g.addColorStop(1, 'rgba(0,0,0,.38)');
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.35, 'rgba(0,0,0,0)'); g.addColorStop(.7, 'rgba(0,0,0,.08)'); g.addColorStop(1, 'rgba(0,0,0,.38)');
   x.fillStyle = g; x.fillRect(0, 0, 192, 192);
-  // a cool rim light along the front
-  const rg = x.createLinearGradient(bb.right - 26, 0, bb.right, 0); rg.addColorStop(0, 'rgba(255,255,255,0)'); rg.addColorStop(1, 'rgba(210,235,255,.35)');
-  x.fillStyle = rg; x.fillRect(0, 0, 192, 192);
   // a thick dark outline around the whole guardian
   x.globalCompositeOperation = 'destination-over';
   const sil = document.createElement('canvas'); sil.width = sil.height = 192; const sx2 = sil.getContext('2d');
