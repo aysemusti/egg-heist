@@ -733,8 +733,11 @@ const penCost = L => Math.round(25 * Math.pow(2.6, L - 1));
 const penBonus = L => 1 + 0.15 * (L - 1);
 const EVENT_MULT = 1e6;   // event animals earn the same for everyone, so they help new players without breaking the game
 const spMult = sp => sp.ev ? EVENT_MULT : BIOMES[sp.b].mult;
-const petIncome = sp => RAR[sp.r].inc * spMult(sp) * penBonus(G.pL);
-const sellValue = sp => Math.round(RAR[sp.r].inc * spMult(sp) * 25);
+// Christmas event animals give a set amount of money per second: epic 2500, legendary 5000, mythic 7500, divine 10000
+const EVENT_INC = { C: 500, R: 1000, E: 2500, L: 5000, M: 7500, S: 8000, T: 9000, D: 10000 };
+const baseInc = sp => sp.ev ? EVENT_INC[sp.r] : RAR[sp.r].inc * spMult(sp);
+const petIncome = sp => baseInc(sp) * penBonus(G.pL);
+const sellValue = sp => Math.round(baseInc(sp) * 25);
 // Fusion: 3 of the same animal (same tier) -> 1 of the next tier
 const FUSE = [{ name: '', mult: 1 }, { name: 'Fused', mult: 4 }, { name: 'Mega', mult: 16 }];
 // Mutations: found when eggs hatch, put on an egg from the Bag; the animal hatches with a new look and earns more.
@@ -2108,7 +2111,7 @@ function renderTab() {
         <div class="biome-head"><h3>${b.name}</h3><span>${modelTag(b.guard.m, 'gi')} Guarded by the ${b.guard.name.toLowerCase()} (runs at speed ${fmt(b.guard.lv)}) · pets earn ×${fmt(b.mult)}</span></div>
         <div class="grid">${SPECIES.filter(s => s.b === bi && !s.ev).map(s => {
           const got = G.found[s.id], fz = G.fusedFound[s.id] || 0;
-          return `<div class="card ${s.r} ${got ? '' : 'locked'}">${modelTag(s.id, 'em')}<span class="nm">${got ? esc(s.name) : '???'}</span><span class="chip ${s.r}">${RAR[s.r].name}</span><span class="sub">${got ? `$${fmt(RAR[s.r].inc * b.mult)}/s · hatched ${got}${fz ? ` · ${FUSE[fz].name} ✓` : ''}` : `from ${/^[EA]/.test(RAR[s.r].name) ? 'an' : 'a'} ${RAR[s.r].name.toLowerCase()} egg`}</span></div>`;
+          return `<div class="card ${s.r} ${got ? '' : 'locked'}">${modelTag(s.id, 'em')}<span class="nm">${got ? esc(s.name) : '???'}</span><span class="chip ${s.r}">${RAR[s.r].name}</span><span class="sub">${got ? `$${fmt(baseInc(s))}/s · hatched ${got}${fz ? ` · ${FUSE[fz].name} ✓` : ''}` : `from ${/^[EA]/.test(RAR[s.r].name) ? 'an' : 'a'} ${RAR[s.r].name.toLowerCase()} egg`}</span></div>`;
         }).join('')}</div>
       </section>`).join('') + eventIndexHTML();
   }
@@ -3590,7 +3593,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 164;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 165;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
