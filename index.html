@@ -588,10 +588,10 @@ const RAR = {
   R: { name: 'Rare',      inc: 3,  hatch: 8,  carry: 0.92, color: '#3B95F0', w: 28 },
   E: { name: 'Epic',      inc: 10, hatch: 15, carry: 0.85, color: '#A85FE8', w: 14 },
   L: { name: 'Legendary', inc: 40, hatch: 30, carry: 0.75, color: '#F2B418', w: 5 },
-  M: { name: 'Mythic',    inc: 150, hatch: 60, carry: 0.68, color: '#FF3FD0', w: 0.8 },
-  S: { name: 'Secret',    inc: 250, hatch: 90, carry: 0.64, color: '#3A2E48', w: 0.35 },
-  T: { name: 'Eternal',   inc: 400, hatch: 105, carry: 0.62, color: '#3FD8E8', w: 0.22 },
-  D: { name: 'Divine',    inc: 600, hatch: 120, carry: 0.6, color: '#F2C230', w: 0.15 },   // about 1 egg in 670   // 0.8 out of 99.8 total = 1 egg in 125
+  M: { name: 'Mythic',    inc: 150, hatch: 60, carry: 0.68, color: '#FF3FD0', w: 1.4 },
+  S: { name: 'Secret',    inc: 250, hatch: 90, carry: 0.64, color: '#3A2E48', w: 0.6 },
+  T: { name: 'Eternal',   inc: 400, hatch: 105, carry: 0.62, color: '#3FD8E8', w: 0.4 },
+  D: { name: 'Divine',    inc: 600, hatch: 120, carry: 0.6, color: '#F2C230', w: 0.27 },   // rare eggs: Mythic about 1 egg in 72, Secret 1 in 170, Eternal 1 in 250, Divine 1 in 370
 };
 const BIOMES = [
   { name: 'Forest',  req: 0,   mult: 1,    portal: '#5FD068', egg: '#F4EBD6', frame: '#3E7431', pal: { g: '#4C8A3C', p: '#447E35', p2: '#5A9848' },
@@ -3585,7 +3585,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 161;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 162;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
