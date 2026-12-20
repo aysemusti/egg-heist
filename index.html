@@ -3585,7 +3585,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 160;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 161;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -6276,15 +6276,15 @@ function drawKid(x, y, fx, moving, step, carry, look, t, fade, c = ctx) {
   drawHat(c, L.hat || 'cap', L.capColor);
   if (L.bat !== undefined) {
     // the bat sits in your hand: the arm reaches to its handle and moves with every swing
-    const a = L.bat < 0 ? .5 : -1.9 + L.bat * 3.4, th = a * .6 + .1;
-    const hx = holdBat ? 11 + 11 * Math.cos(th) : 13, hy = holdBat ? -26 + 11 * Math.sin(th) : -22;
+    // standing or walking: the hand hangs where it always does and swings with your steps; hitting: the arm swings with the bat
+    const idle = L.bat < 0, a = idle ? .5 + leg * .04 : -1.9 + L.bat * 3.4, th = a * .6 + .1;
+    const hx = !holdBat ? 13 : idle ? 15 : 11 + 11 * Math.cos(th), hy = !holdBat ? -22 : idle ? -16 + leg : -26 + 11 * Math.sin(th);
     c.save(); c.translate(hx, hy + 3); c.rotate(a);
     drawBatShape(c, L.batType || 'wood', t);
     c.restore();
     if (holdBat) {
       c.strokeStyle = tone; c.lineWidth = 5; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(11, -26); c.lineTo(hx, hy); c.stroke();
-      c.fillStyle = tone; c.beginPath(); c.arc(hx, hy, 3.4, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(11, -26); c.lineTo(hx, hy); c.stroke();   // the same arm and hand as the other side
     }
   }
   c.fillStyle = '#1E2A1B'; c.beginPath(); c.arc(4, -40, 1.8, 0, 7); c.arc(-3, -40, 1.8, 0, 7); c.fill();
