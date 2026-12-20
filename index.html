@@ -3579,7 +3579,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 152;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 153;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -5977,20 +5977,48 @@ function drawModel(key, x, footY, size, flip = 1, glow = null, tier = 0, rot = 0
 // walking: the legs at the back and the legs at the front swing the opposite way, and the body bobs
 const walkCv = document.createElement('canvas'); walkCv.width = 256; walkCv.height = 200;
 const walkX = walkCv.getContext('2d');
+// the picture's pixels, read once per picture
+const walkPx = new WeakMap();
+function walkSrc(img) {
+  let d = walkPx.get(img);
+  if (!d) { const c = document.createElement('canvas'); c.width = c.height = 192; const x = c.getContext('2d'); x.drawImage(img, 0, 0); d = x.getImageData(0, 0, 192, 192).data; walkPx.set(img, d); }
+  return d;
+}
+const walkFrames = new WeakMap(), WALK_STEPS = 12;
+// the bent lower body for one step of the walk, made once and then reused
+function walkBand(img, key, step) {
+  let arr = walkFrames.get(img); if (!arr) { arr = []; walkFrames.set(img, arr); }
+  if (arr[step]) return arr[step];
+  const bb = modelBox(key), M = 32, cut = Math.round(bb.bottom - (bb.bottom - bb.top) * .27), mid = (bb.left + bb.right) / 2;
+  const sw = Math.sin(step / WALK_STEPS * Math.PI * 2) * .5, H = Math.max(1, 192 - cut), W = 256;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  let src = null; try { src = walkSrc(img); } catch (e) {}
+  if (!src) { x.drawImage(img, 0, cut, 192, H, M, 0, 192, H); return (arr[step] = c); }
+  const id = x.createImageData(W, H), out = new Uint32Array(id.data.buffer);
+  const s32 = src.u32 || (src.u32 = new Uint32Array(src.buffer, src.byteOffset, 192 * 192));
+  const ramp = Math.max(8, (bb.right - bb.left) * .22), reach = Math.ceil(Math.abs(sw) * H) + 2;
+  const x0 = Math.max(0, bb.left + M - reach), x1 = Math.min(W - 1, bb.right + M + reach);
+  for (let y = 0; y < H; y++) {
+    const amt = sw * y, row = (cut + y) * 192, orow = y * W;
+    for (let xx = x0; xx <= x1; xx++) {
+      const px = xx - M, d = (px - mid) / ramp, f = d < -1 ? -1 : d > 1 ? 1 : d;
+      const sx = Math.round(px - amt * f);
+      if (sx >= 0 && sx < 192) { const v = s32[row + sx]; if (v) out[orow + xx] = v; }
+    }
+  }
+  x.putImageData(id, 0, 0);
+  return (arr[step] = c);
+}
 function drawWalking(img, key, size, ph) {
   const bb = modelBox(key), k = size / 192, M = 32;
-  const cut = Math.round(bb.bottom - (bb.bottom - bb.top) * .27), mid = Math.round((bb.left + bb.right) / 2), sw = Math.sin(ph) * .5;
-  const bob = Math.round(Math.abs(Math.cos(ph)) * 192 * .018), top = cut - 4;   // the legs start a little under the body, so no gap shows
+  const cut = Math.round(bb.bottom - (bb.bottom - bb.top) * .27);
+  const bob = Math.round(Math.abs(Math.cos(ph)) * 192 * .018);
+  const step = ((Math.round(ph / (Math.PI * 2) * WALK_STEPS) % WALK_STEPS) + WALK_STEPS) % WALK_STEPS;
   walkX.setTransform(1, 0, 0, 1, 0, 0); walkX.clearRect(0, 0, 256, 200);
-  // the middle stays still, so round bodies don't tear open between the two halves
-  const cw = Math.max(5, Math.round((bb.right - bb.left) * .1)), ch = Math.round((bb.bottom - top) * .5);
-  walkX.drawImage(img, mid - cw, top, cw * 2, ch, M + mid - cw, top + 8 - bob, cw * 2, ch);
-  for (const [s0, s1, skew] of [[0, mid, -sw], [mid, 192, sw]]) {
-    walkX.setTransform(1, 0, skew, 1, M + s0, top + 8 - bob);
-    walkX.drawImage(img, s0, top, s1 - s0, 192 - top, 0, 0, s1 - s0, 192 - top);
-  }
-  walkX.setTransform(1, 0, 0, 1, 0, 0);
+  // the top of the animal stays as it is; the legs swing (the back ones one way, the front ones the other),
+  // and the lower body bends smoothly, so there is no stripe down the middle or where the legs start
   walkX.drawImage(img, 0, 0, 192, cut, M, 8 - bob, 192, cut);
+  if (cut < 192) walkX.drawImage(walkBand(img, key, step), 0, cut + 8 - bob);
   // one picture of the whole animal, so the glow goes smoothly around it
   ctx.drawImage(walkCv, -size / 2 - M * k, -size / 2 - 8 * k, 256 * k, 200 * k);
 }
