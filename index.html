@@ -2978,12 +2978,12 @@ async function startEvent(name, ms) {
 // and an event for `days` days: a boss every 10 minutes that drops shards, and a shard shop with event eggs.
 const DROPS = [
   { id: 'xmas26', at: 1797155115000, name: 'Christmas Update', emoji: '🎄', biome: 'Christmas Village', abuseMin: 60, days: 7,
-    game: 'Snow Battle', until: Date.UTC(2027, 4, 1), pet: 'jinglepup', boss: 'Frost Giant',
+    game: 'Snow Battle', until: Date.UTC(2027, 2, 21), pet: 'jinglepup', boss: 'Frost Giant',
     eggs: [['E', 'Gift Egg', 120, 5], ['L', 'Holly Egg', 350, 3], ['M', 'Ornament Egg', 900, 2], ['D', 'Star Egg', 2500, 1]] },   // [rarity, name, shards, how many each player may buy]
 ];
 const DROP = DROPS[DROPS.length - 1];
 const XMAS = BIOMES.findIndex(b => b.name === DROP.biome);
-const eventEnd = () => DROP.until || DROP.at + DROP.days * 864e5;   // the Christmas event lasts the whole winter and a bit more (until 1 May)
+const eventEnd = () => DROP.until || DROP.at + DROP.days * 864e5;   // the Christmas event lasts the whole winter (until 21 March)
 const eventOn = () => Date.now() >= DROP.at && Date.now() < eventEnd();
 function evState() { if (!G.ev || typeof G.ev !== 'object' || G.ev.id !== DROP.id) G.ev = { id: DROP.id, shards: 0 }; G.ev.shards = Math.max(0, Math.floor(+G.ev.shards || 0)); return G.ev; }
 const timeLeft = ms => { ms = Math.max(0, ms); const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4), sec = Math.floor(ms % 6e4 / 1000);
@@ -3579,7 +3579,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 154;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 155;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
