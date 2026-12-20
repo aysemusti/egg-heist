@@ -3582,7 +3582,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 158;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 159;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -6267,13 +6267,22 @@ function drawKid(x, y, fx, moving, step, carry, look, t, fade, c = ctx) {
     c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(0, -11, 1.6, 0, 7); c.fill();
   }
   c.strokeStyle = tone; c.lineWidth = 5;
-  c.beginPath(); c.moveTo(-11, -26); c.lineTo(-15, -16 - (carry ? 18 : leg)); c.moveTo(11, -26); c.lineTo(15, -16 - (carry ? 18 : -leg)); c.stroke();
+  const holdBat = L.bat !== undefined && !carry;
+  c.beginPath(); c.moveTo(-11, -26); c.lineTo(-15, -16 - (carry ? 18 : leg)); if (!holdBat) { c.moveTo(11, -26); c.lineTo(15, -16 - (carry ? 18 : -leg)); } c.stroke();
   c.fillStyle = tone; c.beginPath(); c.arc(0, -42, 12, 0, 7); c.fill();
   drawHat(c, L.hat || 'cap', L.capColor);
   if (L.bat !== undefined) {
-    c.save(); c.translate(13, -22); c.rotate(L.bat < 0 ? .5 : -1.9 + L.bat * 3.4);
+    // the bat sits in your hand: the arm reaches to its handle and moves with every swing
+    const a = L.bat < 0 ? .5 : -1.9 + L.bat * 3.4, th = a * .6 + .1;
+    const hx = holdBat ? 11 + 11 * Math.cos(th) : 13, hy = holdBat ? -26 + 11 * Math.sin(th) : -22;
+    c.save(); c.translate(hx, hy + 3); c.rotate(a);
     drawBatShape(c, L.batType || 'wood', t);
     c.restore();
+    if (holdBat) {
+      c.strokeStyle = tone; c.lineWidth = 5; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(11, -26); c.lineTo(hx, hy); c.stroke();
+      c.fillStyle = tone; c.beginPath(); c.arc(hx, hy, 3.4, 0, 7); c.fill();
+    }
   }
   c.fillStyle = '#1E2A1B'; c.beginPath(); c.arc(4, -40, 1.8, 0, 7); c.arc(-3, -40, 1.8, 0, 7); c.fill();
   c.restore();
