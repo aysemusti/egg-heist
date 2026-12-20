@@ -1381,6 +1381,7 @@ function tryGrab() {
     if (e.id) { markTaken(e.id); slotRespawn(e); } else biome.respawn.push(3);
   }
   player.carry = { r: e.r, b: e.b, es: e.es || 0, sid: e.sid }; if (MUT[e.mut]) player.carry.mut = e.mut; nearEgg = null;
+  { const zd = zones[e.b], GD = BIOMES[e.b].guard; if (zd && scene === e.b && !zd.guards.some(g => !g.wild && dist(player.x, player.y, g.x, g.y) < GD.seeCarry)) floatText(player.x, player.y - 110, '🤫 Not seen!', '#BFF2C8', 1.4); }
   sfx.grab(); burst(e.x, e.y, RAR[e.r].color, 12);
   floatText(e.x, e.y - 30, (e.es ? EGG_SIZES[e.es].name + ' ' : '') + (MUT[e.mut] ? MUT[e.mut].name + ' ' : '') + RAR[e.r].name + ' egg!', RAR[e.r].color);
   const loss = carryLoss(player.carry); if (loss) floatText(player.x, player.y - 90, '-' + fmt(loss) + ' speed', '#FF9A8A', 1.4);
@@ -1424,6 +1425,7 @@ function mineRock() {
 }
 function swingBat() {
   if (modalOpen || player.batCd > 0) return;
+  if (party && player.carry) return;   // no bat while you carry an egg in a party
   if (sbHit()) { player.batCd = .3; player.swingT = .28; sfx.swing(); return; }
   const friendNear = party && zoneAt(player.x) !== 'hub' && lastFriends.some(fr => Math.abs(fr.v.y - player.y) <= 60 && Math.abs(fr.v.x - player.x) <= 95);
   if (!friendNear && mineRock()) return;
@@ -1789,7 +1791,7 @@ function updateGuards(dt) {
         }
         if (e) { g.st = 'fetch'; g.fetchId = e.id; g.alert = 1; }
       }
-      if ((g.st === 'patrol' || g.st === 'fetch') && theirs && scene === zi && player.invuln <= 0 && d < GD.seeCarry) { g.st = 'wait'; g.wait = clamp(400 / GD.speed, .15, 1); g.alert = 1; sfx.alert(); }
+      if ((g.st === 'patrol' || g.st === 'fetch' || (g.st === 'return' && !g.carry)) && theirs && scene === zi && player.invuln <= 0 && d < GD.seeCarry) { g.st = 'wait'; g.wait = clamp(400 / GD.speed, .15, 1); g.alert = 1; sfx.alert(); }
       if (g.st === 'wait') { g.fx = Math.sign(player.x - g.x) || g.fx; if (!theirs) g.st = 'return'; else if ((g.wait -= dt) <= 0) g.st = 'chase'; }
       if (g.st === 'chase' && !theirs) g.st = 'return';
       let tx, ty, sp;
@@ -2260,14 +2262,14 @@ function drawFriend(fr, t) {
   if (ri >= 0) {
     const q = { sp: ri, f: [0, 1, 2].includes(rd[1]) ? rd[1] : 0, mut: MUT[rd[2]] ? rd[2] : undefined, z: [0, 1, 2].includes(rd[3]) ? rd[3] : 0 };
     const lift = drawMount(q, fr.v.x, fr.v.y, fr.st.f, fr.st.m, fr.v.step, t, Math.max(0, +fr.st.j || 0));
-    drawKid(fr.v.x, fr.v.y - lift, fr.st.f, false, 0, fr.st.c, Object.assign(friendLook(fr.p), { bat: party ? (fr.v.swingT ? 1 - fr.v.swingT / .28 : -1) : undefined, ns: 1 }), t, 0);
+    drawKid(fr.v.x, fr.v.y - lift, fr.st.f, false, 0, fr.st.c, Object.assign(friendLook(fr.p), { bat: party && !fr.st.c ? (fr.v.swingT ? 1 - fr.v.swingT / .28 : -1) : undefined, ns: 1 }), t, 0);
     label(friendName(fr.p), fr.v.x, fr.v.y - lift - (fr.st.c ? 100 : 68), 15, '#FFE066');
     return;
   }
   const fem = fr.v.emote, fdance = fem && fem.id === 'dance' ? Math.abs(Math.sin(t * 10)) * 10 : 0;
   const jz = (fr.st.j || 0) + fdance;
   if (jz) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(fr.v.x, fr.v.y + 4, 14, 5, 0, 0, 7); ctx.fill(); }
-  drawKid(fr.v.x, fr.v.y - jz, fdance ? (Math.sin(t * 5) > 0 ? 1 : -1) : fr.st.f, fr.st.m, fr.v.step, fr.st.c, Object.assign(friendLook(fr.p), { bat: party ? (fr.v.swingT ? 1 - fr.v.swingT / .28 : -1) : undefined, ns: jz ? 1 : 0 }), t, 0);
+  drawKid(fr.v.x, fr.v.y - jz, fdance ? (Math.sin(t * 5) > 0 ? 1 : -1) : fr.st.f, fr.st.m, fr.v.step, fr.st.c, Object.assign(friendLook(fr.p), { bat: party && !fr.st.c ? (fr.v.swingT ? 1 - fr.v.swingT / .28 : -1) : undefined, ns: jz ? 1 : 0 }), t, 0);
   label(friendName(fr.p), fr.v.x, fr.v.y - jz - (fr.st.c ? 100 : 68), 15, '#FFE066');
   if (fem) drawEmoteBubble(fr.v.x, fr.v.y - jz - (fr.st.c ? 140 : 108), fem.id, fem.t);
 }
@@ -3585,7 +3587,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 162;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 163;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -6297,6 +6299,7 @@ function drawPlayer(t) {
 }
 // when the bat (or pickaxe) is out, and how far it has swung
 function myBatLook() {
+  if (party && player.carry) return { bat: undefined };   // both hands hold the egg, so the bat is put away
   const pick = scene === THUNDER && (nearRock || rocksOnGround.length) && !(boss && Math.abs(player.x - boss.x) < 1600);
   const out = party || nearRock || (scene === THUNDER && rocksOnGround.length) || (boss && Math.abs(player.x - boss.x) < 1600) || (sbOn() && scene !== 'hub');
   return Object.assign(pick ? { batType: 'pickaxe' } : {}, { bat: out ? (player.swingT ? 1 - player.swingT / .28 : -1) : undefined });
