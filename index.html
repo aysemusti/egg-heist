@@ -1817,6 +1817,9 @@ function updateGuards(dt) {
           // in a party the egg goes back into the nest (that nest spot grows new eggs for everyone anyway), so it can't be copied
           // the egg is put down next to the nest (never thrown away), where anyone can grab it again
           if (g.carry) { const c = g.carry; if (c.b === undefined || !BIOMES[c.b]) c.b = zi; const ne = dropEgg(c, g.hx + (Math.random() * 50 - 25), g.hy + 26); if (ne) ne.atNest = zi; g.carry = null; }
+          // back at the nest it notices one of its eggs is missing: if you are carrying it, it comes after you even if it never saw you
+          if (theirs && !g.wild && player.invuln <= 0) { g.st = 'wait'; g.wait = clamp(400 / GD.speed, .15, 1); g.alert = 1; if (scene === zi) sfx.alert();
+            gateToast('noticed' + zi, GD.m, `The ${GD.name.toLowerCase()} noticed its egg is gone!`, 'It is coming after you. Run home!', true); }
         }
       } else {
         // waiting, or standing guard on the nest and watching you
@@ -3587,7 +3590,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 163;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 164;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
