@@ -733,13 +733,13 @@ const sellValue = sp => Math.round(RAR[sp.r].inc * spMult(sp) * 25);
 const FUSE = [{ name: '', mult: 1 }, { name: 'Fused', mult: 4 }, { name: 'Mega', mult: 16 }];
 // Mutations: found when eggs hatch, put on an egg from the Bag; the animal hatches with a new look and earns more.
 const MUT = {
-  bronze:    { name: 'Bronze',    mult: 1.5, w: 40, egg: '#D08A4E', glow: null },
-  silver:    { name: 'Silver',    mult: 2,   w: 28, egg: '#D9DEE6', glow: '#F4F7FB' },
-  golden:    { name: 'Golden',    mult: 3,   w: 16, egg: '#F2C230', glow: '#FFD23F' },
-  singer:    { name: 'Singer',    mult: 4,   w: 9,  egg: '#FF9AD5', glow: '#FF7AD9' },
-  enchanted: { name: 'Enchanted', mult: 6,   w: 5,  egg: '#B07AF2', glow: '#C86AFF' },
-  dark:      { name: 'Dark',      mult: 10,  w: 2,  egg: '#3A2E48', glow: '#7A2EBA' },
-  rainbow:   { name: 'Rainbow',   mult: 15,  w: 1,  egg: '#FF7AD9', glow: 'RAINBOW' },   // the best one: its glow changes colour all the time
+  bronze:    { name: 'Bronze',    mult: 1.5, w: 30, egg: '#D08A4E', glow: null },
+  silver:    { name: 'Silver',    mult: 2,   w: 24, egg: '#D9DEE6', glow: '#F4F7FB' },
+  golden:    { name: 'Golden',    mult: 3,   w: 18, egg: '#F2C230', glow: '#FFD23F' },
+  singer:    { name: 'Singer',    mult: 4,   w: 12,  egg: '#FF9AD5', glow: '#FF7AD9' },
+  enchanted: { name: 'Enchanted', mult: 6,   w: 8,  egg: '#B07AF2', glow: '#C86AFF' },
+  dark:      { name: 'Dark',      mult: 10,  w: 5,  egg: '#3A2E48', glow: '#7A2EBA' },
+  rainbow:   { name: 'Rainbow',   mult: 15,  w: 3,  egg: '#FF7AD9', glow: 'RAINBOW' },   // the best one: its glow changes colour all the time
 };
 const MUT_KEYS = Object.keys(MUT), MUT_DROP = 0.25;
 // Mount: a separate mutation you put on a pet so you can ride it (it still earns in the pen)
@@ -3579,7 +3579,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 156;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 157;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
