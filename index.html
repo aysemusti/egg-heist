@@ -3624,7 +3624,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 167;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 168;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -5363,18 +5363,23 @@ const MODELS = {
     h.E(0, 6, 6, 7, 0, '#3A2E48');
   },
   'g-trex': (h) => {
-    h.P([[-14, -6], [-52, 16], [-12, 16]], '#8A5A3A');
-    h.E(-8, 26, 8, 14, 0, '#6E4428'); h.E(-4, 39, 10, 4, 0, '#6E4428');
-    [[-22, -6], [-12, -14], [-2, -18]].forEach(([x, y]) => h.P([[x - 5, y + 4], [x, y - 7], [x + 5, y + 4]], '#4A2E1E'));
-    h.E(-2, 6, 22, 18, -0.3, '#8A5A3A'); h.F(5, 11, 10, 12, -0.3, '#E8C9A0');
-    h.F(-12, 0, 6, 4, 0.3, '#5A3A22'); h.F(-4, 16, 4, 3, 0, '#5A3A22');
-    h.E(8, 26, 8, 14, 0, '#8A5A3A'); h.E(12, 39, 10, 4, 0, '#8A5A3A');
-    h.L([[15, 6], [22, 12]], '#8A5A3A', 4);
-    h.E(22, -20, 17, 12, 0.1, '#8A5A3A');
-    h.P([[12, -14], [42, -12], [38, -5], [14, -7]], '#6E4428');
-    [20, 27, 34].forEach(x => h.tri(x, -13, 4, 3.5, '#FFFFFF'));
-    h.F(14, -26, 5, 3, 0, '#5A3A22');
-    h.eye(26, -24, 3); h.brow(21, -30, 31, -28);
+    // a fierce green T-Rex: red spikes on its back, mouth open with big teeth, angry yellow eye
+    h.P([[-10, -6], [-56, 4], [-56, 12], [-8, 20]], '#3E7A3A');
+    h.E(-6, 28, 9, 13, 0, '#2E5E2C'); h.P([[-15, 36], [2, 36], [4, 42], [-17, 42]], '#2E5E2C');
+    [[-28, -4], [-18, -11], [-8, -16], [2, -20]].forEach(([x, y]) => h.P([[x - 5, y + 5], [x, y - 8], [x + 5, y + 5]], '#D8402A'));
+    h.E(-2, 6, 24, 19, -0.35, '#3E7A3A'); h.F(6, 12, 11, 12, -0.3, '#D8E0A0');
+    [[-18, -2], [-10, -8], [-2, -12]].forEach(([x, y]) => h.line([[x, y], [x + 4, y + 9]], '#24502A', 3));
+    h.E(10, 26, 9, 14, 0, '#3E7A3A'); h.P([[3, 36], [22, 36], [24, 42], [1, 42]], '#3E7A3A');
+    [7, 14, 21].forEach(x => h.tri(x, 36, 4, -3, '#FFFFFF'));
+    h.L([[16, 6], [24, 12], [28, 9]], '#3E7A3A', 4);
+    h.P([[12, -15], [46, -8], [43, -1], [14, -5]], '#2E5E2C');
+    h.PF([[15, -14], [47, -17], [44, -8], [15, -7]], '#8A1E1E');
+    [22, 28, 34, 40].forEach(x => h.tri(x, -7.5 + (x - 22) * -.03, 4, -5, '#FFFFFF'));
+    h.B(c => { c.moveTo(8, -17); c.quadraticCurveTo(12, -42, 32, -38); c.lineTo(48, -29); c.quadraticCurveTo(52, -21, 47, -16); c.lineTo(14, -12); }, '#3E7A3A');
+    [24, 30, 36, 42].forEach(x => h.tri(x, -15.5, 4, 5.5, '#FFFFFF'));
+    h.line([[16, -30], [20, -24]], '#24502A', 3); h.line([[22, -36], [24, -30]], '#24502A', 3);
+    h.dot(46, -26, 1.6, '#1E1A16');
+    h.C(32, -30, 4.2, '#FFD23F'); h.dot(33, -30, 2, '#C8201E'); h.brow(25, -37, 38, -33);
   },
   spino: (h) => {
     h.P([[-14, -6], [-52, 16], [-12, 16]], '#3F8AA8');
@@ -5476,6 +5481,24 @@ const MODELS = {
     h.brow(-16, -16, -4, -12); h.brow(16, -16, 4, -12);
     h.line([[-8, 6], [-4, 3], [0, 6], [4, 3], [8, 6]], '#FFE066', 2.5);
     h.P([[-6, -36], [2, -48], [0, -40], [8, -46], [2, -32]], '#FFE066');
+  },
+  'g-titan': (h) => {
+    // a giant golden temple warrior: marble skin, gold armour and helmet with a red crest, round shield and a spear, glowing eyes
+    h.P([[-18, 16], [-6, 16], [-6, 38], [-20, 38]], '#ECE6D6'); h.P([[6, 16], [18, 16], [20, 38], [6, 38]], '#ECE6D6');
+    h.P([[-23, 33], [-4, 33], [-4, 42], [-25, 42]], '#E0A82A'); h.P([[4, 33], [23, 33], [25, 42], [4, 42]], '#E0A82A');
+    h.L([[34, -38], [34, 40]], '#8A5A35', 3.5); h.P([[34, -49], [40, -36], [28, -36]], '#E6E8F0');
+    h.P([[-22, 4], [22, 4], [25, 22], [-25, 22]], '#C8402A');
+    [-17, -10, -3, 4, 11, 18].forEach(x => h.line([[x, 6], [x * 1.1, 21]], '#FFD23F', 3));
+    h.E(30, -4, 8, 16, -0.2, '#ECE6D6'); h.C(33, 9, 5.5, '#ECE6D6');
+    h.B(c => { c.moveTo(-24, -20); c.quadraticCurveTo(-26, 4, -20, 7); c.lineTo(20, 7); c.quadraticCurveTo(26, 4, 24, -20); c.quadraticCurveTo(0, -26, -24, -20); }, '#FFC83A');
+    h.arc(-8, -12, 7, .4, 2.7, 2.5); h.arc(8, -12, 7, .4, 2.7, 2.5); h.line([[0, -18], [0, 5]], '#B8860B', 2.5);
+    h.E(-22, -18, 10, 6, 0, '#FFD23F'); h.E(22, -18, 10, 6, 0, '#FFD23F');
+    h.E(-30, -4, 8, 16, 0.2, '#ECE6D6');
+    h.C(-37, 6, 17, '#E0A82A'); h.C(-37, 6, 11.5, '#C8402A'); h.C(-37, 6, 4.5, '#FFD23F');
+    h.E(0, -43, 6, 6.5, 0, '#D8302A'); h.P([[-5, -43], [5, -43], [6, -36], [-6, -36]], '#D8302A');
+    h.B(c => { c.moveTo(-14, -18); c.lineTo(-15, -34); c.quadraticCurveTo(0, -48, 15, -34); c.lineTo(14, -18); c.lineTo(6, -18); c.lineTo(5, -27); c.lineTo(-5, -27); c.lineTo(-6, -18); }, '#FFC83A');
+    h.PF([[-11, -32], [11, -32], [11, -27], [-11, -27]], '#2B2219'); h.PF([[-5, -27], [5, -27], [5.5, -19], [-5.5, -19]], '#2B2219');
+    h.dot(-6, -29.5, 2.6, '#7CF2FF'); h.dot(6, -29.5, 2.6, '#7CF2FF');
   },
   'g-trader': (h) => {
     h.E(-10, 38, 9, 5, 0, '#4A3424'); h.E(10, 38, 9, 5, 0, '#4A3424');
@@ -5686,7 +5709,6 @@ const VAR = {
   goldpegasus: { base: 'skyunicorn', to: 46, sat: .9, dim: .78 }, stonesphinx: { base: 'sphinx', to: 40, sat: .1 }, titanhydra: { base: 'hydra', to: 44, sat: .8, dim: .85 },
   bronzecolossus: { base: 'geodetitan', to: 28, sat: .7, dim: .85 }, shadowtitan: { base: 'geodetitan', to: 270, sat: .45, dim: .5 },
   eternaloracle: { base: 'spiritstag', divine: true, acc: [46, .9], lt: .88 }, titanking: { base: 'geodetitan', divine: true, acc: [46, .95] },
-  'g-titan': { base: 'g-thunder', to: 44, sat: .8, pale: .12 },
   'sb-frostelder': { base: 'dragon', hue: 200, shift: 180, sat: .55, pale: .45, xmas: 'crown' },   // the Snow Battle's icy blue-and-white Elder Dragon
   wraithking: { base: 'phantomdragon', divine: true, acc: [140, .75] }, radiantphoenix: { base: 'aurorphoenix', divine: true, acc: 'rainbow', lt: .84 },
 };
