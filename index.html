@@ -183,7 +183,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .chip.F1{background:#B05AF0}.chip.F2{background:linear-gradient(90deg,#E09A10,#FFD23F);color:#4A3000}
 .fusebtn{margin:0;padding:8px 14px;font-size:16px;flex:none}
 .chip.mut-bronze{background:#B8703A}.chip.mut-silver{background:#8E99A8}.chip.mut-golden{background:#E0A810;color:#4A3000}
-.chip.mut-singer{background:linear-gradient(90deg,#FF5AB4,#3FB8E0)}.chip.mut-enchanted{background:#8A4AE0;box-shadow:0 0 6px #C86AFF}.chip.mut-dark{background:#2B2230;box-shadow:0 0 6px #7A2EBA}
+.chip.mut-singer{background:linear-gradient(90deg,#FF5AB4,#3FB8E0)}.chip.mut-enchanted{background:#8A4AE0;box-shadow:0 0 6px #C86AFF}.chip.mut-fisher{background:#2FA8D8;box-shadow:0 0 6px #5AD8FF}.chip.mut-dark{background:#2B2230;box-shadow:0 0 6px #7A2EBA}
 .mut-box{gap:10px}.mut-list{display:flex;flex-wrap:wrap;gap:6px}.mut-list .chip{font-size:11px;padding:3px 8px}.mut-list .chip.none{opacity:.35}
 .mut-box .buy{margin:0;align-self:flex-start;padding:9px 18px;font-size:16px}
 .chip.D{background:linear-gradient(90deg,#F2C230,#FFF8E0 50%,#F2C230);color:#6A4A00;box-shadow:0 0 6px rgba(242,194,48,.8)}
@@ -638,6 +638,8 @@ const BIOMES = [
   { name: 'Alien Planet', req: 0, hard: 60e6, mult: 1e12, portal: '#4AF07A', egg: '#C8F8D0', frame: '#1A0E2A', pal: { g: '#3A2A5A', p: '#33244F', p2: '#46346A' },
     obs: { n: 14, kinds: [['alienplant', 22, 30], ['ufo', 30, 38], ['crystal', 24, 34]] }, guard: { name: 'Alien Queen', m: 'g-alienqueen', speed: 5600, see: 300, seeCarry: 460 }, nests: [[1200, 250], [1200, 650]] },
 ];
+// the fishing lake in the Alien Planet (in the biome's own coordinates)
+const LAKE = { x: 560, y: 980, r: 130 };
 // Biomes were designed on a 1400x900 map; they are now this much bigger.
 const BW = 2200, BH = 1300, SX = BW / 1400, SY = BH / 900;
 // guardian speeds use the same speed numbers as the player: a guardian with speed 75 runs like a player with speed 75
@@ -688,6 +690,10 @@ const SPECIES = [
   ['saucerowl', 'Saucer Owl', '', 19, 'E'], ['spacesquid', 'Space Squid', '', 19, 'E'], ['martianwolf', 'Martian Wolf', '', 19, 'L'], ['nebulalizard', 'Nebula Lizard', '', 19, 'L'],
   ['xenodragon', 'Xeno Dragon', '', 19, 'M'], ['voidkraken', 'Void Kraken', '', 19, 'M'], ['shadowxeno', 'Shadow Xeno', '', 19, 'S'], ['eternalstarjelly', 'Eternal Star Jelly', '', 19, 'T'],
   ['alienemperor', 'Alien Emperor', '', 19, 'D'],
+  // fishing animals: only from the Alien Planet lake (caught or from fishing eggs)
+  ['alienfish', 'Alien Fish', '', 19, 'C'], ['trilobite', 'Trilobite', '', 19, 'C'], ['skeletalfish', 'Skeletal Fish', '', 19, 'R'], ['anglerfish', 'Anglerfish', '', 19, 'R'],
+  ['glyptodon', 'Glyptodon', '', 19, 'E'], ['ammonite', 'Ammonite', '', 19, 'E'], ['sabertooth', 'Sabertooth', '', 19, 'L'], ['dunkleosteus', 'Dunkleosteus', '', 19, 'M'],
+  ['megalodon', 'Megalodon', '', 19, 'M'], ['skeletalsabertooth', 'Skeletal Sabertooth', '', 19, 'S'], ['goldencoelacanth', 'Golden Coelacanth', '', 19, 'D'],
   // every biome's guardian, as a Mythic pet from its own biome
   ['g-chicken', 'Guardian Chicken', '', 0, 'M'],
   ['g-swan', 'Guardian Swan', '', 1, 'M'],
@@ -711,7 +717,7 @@ const SPECIES = [
   ['g-alienqueen', 'Guardian Alien Queen', '', 19, 'M'],
 ].map(([id, name, e, b, r]) => ({ id, name, e, b, r }));
 // event animals: only from that event (its shard shop eggs, or its minigame), never from biome eggs
-const EVENT_ANIMALS = { xmas26: ['giftcat', 'candycanesnake', 'nutcrackerbear', 'ornamentowl', 'frostkingstag', 'jinglepup'] };
+const EVENT_ANIMALS = { fish: ['alienfish', 'trilobite', 'skeletalfish', 'anglerfish', 'glyptodon', 'ammonite', 'sabertooth', 'dunkleosteus', 'megalodon', 'skeletalsabertooth', 'goldencoelacanth'], xmas26: ['giftcat', 'candycanesnake', 'nutcrackerbear', 'ornamentowl', 'frostkingstag', 'jinglepup'] };
 for (const evId in EVENT_ANIMALS) for (const id of EVENT_ANIMALS[evId]) { const sp = SPECIES.find(q => q.id === id); if (sp) sp.ev = evId; }
 SPECIES.find(q => q.id === 'jinglepup').mini = 1;   // the Snow Battle minigame pet
 // Always add new animals at the END of this list. Version 5 briefly had Reef/Cave/Moon (36-53)
@@ -725,6 +731,7 @@ const STYLE_IDS = {
   swim: 'clownfish seahorse octopus dolphin narwhal leviathan cosmicwhale skywhale magmakraken starjelly',
   slither: 'glowworm snail lollisnail pumpkinsnail cobra rainbowcobra starfish',
 };
+STYLE_IDS.swim += ' alienfish skeletalfish anglerfish dunkleosteus megalodon coelacanth ammonite'; STYLE_IDS.slither += ' trilobite';
 STYLE_IDS.fly += ' g-ghost g-griffin g-thunder'; STYLE_IDS.swim += ' g-shark'; STYLE_IDS.hop += ' g-snowman';
 const STYLE_OF = {};
 for (const [st, ids] of Object.entries(STYLE_IDS)) for (const id of ids.split(' ')) STYLE_OF[id] = st;
@@ -751,7 +758,7 @@ const EVENT_MULT = 1e6;   // event animals earn the same for everyone, so they h
 const spMult = sp => sp.ev ? EVENT_MULT : BIOMES[sp.b].mult;
 // Christmas event animals give a set amount of money per second: epic 2500, legendary 5000, mythic 7500, divine 10000
 const EVENT_INC = { C: 500, R: 1000, E: 2500, L: 5000, M: 7500, S: 8000, T: 9000, D: 10000 };
-const baseInc = sp => sp.ev ? EVENT_INC[sp.r] : RAR[sp.r].inc * spMult(sp);
+const baseInc = sp => sp.ev === 'fish' ? RAR[sp.r].inc * BIOMES[sp.b].mult : sp.ev ? EVENT_INC[sp.r] : RAR[sp.r].inc * spMult(sp);
 const petIncome = sp => baseInc(sp) * penBonus(G.pL);
 const sellValue = sp => Math.round(baseInc(sp) * 25);
 // Fusion: 3 of the same animal (same tier) -> 1 of the next tier
@@ -766,6 +773,7 @@ const MUT = {
   dark:      { name: 'Dark',      mult: 10,  w: 5,  egg: '#3A2E48', glow: '#7A2EBA' },
   rainbow:   { name: 'Rainbow',   mult: 15,  w: 3,  egg: '#FF7AD9', glow: 'RAINBOW' },   // the best one: its glow changes colour all the time
 };
+MUT.fisher = { name: 'Fisher', mult: 8, w: 0, egg: '#3FB8E0', glow: '#5AD8FF' };   // only from fishing
 const MUT_KEYS = Object.keys(MUT), MUT_DROP = 0.25;
 // Mount: a separate mutation you put on a pet so you can ride it (it still earns in the pen)
 const MOUNT_DROP = 0.06, RIDE_MULT = { C: 1.3, R: 1.4, E: 1.5, L: 1.65, M: 1.8, D: 2 };
@@ -818,12 +826,14 @@ const eggSell = p => Math.max(1, Math.round(petSell(p) / 2));
 const petName = p => [SIZES[p.z || 0].name, mutsOf(p).map(k => MUT[k].name).join(' '), FUSE[p.f || 0].name, SPECIES[p.sp].name].filter(Boolean).join(' ');
 const FUSER = { x: 175, y: 640 };
 // Animal sizes: bigger animals look bigger and earn more
-const SIZES = [{ name: '', mult: 1, scale: 1 }, { name: 'Big', mult: 2, scale: 1.3 }, { name: 'Huge', mult: 5, scale: 1.65 }];
+const SIZES = [{ name: '', mult: 1, scale: 1 }, { name: 'Big', mult: 2, scale: 1.3 }, { name: 'Huge', mult: 5, scale: 1.65 }, { name: 'Giant', mult: 12, scale: 2 }];
 // Egg sizes: bigger eggs are heavier, but give bigger animals and can upgrade the rarity
 const EGG_SIZES = [
-  { name: '',     w: 85, scale: 1,   carry: 1,   up: 0,   big: [.92, .07, .01] },
+  { name: '',     w: 84.4, scale: 1, carry: 1,   up: 0,   big: [.92, .07, .01] },
   { name: 'Big',  w: 12, scale: 1.4, carry: .92, up: .15, big: [.42, .5, .08] },
   { name: 'Huge', w: 3,  scale: 1.8, carry: .84, up: .35, big: [0, .55, .45] },
+  // bigger than huge: very rare, very heavy, and it can hatch a Giant animal
+  { name: 'Giant', w: .6, scale: 2.3, carry: .76, up: .55, big: [0, .2, .45, .35] },
 ];
 const RORDER = ['C', 'R', 'E', 'L', 'M', 'S', 'T', 'D'];
 // Day and night: 3 minutes of day, then 10 seconds of night when the biomes close and eggs reset
@@ -836,7 +846,7 @@ const pxSpeed = () => G.slow ? 200 : speedPx(Math.min(G.speed, MOVE_SPEED_CAP));
 // ================= SAVE STATE =================
 const SAVE_KEY = 'egg-heist-save-v1';
 let G = freshSave();
-const CARRY_LOSS = { C: 0, R: 30, E: 100, L: 250, M: 300, S: 600, T: 1000, D: 2000 }, SIZE_LOSS = [0, 600, 2000];
+const CARRY_LOSS = { C: 0, R: 30, E: 100, L: 250, M: 300, S: 600, T: 1000, D: 2000 }, SIZE_LOSS = [0, 600, 2000, 5000];
 const carryLoss = c => c ? (CARRY_LOSS[c.r] || 0) + (SIZE_LOSS[c.es || 0] || 0) : 0;
 function freshSave() { return { money: 0, speed: 0, tL: 1, pL: 1, pen: [], found: {}, fusedFound: {}, gifts: [], inv: [], muts: {}, nextId: 1, muted: false, clock: 0, carry: null, slow: false, savedAt: 0, lang: 'en', rocks: 0, ev: {}, bats: [], bat: 'wood', penSkins: [], penSkin: 'default', born: Date.now(), name: '', music: true, mounts: 0, ride: 0, cos: { own: [], shirt: 'orange', hat: 'cap', back: 'none', trail: 'none', tone: 't1' } }; }
 function loadSave(obj) {
@@ -959,7 +969,9 @@ function resize() {
 function genObstacles(bi) {
   const r = seeded(101 + bi * 77), list = [], want = BIOMES[bi].obs.n, kinds = BIOMES[bi].obs.kinds;
   const nests = BIOMES[bi].nests;
-  for (let k = 0; k < 600 && list.length < want; k++) {
+  if (BIOMES[bi].name === 'Alien Planet') { list.push({ x: LAKE.x, y: LAKE.y, r: LAKE.r, kind: 'goolake' }); }
+  const extra = list.length;
+  for (let k = 0; k < 600 && list.length < want + extra; k++) {
     const x = 270 + r() * (BW - 420), y = 70 + r() * (BH - 140);
     const kd = kinds[Math.floor(r() * kinds.length)], rad = kd[1] + r() * (kd[2] - kd[1]);
     if (nests.some(([nx, ny]) => dist(x, y, nx, ny) < 170 + rad)) continue;
@@ -1042,7 +1054,7 @@ function spawnEgg(i, forced, R = Math.random, meta = null) {
     x += zd.x0;
     if (zd.obst.some(o => dist(x, y, o.x, o.y) < o.r + 22)) continue;
     if (t < 45 && zd.eggs.some(e => dist(x, y, e.x, e.y) < 50)) continue;
-    const er = R() * 100, es = forced ? forced.es || 0 : er < EGG_SIZES[2].w ? 2 : er < EGG_SIZES[2].w + EGG_SIZES[1].w ? 1 : 0;
+    const er = R() * 100, es = forced ? forced.es || 0 : er < EGG_SIZES[3].w ? 3 : er < EGG_SIZES[3].w + EGG_SIZES[2].w ? 2 : er < EGG_SIZES[3].w + EGG_SIZES[2].w + EGG_SIZES[1].w ? 1 : 0;
     const sid = forced && forced.sid && spIndex(forced.sid) >= 0 ? forced.sid : pickSpeciesFor(i, r, R);
     // now and then an egg already has a mutation: Bronze 5%, Silver 2%, Golden 0.8%, Rainbow 0.2%
     const mr = R() * 1000, mut = forced ? (MUT[forced.mut] ? forced.mut : undefined) : mr < 2 ? 'rainbow' : mr < 10 ? 'golden' : mr < 30 ? 'silver' : mr < 80 ? 'bronze' : undefined;
@@ -1245,6 +1257,12 @@ function drawObstacle(c, o, r) {
     c.strokeStyle = '#C8C2B0'; c.lineWidth = 2; for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; c.beginPath(); c.moveTo(x + Math.cos(a) * R * .55, y + Math.sin(a) * R * .55); c.lineTo(x + Math.cos(a) * R * .95, y + Math.sin(a) * R * .95); c.stroke(); }
     c.fillStyle = '#F6F3EA'; c.beginPath(); c.arc(x, y, R * .5, 0, 7); c.fill();
     c.fillStyle = '#FFD23F'; c.beginPath(); c.arc(x, y, R * .18, 0, 7); c.fill();
+  } else if (o.kind === 'goolake') {
+    c.fillStyle = '#1E1036'; c.beginPath(); c.ellipse(x, y, R * 1.12, R * 1.04, 0, 0, 7); c.fill();
+    c.fillStyle = '#2FB86A'; c.beginPath(); c.ellipse(x, y, R, R * .93, 0, 0, 7); c.fill();
+    c.fillStyle = '#4AF07A'; c.beginPath(); c.ellipse(x - R * .1, y - R * .1, R * .72, R * .62, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(200,255,210,.5)'; c.beginPath(); c.ellipse(x - R * .35, y - R * .35, R * .25, R * .1, -.4, 0, 7); c.fill();
+    for (let k = 0; k < 9; k++) { c.strokeStyle = 'rgba(220,255,230,.6)'; c.lineWidth = 2; c.beginPath(); c.arc(x + (r() - .5) * R * 1.3, y + (r() - .5) * R * 1.2, 3 + r() * 6, 0, 7); c.stroke(); }
   } else if (o.kind === 'alienplant') {
     c.fillStyle = 'rgba(74,240,122,.18)'; c.beginPath(); c.ellipse(x, y + R * .3, R * 1.4, R * .6, 0, 0, 7); c.fill();
     c.lineCap = 'round';
@@ -1433,6 +1451,8 @@ function setActionBtn(mode) {
   if (mode === 'trade') b.innerHTML = 'TRADE<small>or Space</small>';
   if (mode === 'hatch') b.innerHTML = 'HATCH<small>or Space</small>';
   if (mode === 'place') b.innerHTML = 'PLACE<small>or Space</small>';
+  if (mode === 'fish') b.innerHTML = 'FISH<small>or Space</small>';
+  if (mode === 'reel') b.innerHTML = 'REEL!<small>now!</small>';
 }
 function tryGrab() {
   const e = nearEgg; if (!e || player.carry) return;
@@ -1453,7 +1473,7 @@ function tryGrab() {
 }
 function tap() {
   if (modalOpen) return;
-  if (nearEgg) tryGrab(); else if (placeReady && scene === 'hub') placeEgg(); else if (readyEgg && scene === 'hub') hatchEgg(readyEgg.id); else if (nearPet) adoptPet(); else if (nearTrader) openTrader(); else if (nearRock) mineRock(); else if (sbOn() && scene !== 'hub') swingBat(); else jump();
+  if (nearEgg) tryGrab(); else if (placeReady && scene === 'hub') placeEgg(); else if (readyEgg && scene === 'hub') hatchEgg(readyEgg.id); else if (nearPet) adoptPet(); else if (nearTrader) openTrader(); else if (nearRock) mineRock(); else if (nearLake) fishAction(); else if (sbOn() && scene !== 'hub') swingBat(); else jump();
 }
 // put down the egg you are carrying, right where you stand (in a party everyone sees it)
 function dropCarry() {
@@ -1650,7 +1670,7 @@ function makeEggItem(e) {
   const nx = RORDER[RORDER.indexOf(r) + 1];
   if (!e.keep && !e.ev && r !== 'M' && r !== 'D' && nx && RORDER.indexOf(nx) < RORDER.indexOf('S') && has(nx) && Math.random() < ES.up) { r = nx; upgraded = true; }
   if (!has(r)) { const i0 = RORDER.indexOf(r); const alt = RORDER.slice(0, i0).reverse().find(has) || RORDER.find(has); if (alt) r = alt; }
-  const rz = Math.random(), z = rz < ES.big[2] ? 2 : rz < ES.big[2] + ES.big[1] ? 1 : 0;
+  const rz = Math.random(), g3 = ES.big[3] || 0, z = rz < g3 ? 3 : rz < g3 + ES.big[2] ? 2 : rz < g3 + ES.big[2] + ES.big[1] ? 1 : 0;
   const known = e.sid && spIndex(e.sid) >= 0 && SPECIES[spIndex(e.sid)].b === e.b && SPECIES[spIndex(e.sid)].r === r ? SPECIES[spIndex(e.sid)] : null;
   const pool = known ? [known] : SPECIES.filter(s => fitsEgg(s) && s.r === r);
   // animals not in the Index yet are 3x as likely, so collections fill up fairly
@@ -1664,7 +1684,7 @@ function makeEggItem(e) {
 }
 // ---------- the bag: animals and eggs you are not using (no income, no hatching, no pen slot) ----------
 const BAG_MAX = 60;
-const itemName = p => p.egg ? `${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${RAR[p.r].name} ${BIOMES[p.b].name} egg` : petName(p);
+const itemName = p => p.egg ? (SPECIES[p.sp] && SPECIES[p.sp].ev === 'fish' ? `${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${SPECIES[p.sp].name} egg` : `${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${RAR[p.r].name} ${BIOMES[p.b].name} egg`) : petName(p);
 function toBag(id) {
   const i = G.pen.findIndex(p => p.id === id); if (i < 0) return;
   if (G.inv.length >= BAG_MAX) { toast('🎒', 'Your bag is full', `It holds ${BAG_MAX}. Sell something or put things back in the pen.`, true); return; }
@@ -1784,7 +1804,7 @@ function updateBiome(dt) {
     gateToast('egg' + scene, '\ud83d\udd12', `You need speed ${fmt(B.req)} to take eggs here`, `You have ${fmt(G.speed)}. Run on the treadmill to build it up`, true);
     nearEgg = null;
   }
-  setActionBtn(nearEgg ? 'grab' : nearPet ? 'adopt' : nearTrader ? 'trade' : null);
+  setActionBtn(nearEgg ? 'grab' : nearPet ? 'adopt' : nearTrader ? 'trade' : nearLake ? (fishing && fishing.ph === 'bite' ? 'reel' : 'fish') : null);
   for (let i = biome.respawn.length - 1; i >= 0; i--) { biome.respawn[i] -= dt; if (biome.respawn[i] <= 0) { biome.respawn.splice(i, 1); spawnEgg(scene); } }
   for (const e of biome.eggs) e.ph += dt;
 
@@ -2128,7 +2148,7 @@ function renderTab() {
       ${batsHTML()}
       <h3>Guardian speeds</h3><p class="note">You can take eggs anywhere. To get away with one, be faster than its guardian.</p>
       <div class="reqs">${BIOMES.map(b => `<div class="req ${G.speed >= b.guard.lv ? 'ok' : ''}"><span>${esc(b.name)}</span><b>Guardian ${fmt(b.guard.lv)}</b><span>${modelTag(b.guard.m, 'gi')} ${b.guard.name} · pets ×${fmt(b.mult)}</span></div>`).join('')}</div>
-      <p class="note">Carrying an egg takes away speed: rare eggs −30, epic −100, legendary −250, mythic −300, divine −2000 (common eggs −0). Big eggs take −600 more and huge eggs −2000 more, but they hatch bigger animals that earn 2× or 5×, and can turn up a rarity. Build enough speed to outrun the guardian while holding one.</p>
+      <p class="note">Carrying an egg takes away speed: rare eggs −30, epic −100, legendary −250, mythic −300, divine −2000 (common eggs −0). Big eggs take −600 more, huge eggs −2000 more and giant eggs −5000 more, but they hatch bigger animals that earn 2× or 5×, and can turn up a rarity. Build enough speed to outrun the guardian while holding one.</p>
       <div class="cloud-box"><p><b>Cloud save</b><br>${cloud ? (cloudState === 'error' ? 'Could not reach the cloud just now. It will try again.' : cloudAt ? `Saved ${Math.max(0, Math.round((Date.now() - cloudAt) / 1000))} seconds ago. Open the game on another device to keep playing.` : 'Saving…') : 'Your progress is saved in this browser. Play on the same device and browser to keep it.'}</p>${cloud ? '<button class="buy" id="cloudBtn">Save now</button>' : ''}</div>
       ${window.__siteAdmin && !isAdmin ? '<button class="reset" id="ownerLogin" style="color:var(--muted)">Owner login</button>' : ''}
       <div class="cloud-box"><p><b>Language</b><br>Choose the language of the game.</p><button class="sell" data-lang="en">English</button><button class="sell" data-lang="tr">T\u00fcrk\u00e7e</button></div>
@@ -2175,7 +2195,7 @@ function renderTab() {
           const got = G.found[s.id], fz = G.fusedFound[s.id] || 0;
           return `<div class="card ${s.r} ${got ? '' : 'locked'}">${modelTag(s.id, 'em')}<span class="nm">${got ? esc(s.name) : '???'}</span><span class="chip ${s.r}">${RAR[s.r].name}</span><span class="sub">${got ? `$${fmt(baseInc(s))}/s · hatched ${got}${fz ? ` · ${FUSE[fz].name} ✓` : ''}` : `from ${/^[EA]/.test(RAR[s.r].name) ? 'an' : 'a'} ${RAR[s.r].name.toLowerCase()} egg`}</span></div>`;
         }).join('')}</div>
-      </section>`).join('') + eventIndexHTML();
+      </section>`).join('') + fishIndexHTML() + eventIndexHTML();
   }
   refreshLive();
 }
@@ -2205,7 +2225,7 @@ function friendState(p) {
   const x = num(q.x, -20 * PLOT_W, WORLD_W), y = num(q.y, 0, BH);
   if (x === null || y === null) return null;
   const z = Number.isInteger(q.z) && q.z >= 0 && q.z < BIOMES.length ? q.z : -1;
-  const c = Array.isArray(q.c) && RAR[q.c[0]] && BIOMES[q.c[1]] ? { r: q.c[0], b: q.c[1], es: [0, 1, 2].includes(q.c[2]) ? q.c[2] : 0, sid: spIndex(String(q.c[3] || '')) >= 0 ? String(q.c[3]) : undefined } : null;
+  const c = Array.isArray(q.c) && RAR[q.c[0]] && BIOMES[q.c[1]] ? { r: q.c[0], b: q.c[1], es: [0, 1, 2, 3].includes(q.c[2]) ? q.c[2] : 0, sid: spIndex(String(q.c[3] || '')) >= 0 ? String(q.c[3]) : undefined } : null;
   return { x, y, z, c, f: q.f === -1 ? -1 : 1, m: !!q.m };
 }
 async function joinParty(raw, how) {
@@ -2328,7 +2348,7 @@ function partyFriends(dt) {
 function drawFriend(fr, t) {
   const rd = fr.p.presence && Array.isArray(fr.p.presence.rd) ? fr.p.presence.rd : null, ri = rd ? spIndex(String(rd[0])) : -1;
   if (ri >= 0) {
-    const q = { sp: ri, f: [0, 1, 2].includes(rd[1]) ? rd[1] : 0, mut: MUT[rd[2]] ? rd[2] : undefined, z: [0, 1, 2].includes(rd[3]) ? rd[3] : 0 };
+    const q = { sp: ri, f: [0, 1, 2].includes(rd[1]) ? rd[1] : 0, mut: MUT[rd[2]] ? rd[2] : undefined, z: [0, 1, 2, 3].includes(rd[3]) ? rd[3] : 0 };
     const lift = drawMount(q, fr.v.x, fr.v.y, fr.st.f, fr.st.m, fr.v.step, t, Math.max(0, +fr.st.j || 0));
     drawKid(fr.v.x, fr.v.y - lift, fr.st.f, false, 0, fr.st.c, Object.assign(friendLook(fr.p), { bat: party && !fr.st.c ? (fr.v.swingT ? 1 - fr.v.swingT / .28 : -1) : undefined, ns: 1 }), t, 0);
     label(friendName(fr.p), fr.v.x, fr.v.y - lift - (fr.st.c ? 100 : 68), 15, '#FFE066');
@@ -2457,7 +2477,7 @@ function applyGift(g, from) {
     toast('⚡', `Gift: +${a} speed`, from);
   } else if (g.kind === 'pet') {
     const i = spIndex(String(g.sid)); if (i < 0) return;
-    const sp = SPECIES[i], z = int(g.z, 0, 2, 0), f = int(g.f, 0, 2, 0), n = int(g.n, 1, 10, 1);
+    const sp = SPECIES[i], z = int(g.z, 0, 3, 0), f = int(g.f, 0, 2, 0), n = int(g.n, 1, 10, 1);
     for (let k = 0; k < n; k++) { const it = { id: G.nextId++, egg: false, sp: i, sid: sp.id, b: sp.b, r: sp.r, z, f }; setMuts(it, g.m); if (G.pen.length < penSlots(G.pL) || G.inv.length >= BAG_MAX) G.pen.push(it); else G.inv.push(it); }
     G.found[sp.id] = (G.found[sp.id] || 0) + n;
     if (f) G.fusedFound[sp.id] = Math.max(G.fusedFound[sp.id] || 0, f);
@@ -2469,7 +2489,7 @@ function applyGift(g, from) {
     toast('🧪', `Gift: ${n > 1 ? n + ' ' : 'a '}${MUT[k].name} mutation${n > 1 ? 's' : ''}`, `${from}. Open your Bag to put ${n > 1 ? 'them' : 'it'} on an egg.`, false, false, k === 'dark' || k === 'enchanted' || k === 'rainbow' ? 'mythic' : '');
   } else if (g.kind === 'egg') {
     const gsp = spIndex(String(g.sid || '')) >= 0 ? SPECIES[spIndex(String(g.sid))] : null;
-    const b = gsp ? gsp.b : int(g.b, 0, BIOMES.length - 1, -1), es = int(g.es, 0, 2, 0), n = int(g.n, 1, 10, 1), r = gsp ? gsp.r : RORDER.includes(g.r) ? g.r : null;
+    const b = gsp ? gsp.b : int(g.b, 0, BIOMES.length - 1, -1), es = int(g.es, 0, 3, 0), n = int(g.n, 1, 10, 1), r = gsp ? gsp.r : RORDER.includes(g.r) ? g.r : null;
     if (b < 0 || !r) return;
     let toPen = 0, toBag = 0;
     for (let k = 0; k < n; k++) {
@@ -2509,7 +2529,7 @@ function onPartyGift(msg) {
 }
 function onAdminSpawn(msg) {
   const d = msg && msg.data || {}, int = (v, lo, hi) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
-  const b = int(d.b, 0, BIOMES.length - 1), es = int(d.es, 0, 2), n = int(d.n, 1, 10), r = RORDER.includes(d.r) ? d.r : null;
+  const b = int(d.b, 0, BIOMES.length - 1), es = int(d.es, 0, 3), n = int(d.n, 1, 10), r = RORDER.includes(d.r) ? d.r : null;
   if (b === null || es === null || n === null || !r) return;
   // an exact animal: its egg must be from its own biome and rarity
   const sp = typeof d.sid === 'string' && spIndex(d.sid) >= 0 ? SPECIES[spIndex(d.sid)] : null;
@@ -2673,7 +2693,7 @@ function adminHTML() {
       </div>
       <div class="up"><h3>Pet</h3>
         <label>Animal<select id="admPet">${pets}</select></label>
-        <div class="adm-row"><label>Size${sel('admPetSize', [[0, 'Normal'], [1, 'Big'], [2, 'Huge']])}</label><label>Fusion${sel('admPetFuse', [[0, 'Normal'], [1, 'Fused'], [2, 'Mega']])}</label></div>
+        <div class="adm-row"><label>Size${sel('admPetSize', [[0, 'Normal'], [1, 'Big'], [2, 'Huge'], [3, 'Giant']])}</label><label>Fusion${sel('admPetFuse', [[0, 'Normal'], [1, 'Fused'], [2, 'Mega']])}</label></div>
         <label>Mutations (pick as many as you want)<span class="mutcb">${mutBoxes('admPetMut')}</span></label>
         <label>How many<input id="admPetN" type="number" min="1" max="10" value="${esc(f.admPetN)}"></label>
         <div class="adm-btns"><button class="buy" data-adm="pet:to">Give</button></div></div>
@@ -2685,7 +2705,7 @@ function adminHTML() {
       <div class="up"><h3>Give eggs</h3>
         <label>Animal inside<select id="admGiftAnimal"><option value="">Any (pick biome and rarity below)</option>${BIOMES.map((b, bi) => `<optgroup label="${esc(b.name)}">${SPECIES.filter(sp => sp.b === bi).sort((a, c) => RORDER.indexOf(a.r) - RORDER.indexOf(c.r)).map(sp => `<option value="${sp.id}"${f.admGiftAnimal === sp.id ? ' selected' : ''}>${esc(sp.name)} (${RAR[sp.r].name})</option>`).join('')}</optgroup>`).join('')}</select></label>
         <div class="adm-row"${f.admGiftAnimal ? ' hidden' : ''}><label>Biome${sel('admGiftBiome', BIOMES.map((b, i) => [i, b.name]))}</label><label>Rarity${sel('admGiftRar', RORDER.map(k => [k, RAR[k].name]))}</label></div>
-        <div class="adm-row"><label>Egg size${sel('admGiftSize', [[0, 'Normal'], [1, 'Big'], [2, 'Huge']])}</label></div>
+        <div class="adm-row"><label>Egg size${sel('admGiftSize', [[0, 'Normal'], [1, 'Big'], [2, 'Huge'], [3, 'Giant']])}</label></div>
         <label>Mutations (pick as many as you want)<span class="mutcb">${mutBoxes('admGiftMut')}</span></label>
         <label>How many<input id="admGiftN" type="number" min="1" max="10" value="${esc(f.admGiftN)}"></label>
         <span class="note" style="font-size:12px">The eggs go straight into the pen to hatch, or the bag if the pen is full.</span>
@@ -2693,13 +2713,13 @@ function adminHTML() {
       <div class="up"><h3>Spawn eggs</h3>
         <label>Animal inside<select id="admSpawnAnimal"><option value="">Any (pick biome and rarity below)</option>${BIOMES.map((b, bi) => `<optgroup label="${esc(b.name)}">${SPECIES.filter(sp => sp.b === bi).sort((a, c) => RORDER.indexOf(a.r) - RORDER.indexOf(c.r)).map(sp => `<option value="${sp.id}"${f.admSpawnAnimal === sp.id ? ' selected' : ''}>${esc(sp.name)} (${RAR[sp.r].name}${sp.ev ? ', event' : ''})</option>`).join('')}</optgroup>`).join('')}</select></label>
         <label${f.admSpawnAnimal ? ' hidden' : ''}>Biome${sel('admBiome', BIOMES.map((b, i) => [i, b.name]))}</label>
-        <div class="adm-row"><label${f.admSpawnAnimal ? ' hidden' : ''}>Rarity${sel('admRar', RORDER.map(k => [k, RAR[k].name]))}</label><label>Egg size${sel('admEggSize', [[0, 'Normal'], [1, 'Big'], [2, 'Huge']])}</label></div>
+        <div class="adm-row"><label${f.admSpawnAnimal ? ' hidden' : ''}>Rarity${sel('admRar', RORDER.map(k => [k, RAR[k].name]))}</label><label>Egg size${sel('admEggSize', [[0, 'Normal'], [1, 'Big'], [2, 'Huge'], [3, 'Giant']])}</label></div>
         <label>How many<input id="admEggN" type="number" min="1" max="10" value="${esc(f.admEggN)}"></label>
         <div class="adm-btns"><button class="buy" data-adm="spawn">Spawn for everyone</button></div></div>
       <div class="up"><h3>Place in the world</h3>
         <label>What<select id="admPlace"><optgroup label="Guardians (chase anyone carrying an egg)">${BIOMES.map((b, i) => `<option value="g:${i}"${f.admPlace === 'g:' + i ? ' selected' : ''}>${esc(b.guard.name)} (${esc(b.name)})</option>`).join('')}</optgroup><optgroup label="Pets (players walk up and adopt them)">${SPECIES.map(sp => `<option value="p:${sp.id}"${f.admPlace === 'p:' + sp.id ? ' selected' : ''}>${esc(sp.name)} (${RAR[sp.r].name})</option>`).join('')}</optgroup></select></label>
         <label>Pet mutations (pick as many as you want)<span class="mutcb">${mutBoxes('admPlaceMut')}</span></label>
-        <div class="adm-row"><label>Pet size${sel('admPlaceSize', [[0, 'Normal'], [1, 'Big'], [2, 'Huge']])}</label><label>Pet fusion${sel('admPlaceFuse', [[0, 'Normal'], [1, 'Fused'], [2, 'Mega']])}</label></div>
+        <div class="adm-row"><label>Pet size${sel('admPlaceSize', [[0, 'Normal'], [1, 'Big'], [2, 'Huge'], [3, 'Giant']])}</label><label>Pet fusion${sel('admPlaceFuse', [[0, 'Normal'], [1, 'Fused'], [2, 'Mega']])}</label></div>
         <span class="note" style="font-size:12px">Tap Pick a spot, then tap anywhere on the map. Everyone playing right now sees it.</span>
         <div class="adm-btns"><button class="buy" data-adm="place">Pick a spot</button><button class="sell" data-adm="unplace">Remove all placed</button></div></div>
       <div class="up"><h3>Admin abuse</h3>
@@ -2822,6 +2842,83 @@ function updateMeteors(dt) {
   nearRock = null;
   if (scene === THUNDER) { let bd = 75; for (const rk of rocksOnGround) { rk.hurt = Math.max(0, (rk.hurt || 0) - dt); const d = dist(player.x, player.y, rk.x, rk.y); if (d < bd) { bd = d; nearRock = rk; } } }
   const tp = traderPos(); nearTrader = scene === THUNDER && dist(player.x, player.y, tp.x, tp.y) < 90;
+}
+// ================= FISHING (the goo lake in the Alien Planet) =================
+const ALIEN = BIOMES.findIndex(b => b.name === 'Alien Planet');
+// what you can catch: [what, animal, chance]
+const FISH_TABLE = [['pet', 'alienfish', 26], ['pet', 'skeletalfish', 12], ['pet', 'anglerfish', 10], ['egg', 'trilobite', 14], ['egg', 'glyptodon', 9], ['egg', 'ammonite', 8],
+  ['egg', 'sabertooth', 6], ['egg', 'dunkleosteus', 3], ['egg', 'megalodon', 2], ['egg', 'skeletalsabertooth', 1], ['egg', 'goldencoelacanth', .4], ['mut', 'fisher', 5]];
+let fishing = null, nearLake = false;
+const lakePos = () => ({ x: ZX(ALIEN) + LAKE.x, y: LAKE.y });
+function updateFishing(dt) {
+  nearLake = false;
+  if (ALIEN < 0 || scene !== ALIEN) { fishing = null; return; }
+  const L = lakePos();
+  nearLake = !player.carry && !player.fly && dist(player.x, player.y, L.x, L.y) < LAKE.r + 80;
+  if (fishing && (!nearLake || (player.moving && fishing.ph !== 'reel'))) { floatText(player.x, player.y - 90, 'Line pulled in', '#C8FFD8', 1); fishing = null; }
+  if (!fishing) return;
+  fishing.t -= dt;
+  if (fishing.ph === 'wait' && fishing.t <= 0) { fishing.ph = 'bite'; fishing.t = 1; sfx.alert(); }
+  else if (fishing.ph === 'bite' && fishing.t <= 0) { floatText(player.x, player.y - 90, 'It got away!', '#FF9A8A', 1.2); sfx.deny(); fishing = null; }
+  else if (fishing.ph === 'reel' && fishing.t <= 0) fishing = null;
+}
+function fishAction() {
+  if (!G.ev.rod) { G.ev.rod = 1; save(); toast('🎣', 'You got a Fishing Rod!', 'Press FISH to throw your line. When you see "!", press REEL fast!', false, true); }
+  if (!fishing) {
+    const L = lakePos(), a = Math.atan2(player.y - L.y, player.x - L.x);
+    fishing = { ph: 'wait', t: 1.5 + Math.random() * 3, bx: L.x + Math.cos(a) * LAKE.r * .55, by: L.y + Math.sin(a) * LAKE.r * .55 };
+    player.fx = fishing.bx > player.x ? 1 : -1; sfx.jump(); return;
+  }
+  if (fishing.ph === 'wait') { floatText(player.x, player.y - 90, 'Too early! Wait for "!"', '#FFE066', 1.2); fishing = null; return; }
+  if (fishing.ph === 'bite') { const bx = fishing.bx, by = fishing.by; fishing = { ph: 'reel', t: .5, bx, by }; catchFish(bx, by); }
+}
+function catchFish(bx, by) {
+  const tot = FISH_TABLE.reduce((a, q) => a + q[2], 0); let roll = Math.random() * tot, pick = FISH_TABLE[0];
+  for (const q of FISH_TABLE) { if ((roll -= q[2]) < 0) { pick = q; break; } }
+  const [kind, id] = pick; G.ev.fished = (G.ev.fished || 0) + 1;
+  burst(bx, by, '#4AF07A', 18);
+  if (kind === 'mut') { G.muts = G.muts || {}; G.muts.fisher = (G.muts.fisher || 0) + 1; sfx.hatch(true); save();
+    toast('🧪', 'You fished up a Fisher mutation!', 'Open your Bag to put it on an egg. Fisher animals earn ×8.', false, true); return; }
+  if (G.pen.length >= penSlots(G.pL) && G.inv.length >= BAG_MAX) { toast('🚧', 'Your pen and bag are full', 'Make room, then fish again.', true); return; }
+  const si = spIndex(id), sp = SPECIES[si]; let item;
+  if (kind === 'pet') {
+    const rz = Math.random(), z = rz < .01 ? 3 : rz < .04 ? 2 : rz < .14 ? 1 : 0;
+    item = { id: G.nextId++, egg: false, sp: si, sid: id, b: sp.b, r: sp.r, z, f: 0 };
+    if (Math.random() < .1) addMut(item, 'fisher');
+    const isNew = !G.found[id]; G.found[id] = (G.found[id] || 0) + 1;
+    toast(id, `You caught a ${petName(item)}!`, `${RAR[sp.r].name} · $${fmt(petInc(item))}/s · it went into your ${G.inv.length < BAG_MAX ? 'Bag' : 'Pen'}`, false, isNew);
+  } else {
+    const er = Math.random() * 100, es = er < 2 ? 3 : er < 7 ? 2 : er < 22 ? 1 : 0;
+    item = makeEggItem({ r: sp.r, b: sp.b, es, sid: id, ev: 'fish', keep: true }).item;
+    if (Math.random() < .25) addMut(item, 'fisher');
+    toast('🥚', `You fished up a ${mutsOf(item).length ? 'Fisher ' : ''}${itemName(item)}!`, `${RAR[sp.r].name} egg · it went into your ${G.inv.length < BAG_MAX ? 'Bag' : 'Pen'}. Hatch it in your pen!`, false, sp.r !== 'C' && sp.r !== 'R');
+  }
+  if (G.inv.length < BAG_MAX) G.inv.push(item); else G.pen.push(item);
+  sfx.hatch(sp.r !== 'C' && sp.r !== 'R'); save();
+}
+function drawFishing(t, xs, xe) {
+  if (ALIEN < 0) return;
+  const L = lakePos(); if (L.x + LAKE.r < xs || L.x - LAKE.r > xe) return;
+  // slow ripples on the goo
+  for (let k = 0; k < 3; k++) { const ph = (t * .5 + k / 3) % 1; ctx.strokeStyle = `rgba(220,255,230,${.45 * (1 - ph)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(L.x + 20, L.y + 10, 10 + ph * 70, 6 + ph * 40, 0, 0, 7); ctx.stroke(); }
+  label('🎣 FISHING LAKE', L.x, L.y - LAKE.r - 22, 18);
+  if (scene === ALIEN && nearLake && !fishing) label('press FISH', L.x, L.y - LAKE.r - 2, 14, '#C8FFD8');
+  if (!fishing) return;
+  const bite = fishing.ph === 'bite', dip = bite ? Math.abs(Math.sin(t * 18)) * 6 : Math.sin(t * 3) * 2;
+  const tipX = player.x + player.fx * 37, tipY = player.y - 53 - player.jz;
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(tipX, tipY); ctx.quadraticCurveTo((tipX + fishing.bx) / 2, Math.max(tipY, fishing.by) + 20, fishing.bx, fishing.by + dip - 6); ctx.stroke();
+  if (fishing.ph !== 'reel') {
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(fishing.bx, fishing.by + 4, 12, 4, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#E8402C'; ctx.beginPath(); ctx.arc(fishing.bx, fishing.by + dip - 4, 6, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(fishing.bx, fishing.by + dip - 4, 6, 0, Math.PI); ctx.fill();
+  }
+  if (bite) label('!', fishing.bx, fishing.by - 22 - Math.abs(Math.sin(t * 10)) * 6, 34, '#FFE066');
+}
+function fishIndexHTML() {
+  const list = SPECIES.filter(s => s.ev === 'fish'), n = list.filter(s => G.found[s.id]).length;
+  return `<section class="biome"><div class="biome-head"><h3>🎣 Fishing Index · ${n}/${list.length}</h3><span>Fish in the goo lake in the Alien Planet. Some come out as pets, some as eggs. Fishing can also give the Fisher mutation (×8).</span></div>
+    <div class="grid">${list.map(s => { const got = G.found[s.id], how = FISH_TABLE.find(q => q[1] === s.id);
+      return `<div class="card ${s.r} ${got ? '' : 'locked'}">${modelTag(s.id, 'em')}<span class="nm">${got ? esc(s.name) : '???'}</span><span class="chip ${s.r}">${RAR[s.r].name}</span><span class="sub">${got ? `$${fmt(baseInc(s))}/s · got ${got}` : how && how[0] === 'egg' ? 'from a fishing egg' : 'caught by fishing'}</span></div>`; }).join('')}</div></section>`;
 }
 function drawThunder(t, xs, xe) {
   if (THUNDER < 0) return;
@@ -3655,7 +3752,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 170;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 171;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -3729,7 +3826,7 @@ function readFriends() {
     if (Array.isArray(q.dr)) for (const d of q.dr.slice(-6)) {
       if (!Array.isArray(d) || typeof d[0] !== 'string' || d[0].length > 160 || knownLoose.has(d[0]) || takenSet.has(d[0])) continue;
       const x = +d[1], y = +d[2];
-      if (!Number.isFinite(x) || !Number.isFinite(y) || !RAR[d[3]] || !BIOMES[d[4]] || ![0, 1, 2].includes(d[5])) continue;
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !RAR[d[3]] || !BIOMES[d[4]] || ![0, 1, 2, 3].includes(d[5])) continue;
       const dsid = spIndex(String(d[6] || '')) >= 0 && SPECIES[spIndex(String(d[6]))].b === d[4] ? String(d[6]) : undefined;
       knownLoose.add(d[0]); if (!isNight() || zoneAt(x) === 'hub') loose.push({ id: d[0], x: clamp(x, plotMinX(), WORLD_W), y: clamp(y, 40, BH - 40), r: d[3], b: d[4], es: d[5], sid: dsid, ph: 0, loose: true, mut: MUT[d[7]] ? d[7] : undefined });
     }
@@ -3804,14 +3901,14 @@ function drawPlots(t, xs, xe) {
         let [x, y] = eggSlot(ei++, eggs.length); const frac = clamp(+e[4] || 0, 0, 10) / 10;
         if (Number.isFinite(e[7]) && Number.isFinite(e[8])) { x = PEN.x + clamp(e[7], .05, .95) * PEN.w; y = PEN.y + clamp(e[8], .05, .95) * PEN.h; }
         ctx.fillStyle = 'rgba(60,90,40,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 14, 25, 10, 0, 0, 7); ctx.fill();
-        drawEgg(x, y, (EGG_W + 3) * EGG_SIZES[[0, 1, 2].includes(e[2]) ? e[2] : 0].scale, e[0], MUT[e[3]] ? MUT[e[3]].egg : BIOMES[e[1]].egg, t, spIndex(String(e[5] || '')) >= 0 ? String(e[5]) : null, cleanMutKey(e[6] || e[3]));
+        drawEgg(x, y, (EGG_W + 3) * EGG_SIZES[[0, 1, 2, 3].includes(e[2]) ? e[2] : 0].scale, e[0], MUT[e[3]] ? MUT[e[3]].egg : BIOMES[e[1]].egg, t, spIndex(String(e[5] || '')) >= 0 ? String(e[5]) : null, cleanMutKey(e[6] || e[3]));
         ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x + 23, y - 20, 7, 0, 7); ctx.stroke();
         ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 23, y - 20, 7, -Math.PI / 2, -Math.PI / 2 + frac * 6.283); ctx.stroke();
       }
       // their pets walk around like yours
       const list = (Array.isArray(q.pp) ? q.pp.slice(0, 24) : []).map((pp, n) => {
         if (!Array.isArray(pp)) return null; const si = spIndex(String(pp[0])); if (si < 0) return null;
-        return { id: p.peer + '|' + n + '|' + pp[0], sp: si, f: [0, 1, 2].includes(pp[1]) ? pp[1] : 0, z: [0, 1, 2].includes(pp[2]) ? pp[2] : 0, mut: (cleanMutKey(pp[3]) || '').split('+')[0] || undefined, mx: (cleanMutKey(pp[3]) || '').split('+').slice(1) };
+        return { id: p.peer + '|' + n + '|' + pp[0], sp: si, f: [0, 1, 2].includes(pp[1]) ? pp[1] : 0, z: [0, 1, 2, 3].includes(pp[2]) ? pp[2] : 0, mut: (cleanMutKey(pp[3]) || '').split('+')[0] || undefined, mx: (cleanMutKey(pp[3]) || '').split('+').slice(1) };
       }).filter(Boolean);
       drawPenAnimals(list, friendSpot, t, 1 / 60, false);
       label(`${name}'s PEN  ${list.length + ei}/${penSlots(pl)}`, PEN.x + PEN.w / 2, PEN.y - 14, 22, '#FFE066');
@@ -3877,7 +3974,7 @@ function onPlace(msg) {
     getZone(zi).guards.push({ x: gx, y: gy, hx: gx, hy: gy, tx: gx, ty: gy, st: 'patrol', fx: -1, alert: 0, wild: true, def: BIOMES[gi].guard });
     if (!msg.isMe) toast(BIOMES[gi].guard.m, `A ${BIOMES[gi].guard.name.toLowerCase()} appeared in the ${BIOMES[zi].name}!`, 'Placed by the game owner. It chases anyone carrying an egg.', true);
   } else if (d.kind === 'pet') {
-    const i = spIndex(String(d.sid)), z = int(d.z, 0, 2), f = int(d.f, 0, 2);
+    const i = spIndex(String(d.sid)), z = int(d.z, 0, 3), f = int(d.f, 0, 2);
     if (i < 0 || z === null || f === null) return;
     const wp = setMuts({ sp: i, z, f, x, y, ph: Math.random() * 6 }, d.m);
     worldPets.push(wp);
@@ -3968,6 +4065,8 @@ const TR_ANIMALS = {
   shroomhog: 'Mantar Kirpi', glowworm: 'Ateş Böceği Kurdu', sporefrog: 'Spor Kurbağa', mossturtle: 'Yosun Kaplumbağa', fairyfox: 'Peri Tilki', shroomstag: 'Işıltılı Mantar Geyik',
   mothqueen: 'Ay Güvesi', fungaldragon: 'Mantar Ejderhası', mycowyrm: 'Miko Solucan Ejderi', sporeemperor: 'Spor İmparatoru',
   stormhare: 'Fırtına Tavşanı', voltfox: 'Volt Tilki', thunderwolf: 'Gök Gürültüsü Kurdu', zaplynx: 'Şimşek Vaşak', cloudram: 'Bulut Koç', voltdragon: 'Volt Ejderha', stormserpent: 'Fırtına Yılanı', shadowstorm: 'Gölge Fırtına Kuşu', eternalkirin: 'Ebedi Kirin', thunderking: 'Gök Gürültüsü Kralı',
+  alienfish: 'Uzaylı Balık', trilobite: 'Trilobit', skeletalfish: 'İskelet Balık', anglerfish: 'Fener Balığı', glyptodon: 'Gliptodon', ammonite: 'Amonit',
+  sabertooth: 'Kılıç Dişli Kaplan', dunkleosteus: 'Dunkleosteus', megalodon: 'Megalodon', skeletalsabertooth: 'İskelet Kılıç Dişli', goldencoelacanth: 'Altın Selakant',
   zorpcat: 'Zorp Kedi', gooslug: 'Yapışkan Sümüklü Böcek', antennabunny: 'Antenli Tavşan', threeeyefrog: 'Üç Gözlü Kurbağa', saucerowl: 'Uçan Daire Baykuş', spacesquid: 'Uzay Kalamarı',
   martianwolf: 'Marslı Kurt', nebulalizard: 'Bulutsu Kertenkele', xenodragon: 'Zeno Ejderha', voidkraken: 'Boşluk Krakeni', shadowxeno: 'Gölge Zeno', eternalstarjelly: 'Sonsuz Yıldız Denizanası', alienemperor: 'Uzaylı İmparator',
   templecat: 'Tapınak Kedisi', marbledove: 'Mermer Güvercin', goldenram: 'Altın Koç', templemonkey: 'Tapınak Maymunu', bronzelion: 'Bronz Aslan', oracleowl: 'Kahin Baykuş',
@@ -4169,7 +4268,7 @@ const TR_RULES = [
   [/^(.+) joined the party$/, '$1 partiye katıldı'], [/^(.+) left the party$/, '$1 partiden ayrıldı'], [/^(.+) hatched an? (.+)!$/, '$1, bir $2 çıkardı!'],
   [/^Bought the (.+)!$/, '$1 alındı!'], [/^You need \$(.+) for the (.+)\.$/, '$2 için $$$1 gerekiyor.'],
   [/^Sent to (.+)$/, '$1 kişisine gönderildi'], [/^A (.+) appeared in the (.+)!$/, '$2 içinde bir $1 belirdi!'], [/^An? (.+) is waiting (at home|in the (.+))!$/, (m, a, b, c) => a + ' ' + (c ? c + ' içinde' : 'evde') + ' bekliyor!'],
-  [/^\+(\d+)$/, '+$1'], [/^(Big |Huge )?(\w+) egg!$/, '$1$2 yumurta!'], [/^It holds (\d+)\.(.*)$/, '$1 tane alır.'],
+  [/^\+(\d+)$/, '+$1'], [/^(Big |Huge |Giant )?(\w+) egg!$/, '$1$2 yumurta!'], [/^It holds (\d+)\.(.*)$/, '$1 tane alır.'],
 ];
 // longer names first so "Arctic Fox" wins over "Fox"
 let TR_NAME_LIST = null;
@@ -4372,6 +4471,12 @@ const batItem = id => BATS.find(b => b.id === id) || BATS[0];
 const batOwned = id => batItem(id).price === 0 || (G.bats || []).includes(id);
 // the bat shape, drawn along -y from the handle at (0, 0)
 function drawBatShape(c, type, t) {
+  if (type === 'rod') {
+    c.strokeStyle = '#3A2418'; c.lineWidth = 4.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 4); c.lineTo(0, -46); c.stroke();
+    c.strokeStyle = '#8A5A35'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, 4); c.lineTo(0, -46); c.stroke();
+    c.strokeStyle = '#C8402A'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, 4); c.lineTo(0, -6); c.stroke();
+    c.fillStyle = '#9AA3AD'; c.strokeStyle = '#3A2418'; c.lineWidth = 1.5; c.beginPath(); c.arc(3, -4, 3.5, 0, 7); c.fill(); c.stroke(); return;
+  }
   if (type === 'pickaxe') {
     c.fillStyle = '#8A5A35'; c.strokeStyle = '#3A2418'; c.lineWidth = 1.5; c.beginPath(); c.rect(-1.8, -32, 3.6, 32); c.fill(); c.stroke();
     c.fillStyle = '#B8C2CC'; c.beginPath(); c.moveTo(-15, -26); c.quadraticCurveTo(0, -38, 15, -26); c.quadraticCurveTo(0, -33, -15, -26); c.closePath(); c.fill(); c.stroke();
@@ -4466,7 +4571,93 @@ function rexShape(h, body, dark, spike, belly, stripe) {
   h.dot(46, -26, 1.6, '#1E1A16');
   h.C(32, -30, 4.2, '#FFD23F'); h.dot(33, -30, 2, '#C8201E'); h.brow(25, -37, 38, -33);
 }
+// the sabertooth shape (normal and skeleton)
+function sabreShape(h, body, dark, belly, stripe, skel) {
+  h.L([[-26, 0], [-40, -10], [-46, -4]], body, 5);
+  h.E(-18, 30, 7, 12, 0, dark); h.E(14, 30, 7, 12, 0, dark);
+  h.E(-4, 8, 28, 16, 0, body); h.F(-2, 16, 16, 6, 0, belly);
+  if (skel) { [-18, -10, -2, 6].forEach(x => h.line([[x, -6], [x + 2, 16]], stripe, 3)); h.line([[-26, 0], [14, -4]], stripe, 2.5); }
+  else [-16, -8, 0].forEach(x => h.line([[x, -7], [x + 2, 3]], stripe, 3));
+  h.E(-10, 32, 7, 11, 0, body); h.E(20, 32, 7, 11, 0, body);
+  h.P([[16, -20], [18, -32], [25, -23]], body); h.P([[29, -24], [35, -32], [37, -20]], body);
+  h.C(26, -10, 14, body);
+  h.E(34, -4, 8, 6, 0, belly); h.dot(40, -7, 2.4, '#2B2219');
+  h.P([[29, 0], [31.5, 16], [34, 0]], '#FFFFFF'); h.P([[35, 0], [37.5, 14], [40, 0]], '#FFFFFF');
+  if (skel) { h.C(27, -13, 4.5, '#2B2219'); h.dot(27, -13, 2, '#C86AFF'); h.line([[20, -2], [26, -6]], stripe, 2); }
+  else { h.eye(28, -13, 3); h.brow(23, -19, 32, -17); }
+}
 const MODELS = {
+  alienfish: (h) => {
+    h.P([[-20, 0], [-42, -15], [-37, 0], [-42, 15]], '#3FC87A');
+    h.E(0, 0, 26, 18, 0, '#6AF0A0'); h.P([[-6, -16], [4, -29], [11, -16]], '#3FC87A'); h.F(4, 8, 14, 7, 0, '#C8FFD8');
+    h.line([[8, -17], [12, -30]], '#2B2219', 2.5); h.C(12, -33, 4, '#C88AFF');
+    h.eye(10, -5, 3.2); h.eye(19, -3, 3.2); h.eye(14, -12, 2.6); h.arc(20, 6, 4, .3, 2.6, 2);
+  },
+  skeletalfish: (h) => {
+    h.P([[-30, 0], [-46, -13], [-41, 0], [-46, 13]], '#F4ECD8');
+    h.L([[-32, 0], [8, 0]], '#F4ECD8', 3);
+    [-22, -14, -6, 2].forEach(x => h.Q(c => { c.moveTo(x, -13); c.quadraticCurveTo(x + 6, 0, x, 13); }, '#F4ECD8', 2.5));
+    h.E(18, 0, 14, 12, 0, '#F4ECD8'); h.C(20, -3, 4.5, '#2B2219'); h.dot(20, -3, 1.8, '#7CF2FF');
+    h.line([[24, 6], [32, 5]], '#2B2219', 2); [25, 28, 31].forEach(x => h.line([[x, 4], [x, 8]], '#2B2219', 1.5));
+  },
+  anglerfish: (h) => {
+    h.P([[-20, 2], [-42, -12], [-42, 16]], '#4A2E6A');
+    h.C(0, 2, 24, '#5A3A82'); h.F(-4, 12, 14, 8, 0, '#7A5AA8');
+    h.P([[8, -2], [26, -7], [26, 15], [8, 10]], '#1E0A2A');
+    [12, 17, 22].forEach(x => { h.tri(x, -4 + (x - 8) * -.25, 3.5, 5, '#FFFFFF'); h.tri(x, 12, 3.5, -5, '#FFFFFF'); });
+    h.F(28, -27, 9, 9, 0, 'rgba(255,224,102,.35)');
+    h.Q(c => { c.moveTo(0, -20); c.quadraticCurveTo(12, -44, 27, -30); }, '#4A2E6A', 2.5); h.C(28, -27, 5, '#FFE066');
+    h.eye(6, -9, 3.5);
+  },
+  trilobite: (h) => {
+    for (let x = -18; x <= 18; x += 6) h.line([[x, 12], [x - 3, 20]], '#5A4A3A', 2.5);
+    h.P([[-26, 4], [-40, -1], [-37, 8]], '#9A8A70');
+    h.E(0, 6, 28, 14, 0, '#9A8A70'); for (let x = -16; x <= 16; x += 6) h.line([[x, -6], [x, 16]], '#6E5E48', 2);
+    h.E(22, 6, 10, 12, 0, '#B0A086'); h.eye(25, 0, 2.6); h.line([[30, -1], [40, -10]], '#5A4A3A', 2); h.line([[30, 2], [42, -3]], '#5A4A3A', 2);
+  },
+  glyptodon: (h) => {
+    h.L([[-28, 14], [-44, 8]], '#8A6A4A', 5); h.C(-46, 7, 7, '#6E5038'); [[-52, 2], [-46, -1], [-52, 11]].forEach(([x, y]) => h.dot(x, y, 2, '#E8DCC0'));
+    h.E(-16, 32, 7, 9, 0, '#7A5A3E'); h.E(16, 32, 7, 9, 0, '#7A5A3E');
+    h.B(c => { c.moveTo(-32, 26); c.quadraticCurveTo(-34, -24, 0, -26); c.quadraticCurveTo(34, -24, 32, 26); }, '#B0885A');
+    [[-14, -14], [-2, -14], [10, -14], [-20, -2], [-8, -2], [4, -2], [16, -2], [-22, 10], [-10, 10], [2, 10], [14, 10], [24, 12]].forEach(([x, y]) => h.F(x, y, 4, 3.5, 0, '#8A6640'));
+    h.line([[-32, 24], [32, 24]], '#6E5038', 4);
+    h.E(37, 16, 10, 9, 0, '#8A6A4A'); h.E(37, 9, 9, 5, 0, '#B0885A'); h.eye(41, 14, 2.6);
+  },
+  ammonite: (h) => {
+    [0, 1, 2, 3].forEach(k => h.Q(c => { c.moveTo(18, 10 + k * 3); c.quadraticCurveTo(30, 16 + k * 5, 42, 10 + k * 7); }, '#E8A0A0', 3));
+    h.C(-6, 0, 26, '#E8C890');
+    for (let k = 0; k < 10; k++) { const a = k * .63; h.line([[-6 + Math.cos(a) * 12, Math.sin(a) * 12], [-6 + Math.cos(a) * 24, Math.sin(a) * 24]], '#C8A060', 2); }
+    h.arc(-6, 0, 18, 0, 6.28, 2.5); h.arc(-4, 0, 11, .5, 6.6, 2.5); h.arc(-6, 1, 5, 1, 6.9, 2.5);
+    h.E(20, 8, 10, 9, 0, '#F0B8B0'); h.eye(23, 5, 2.8);
+  },
+  sabertooth: (h) => sabreShape(h, '#D89A50', '#C08440', '#F4D8A8', '#A86A30', false),
+  skeletalsabertooth: (h) => sabreShape(h, '#E8E0CC', '#C8C0A8', '#F4ECD8', '#2B2219', true),
+  dunkleosteus: (h) => {
+    h.P([[-24, 0], [-49, -19], [-41, 0], [-49, 19]], '#5A6A7A');
+    h.P([[-6, -14], [4, -29], [12, -14]], '#5A6A7A'); h.P([[0, 14], [8, 27], [14, 14]], '#5A6A7A');
+    h.E(-4, 2, 30, 16, 0, '#6E8090'); h.F(-4, 10, 22, 6, 0, '#B8C4D0');
+    h.P([[10, 2], [44, 4], [40, 14], [12, 12]], '#3A4652');
+    h.B(c => { c.moveTo(6, -16); c.quadraticCurveTo(30, -22, 43, -6); c.lineTo(43, 0); c.lineTo(10, 0); }, '#3A4652');
+    h.P([[38, -2], [47, 2], [38, 5]], '#E8E8F0'); h.line([[16, -16], [18, 0]], '#2A323C', 2); h.line([[22, 4], [24, 12]], '#2A323C', 2);
+    h.C(28, -9, 4.5, '#FFE066'); h.dot(29, -9, 2, '#C8201E');
+  },
+  megalodon: (h) => {
+    h.P([[-28, 0], [-53, -25], [-45, 0], [-51, 18]], '#6A7A8A');
+    h.P([[-4, -18], [4, -38], [14, -16]], '#6A7A8A');
+    h.B(c => { c.moveTo(-30, 0); c.quadraticCurveTo(-10, -24, 26, -14); c.quadraticCurveTo(47, -6, 47, 2); c.quadraticCurveTo(30, 18, -30, 4); }, '#7A8A9A');
+    h.F(8, 8, 24, 6, -0.05, '#E8EEF2'); h.P([[4, 8], [-6, 25], [14, 10]], '#6A7A8A');
+    h.PF([[22, 3], [45, 1], [41, 11], [24, 10]], '#8A1E1E');
+    [26, 31, 36, 41].forEach(x => { h.tri(x, 2.5, 3.5, 4, '#FFFFFF'); h.tri(x, 10.5, 3.5, -4, '#FFFFFF'); });
+    [8, 12, 16].forEach(x => h.line([[x, -8], [x - 2, 2]], '#4A5A6A', 2));
+    h.eye(32, -6, 3);
+  },
+  coelacanth: (h) => {
+    h.P([[-26, 0], [-41, -13], [-36, 0], [-41, 13]], '#2E5A8A'); h.C(-40, 0, 4, '#2E5A8A');
+    h.E(-10, 16, 8, 4, .6, '#2E5A8A'); h.E(8, 16, 8, 4, -.6, '#2E5A8A'); h.E(-6, -16, 8, 4, -.6, '#2E5A8A');
+    h.E(0, 0, 28, 15, 0, '#3E6EA8');
+    [[-14, -6], [-6, 4], [2, -8], [8, 6], [-18, 6], [12, -4]].forEach(([x, y]) => h.dot(x, y, 2.6, '#DCE8F4'));
+    h.F(20, 0, 8, 11, 0, '#355F94'); h.eye(22, -4, 3); h.line([[26, 5], [32, 4]], '#2B2219', 2);
+  },
   bunny: (h) => {
     h.E(-30, 12, 7, 7, 0, '#FFFFFF');
     h.E(-18, 35, 10, 5, 0, '#D9D0C5');
@@ -5722,6 +5913,7 @@ const VAR = {
   martianwolf: { base: 'skyfox', to: 125, sat: .75 }, nebulalizard: { base: 'chameleon', to: 300, sat: .7 }, xenodragon: { base: 'crystaldragon', to: 130, sat: .8 },
   voidkraken: { base: 'octopus', to: 245, sat: .8, dim: .65 }, shadowxeno: { base: 'phantomdragon', to: 140, sat: .5, dim: .5 },
   eternalstarjelly: { base: 'starjelly', divine: true, acc: [130, .9], lt: .85 }, alienemperor: { base: 'g-alien', divine: true, acc: [285, .9] },
+  goldencoelacanth: { base: 'coelacanth', divine: true, acc: [46, .95] },
   eternaloracle: { base: 'spiritstag', divine: true, acc: [46, .9], lt: .88 }, titanking: { base: 'geodetitan', divine: true, acc: [46, .95] },
   'sb-frostelder': { base: 'dragon', hue: 200, shift: 180, sat: .55, pale: .45, xmas: 'crown' },   // the Snow Battle's icy blue-and-white Elder Dragon
   wraithking: { base: 'phantomdragon', divine: true, acc: [140, .75] }, radiantphoenix: { base: 'aurorphoenix', divine: true, acc: 'rainbow', lt: .84 },
@@ -5985,6 +6177,7 @@ function mutBody(key, tier, mut) {
       else if (mut === 'singer') { h = (h + 300) % 360; sat = Math.max(sat, .65); l = .55 + l * .35; }
       else if (mut === 'enchanted') { h = 255 + (h % 70); sat = .78; l = .38 + l * .45; }
       else if (mut === 'dark') { h = 268; sat = .38; l = .1 + l * .3; }
+      else if (mut === 'fisher') { h = 188 + (h % 24); sat = .78; l = .3 + l * .5; }
       else if (mut === 'rainbow') { const px = (i / 4) % 192, py = (i / 4 / 192) | 0; h = (px * 2.4 + py * 1.2) % 360; sat = .88; l = .42 + l * .4; }
       const [r, g, b] = hsl2rgb(h, sat, l); a[i] = r; a[i + 1] = g; a[i + 2] = b;
     }
@@ -5999,6 +6192,11 @@ function mutDeco(x, mut, n = 0) {
   if (mut === 'enchanted') { star(26, 40 + dy, 9, '#7FF2FF'); star(168, 54 + dy, 8, '#FF9BF0'); star(160, 158 - dy, 7, '#E8A6FF'); star(30, 150 - dy, 6, '#7FF2FF'); }
   if (mut === 'singer') { x.font = 'bold 30px system-ui, sans-serif'; x.fillStyle = '#FF5AB4'; x.fillText('♪', 150, 46 + dy); x.fillStyle = '#3FB8E0'; x.fillText('♫', 18, 60 + dy); }
   if (mut === 'dark') { x.globalAlpha = .9; star(20, 44 + dy, 5, '#9A4AE0'); star(170, 150 - dy, 5, '#9A4AE0'); x.globalAlpha = 1; }
+  if (mut === 'fisher') {
+    // bubbles and a little fish hook
+    x.strokeStyle = '#BFF4FF'; x.lineWidth = 2.5; [[26, 50, 6], [36, 32, 4], [170, 140, 5], [160, 160, 3.5]].forEach(([bx, by, br]) => { x.beginPath(); x.arc(bx, by + dy, br, 0, 7); x.stroke(); });
+    x.strokeStyle = '#E8EEF2'; x.lineWidth = 3; x.beginPath(); x.moveTo(166, 26 + dy); x.lineTo(166, 46 + dy); x.arc(160, 46 + dy, 6, 0, Math.PI * .9); x.stroke();
+  }
   if (mut === 'golden') { star(30, 46 + dy, 7, '#FFE066'); star(164, 150 - dy, 6, '#FFFFFF'); }
   if (mut === 'silver') { star(30, 46 + dy, 7, '#FFFFFF'); star(164, 150 - dy, 6, '#DDE6F2'); }
   if (mut === 'bronze' && n) { star(34, 50 + dy, 5, '#E0A070'); }
@@ -6381,7 +6579,8 @@ function drawPlayer(t) {
 }
 // when the bat (or pickaxe) is out, and how far it has swung
 function myBatLook() {
-  if (party && player.carry) return { bat: undefined };   // both hands hold the egg, so the bat is put away
+  if (party && player.carry) return { bat: undefined };
+  if (fishing || nearLake) return { batType: 'rod', bat: -1 };   // at the lake you hold your fishing rod   // both hands hold the egg, so the bat is put away
   const pick = scene === THUNDER && (nearRock || rocksOnGround.length) && !(boss && Math.abs(player.x - boss.x) < 1600);
   const out = party || nearRock || (scene === THUNDER && rocksOnGround.length) || (boss && Math.abs(player.x - boss.x) < 1600) || (sbOn() && scene !== 'hub');
   return Object.assign(pick ? { batType: 'pickaxe' } : {}, { bat: out ? (player.swingT ? 1 - player.swingT / .28 : -1) : undefined });
@@ -6696,6 +6895,7 @@ function drawWorld(t, dt) {
   drawObjs(xs, xe);
   drawLoose(t, xs, xe);
   drawThunder(t, xs, xe);
+  drawFishing(t, xs, xe);
   drawBoss(t, xs, xe);
   drawSB(t, xs, xe);
   const ents = [{ y: player.y, p: true }];
@@ -6736,6 +6936,7 @@ function frame(now) {
   hudT += dt; if (hudT > .1) { hudT = 0; syncHud(); }
   presT += dt; if (presT > .066) { presT = 0; sendPresence(false); }
   if (THUNDER >= 0) updateMeteors(dt);
+  updateFishing(dt);
   updateBoss(dt);
   clockT += dt; if (clockT > .5) { clockT = 0; checkAbuse(); checkEvents(); if (party) refreshPeers(); if (party) { readFriends(); syncPartyClock(); } }
   saveT += dt; if (saveT > 4) { saveT = 0; save(); }
