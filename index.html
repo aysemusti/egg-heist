@@ -3758,7 +3758,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 172;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 173;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -6502,8 +6502,42 @@ function drawEggMuts(mk, t) {
   const tw = .5 + .5 * Math.sin(t * 5);
   ctx.fillStyle = `rgba(255,255,255,${.5 + tw * .5})`; ctx.beginPath(); for (let k = 0; k < 8; k++) { const rr = k % 2 ? 1 : 3 + tw, an = k * Math.PI / 4; ctx.lineTo(17 + Math.cos(an) * rr, 8 + Math.sin(an) * rr); } ctx.closePath(); ctx.fill();
 }
+// fishing eggs each have their own look that shows the animal inside (drawn in the 24x26 egg box)
+const FISH_EGG_PAL = { alienfish: ['#6AF0A0', '#3FC87A'], trilobite: ['#B0A086', '#7A6A52'], skeletalfish: ['#2E3A4A', '#F4ECD8'], anglerfish: ['#4A2E6A', '#1E0A2A'],
+  glyptodon: ['#C89A62', '#8A6640'], ammonite: ['#F0D8A8', '#C8A060'], sabertooth: ['#E8A858', '#A86A30'], dunkleosteus: ['#7A8C9C', '#3A4652'],
+  megalodon: ['#7A8A9A', '#E8EEF2'], skeletalsabertooth: ['#2A2232', '#E8E0CC'], goldencoelacanth: ['#FFD23F', '#FFF4C0'] };
+function fishEggInside(c, sid, t) {
+  const P = (pts, col) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fillStyle = col; c.fill(); };
+  const L = (pts, col, w) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.stroke(); };
+  const D = (x, y, r, col) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.fill(); };
+  if (sid === 'alienfish') { [[8, 13], [16, 13], [12, 9]].forEach(([x, y], k) => { D(x, y, k === 2 ? 2 : 2.5, '#FFFFFF'); D(x + .4, y + .3, k === 2 ? 1 : 1.3, '#1E1A16'); }); L([[9, 19], [12, 21], [15, 19]], '#1E6A3E', 1); }
+  else if (sid === 'trilobite') { for (let y = 6; y <= 22; y += 3.2) L([[2, y], [22, y]], '#6E5E48', 1.1); L([[12, 2], [12, 25]], '#8A7A60', 1.6); }
+  else if (sid === 'skeletalfish') { L([[5, 15], [18, 15]], '#F4ECD8', 1.4); [8, 11, 14].forEach(x => L([[x, 11], [x + 1.5, 15], [x, 19]], '#F4ECD8', 1)); D(19.5, 14.5, 2.6, '#F4ECD8'); D(20, 14, .9, '#7CF2FF'); P([[5, 15], [2, 12], [2.5, 18]], '#F4ECD8'); }
+  else if (sid === 'anglerfish') { for (let x = 3; x < 22; x += 3) P([[x, 15], [x + 1.5, 19], [x + 3, 15]], '#FFFFFF'); D(8, 10, 1.2, '#FFE066'); D(16, 7, .9, '#FFE066'); }
+  else if (sid === 'glyptodon') { for (let y = 5; y < 26; y += 4.2) for (let x = (y / 4.2) % 2 ? 2 : 4.5; x < 24; x += 5) { c.beginPath(); for (let k = 0; k < 6; k++) c.lineTo(x + Math.cos(k * 1.047) * 2, y + Math.sin(k * 1.047) * 2); c.closePath(); c.fillStyle = '#8A6640'; c.fill(); } }
+  else if (sid === 'ammonite') { c.beginPath(); for (let a = 0; a < 16; a += .2) { const r = .55 * a; c.lineTo(12 + Math.cos(a) * r, 15 + Math.sin(a) * r); } c.strokeStyle = '#A8803A'; c.lineWidth = 1.2; c.stroke(); }
+  else if (sid === 'sabertooth') { [[5, 4], [11, 3], [17, 4]].forEach(([x, y]) => L([[x, y], [x + 1.5, y + 5], [x, y + 9]], '#7A4A20', 1.5)); P([[7, 17], [8.5, 24], [10, 17]], '#FFFFFF'); P([[14, 17], [15.5, 24], [17, 17]], '#FFFFFF'); }
+  else if (sid === 'dunkleosteus') { P([[0, 3], [24, 3], [24, 13], [14, 15], [0, 13]], '#3A4652'); L([[8, 4], [9, 14]], '#2A323C', 1); L([[16, 4], [16, 14]], '#2A323C', 1); D(18, 9, 2, '#FFE066'); D(18.4, 9, .9, '#C8201E'); L([[2, 17], [22, 17]], '#E8E8F0', 1); }
+  else if (sid === 'megalodon') { c.fillStyle = '#E8EEF2'; c.fillRect(0, 15, 24, 11); for (let x = 2; x < 23; x += 3) { P([[x, 15], [x + 1.5, 18.5], [x + 3, 15]], '#FFFFFF'); P([[x, 15], [x + 1.5, 11.5], [x + 3, 15]], '#FFFFFF'); } L([[2, 15], [22, 15]], '#8A1E1E', 1.2); }
+  else if (sid === 'skeletalsabertooth') { [9, 13, 17, 21].forEach(y => L([[5, y], [12, y - 1.5], [19, y]], '#E8E0CC', 1.3)); L([[12, 7], [12, 23]], '#E8E0CC', 1.5); D(8.5, 5.5, 1.8, '#C86AFF'); D(15.5, 5.5, 1.8, '#C86AFF'); }
+  else if (sid === 'goldencoelacanth') { [[7, 9], [15, 7], [10, 15], [17, 14], [6, 20], [14, 21]].forEach(([x, y]) => D(x, y, 1.4, '#FFFFFF')); }
+}
+function fishEggOutside(c, sid, t) {
+  const L = (pts, col, w) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.stroke(); };
+  const D = (x, y, r, col) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.fill(); };
+  // bubbles float up from every fishing egg
+  for (let k = 0; k < 3; k++) { const ph = (t * .6 + k / 3) % 1; c.globalAlpha = 1 - ph; c.strokeStyle = '#BFF4FF'; c.lineWidth = .8; c.beginPath(); c.arc(k === 1 ? 23 : 2 + k * 2, 18 - ph * 22, 1 + k * .4, 0, 7); c.stroke(); }
+  c.globalAlpha = 1;
+  if (sid === 'alienfish') { L([[12, 1], [14, -5]], '#2B2219', 1); D(14.4, -5.8, 1.6, '#C88AFF'); }
+  else if (sid === 'anglerfish') { L([[12, 1], [13, -4], [17, -6]], '#4A2E6A', 1); c.globalAlpha = .4 + .3 * Math.sin(t * 5); D(17.5, -6, 3.4, '#FFE066'); c.globalAlpha = 1; D(17.5, -6, 1.6, '#FFF6A8'); }
+  else if (sid === 'trilobite') { L([[9, 2], [6, -3]], '#5A4A3A', .9); L([[15, 2], [18, -3]], '#5A4A3A', .9); }
+  else if (sid === 'megalodon') { c.beginPath(); c.moveTo(9, 2); c.lineTo(13, -5); c.lineTo(16, 2.5); c.closePath(); c.fillStyle = '#6A7A8A'; c.fill(); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = .8; c.stroke(); }
+  else if (sid === 'ammonite') { [0, 1, 2].forEach(k => L([[20, 18 + k * 2], [24, 19 + k * 3], [26, 18 + k * 3.5]], '#E8A0A0', 1)); }
+  else if (sid === 'goldencoelacanth') { const s2 = .6 + .4 * Math.sin(t * 4); c.fillStyle = `rgba(255,255,255,${s2})`; [[-2, 4], [25, 8], [24, -1]].forEach(([x, y]) => { c.beginPath(); for (let k = 0; k < 8; k++) { const rr = k % 2 ? .6 : 1.8, an = k * Math.PI / 4; c.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } c.fill(); }); }
+}
 function drawEgg(x, y, w, rarity, base, t = 0, sid = null, mk = null) {
-  const pal = sid && spIndex(sid) >= 0 ? eggPalette(sid) : null;
+  const fishE = sid && FISH_EGG_PAL[sid];
+  const pal = fishE ? FISH_EGG_PAL[sid] : sid && spIndex(sid) >= 0 ? eggPalette(sid) : null;
   const col = rarity === 'M' ? rainbow(t) : rarity === 'D' ? `hsl(46,100%,${62 + Math.sin(t * 5) * 14}%)` : rarity === 'T' ? `hsl(186,90%,${55 + Math.sin(t * 4) * 15}%)` : rarity === 'S' ? `hsl(275,60%,${30 + Math.sin(t * 6) * 12}%)` : RAR[rarity].color;
   if (rarity === 'D') base = '#FFF6D6';
   if (rarity === 'S') base = '#2A2236';
@@ -6515,7 +6549,7 @@ function drawEgg(x, y, w, rarity, base, t = 0, sid = null, mk = null) {
   if (rarity !== 'C') { ctx.fillStyle = col; ctx.globalAlpha = .25 + Math.sin(t * 4) * .1; ctx.beginPath(); ctx.ellipse(0, w * .55, w * 1.1, w * .45, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   if (rarity === 'L' || rarity === 'M' || rarity === 'D' || rarity === 'S' || rarity === 'T') { ctx.shadowColor = rarity === 'D' ? '#FFFFFF' : rarity === 'S' ? '#9A4AE0' : col; ctx.shadowBlur = rarity === 'D' ? 34 : rarity === 'M' || rarity === 'L' ? (rarity === 'M' ? 24 : 16) : 28; }
   const k = w / 17; ctx.scale(k, k); ctx.translate(-12, -13);
-  const parts = pal ? eggParts(sid) : null;
+  const parts = pal && !fishE ? eggParts(sid) : null;
   if (parts) { ctx.save(); ctx.shadowBlur = 0; drawEggParts(ctx, parts, pal, true, t); ctx.restore(); }
   ctx.fillStyle = base; ctx.fill(EGG); ctx.shadowBlur = 0;
   if (pal) {
@@ -6526,7 +6560,8 @@ function drawEgg(x, y, w, rarity, base, t = 0, sid = null, mk = null) {
     ctx.globalAlpha = 1; ctx.restore();
   }
   ctx.save(); ctx.clip(EGG);
-  if (sid) eggPattern(ctx, sid, pal || [base, base]);
+  if (fishE) fishEggInside(ctx, sid, t);
+  else if (sid) eggPattern(ctx, sid, pal || [base, base]);
   else { ctx.fillStyle = col; [[9, 11, 1.6], [15, 14, 1.3], [10, 19, 1.5], [16, 20, 1.1], [13, 7, 1]].forEach(([a, b, r]) => { ctx.beginPath(); ctx.arc(a, b, rarity === 'C' ? r * .7 : r, 0, 7); ctx.fill(); }); }
   // a round, shiny shell: lit from the top left, shadowed below
   const sg = ctx.createRadialGradient(8, 8, 1, 11, 12, 17); sg.addColorStop(0, 'rgba(255,255,255,.55)'); sg.addColorStop(.32, 'rgba(255,255,255,.06)'); sg.addColorStop(.75, 'rgba(0,0,0,.08)'); sg.addColorStop(1, 'rgba(0,0,0,.34)');
@@ -6537,6 +6572,7 @@ function drawEgg(x, y, w, rarity, base, t = 0, sid = null, mk = null) {
   ctx.lineWidth = mcol ? 2.2 : rarity === 'C' ? 1.1 : 1.8; ctx.strokeStyle = mcol || (rarity === 'C' ? 'rgba(0,0,0,.28)' : col); ctx.stroke(EGG);
   ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(8.2, 7.6, 1.3, 2.6, -.45, 0, 7); ctx.fill();
   if (parts) drawEggParts(ctx, parts, pal, false, t);
+  if (fishE) fishEggOutside(ctx, sid, t);
   ctx.restore();
 }
 function drawKid(x, y, fx, moving, step, carry, look, t, fade, c = ctx) {
