@@ -2989,6 +2989,7 @@ const PEN_SKINS = [
   { id: 'rainbow', name: 'Rainbow pen', price: 800, floor: '#FFF4FA', bed: '#FFFFFF', fence: 'rainbow', post: '#FFFFFF' },
   { id: 'storm', name: 'Storm pen', price: 1200, floor: '#2A3348', bed: '#3A4256', fence: '#5A6478', post: '#FFE066' },
   { id: 'winter', name: 'Winter pen', price: 1500, floor: '#F4FAFF', bed: '#D6ECFA', fence: '#FFFFFF', post: '#E8402C' },
+  { id: 'alien', name: 'Alien pen', price: 2000, floor: '#2E1F4A', bed: '#3A2A5A', fence: '#4AF07A', post: '#C88AFF' },
 ];
 const penSkin = id => PEN_SKINS.find(k => k.id === id) || PEN_SKINS[0];
 // draws a pen skin over the pen (P is the pen box to use)
@@ -3033,6 +3034,9 @@ function drawPenSkin(id, t, P = PEN, lvl = 0) {
     else if (sk.id === 'gold') { ctx.fillStyle = `rgba(255,255,255,${.25 + .5 * Math.abs(Math.sin(t * 2 + k))})`; ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); }
     else if (sk.id === 'rainbow') { ctx.fillStyle = `hsl(${(k * 40 + hue) % 360},90%,70%)`; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill(); }
     else if (sk.id === 'winter') { if (k % 3 === 0) { ctx.fillStyle = 'rgba(190,215,235,.5)'; ctx.beginPath(); ctx.ellipse(x, y, s2 * 3, s2 * 1.1, 0, 0, 7); ctx.fill(); } else { ctx.strokeStyle = 'rgba(127,190,230,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let a = 0; a < 3; a++) { const an = a * Math.PI / 3; ctx.moveTo(x - Math.cos(an) * s2 * .6, y - Math.sin(an) * s2 * .6); ctx.lineTo(x + Math.cos(an) * s2 * .6, y + Math.sin(an) * s2 * .6); } ctx.stroke(); } }
+    else if (sk.id === 'alien') { if (k % 4 === 0) { ctx.fillStyle = 'rgba(74,240,122,.35)'; ctx.beginPath(); ctx.ellipse(x, y, s2 * 2.4, s2 * 1.1, k, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(200,255,210,.5)'; ctx.beginPath(); ctx.arc(x - s2 * .6, y - 1, 2, 0, 7); ctx.fill(); }
+      else if (k % 4 === 1) { ctx.strokeStyle = 'rgba(170,130,230,.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, s2 * 1.8, s2, 0, 0, 7); ctx.stroke(); }
+      else { ctx.fillStyle = `rgba(${k % 2 ? '200,138,255' : '74,240,122'},${.35 + .5 * Math.abs(Math.sin(t * 2 + k))})`; ctx.beginPath(); ctx.arc(x, y, 1.5 + (k % 3) * .6, 0, 7); ctx.fill(); } }
     else if (sk.id === 'storm') { ctx.strokeStyle = 'rgba(127,216,245,.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8, y + 10); ctx.lineTo(x + 3, y + 12); ctx.lineTo(x + 12, y + 24); ctx.stroke(); }
   }
   ctx.restore();
@@ -3044,11 +3048,24 @@ function drawPenSkin(id, t, P = PEN, lvl = 0) {
   ctx.beginPath(); ctx.moveTo(gx1, by); ctx.lineTo(P.x, by); ctx.lineTo(P.x, P.y); ctx.lineTo(P.x + P.w, P.y); ctx.lineTo(P.x + P.w, by); ctx.lineTo(gx2, by); ctx.stroke();
   if (sk.id === 'candy' || sk.id === 'winter') { ctx.strokeStyle = sk.id === 'winter' ? '#E8402C' : '#FF4F8A'; ctx.lineDashOffset = 12; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; }
   ctx.fillStyle = sk.post;
-  if (sk.id === 'lava' || sk.id === 'storm' || sk.id === 'galaxy' || sk.id === 'gold') { ctx.shadowColor = sk.post; ctx.shadowBlur = 10; }
+  if (sk.id === 'lava' || sk.id === 'storm' || sk.id === 'galaxy' || sk.id === 'gold' || sk.id === 'alien') { ctx.shadowColor = sk.post; ctx.shadowBlur = 10; }
   const post = (x, y) => { ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); };
   for (let x = P.x; x <= P.x + P.w + 1; x += P.w / 6) { post(x, P.y); if (x < gx1 || x > gx2) post(x, by); }
   for (let y = P.y; y <= by + 1; y += P.h / 4) { post(P.x, y); post(P.x + P.w, y); }
   post(gx1, by); post(gx2, by); ctx.shadowBlur = 0;
+  if (sk.id === 'alien') {
+    // blinking green and purple lights on the fence, an antenna on each corner and a little UFO hovering over the pen
+    for (let k = 0; k < 24; k++) { const x = P.x + (k + .5) * P.w / 24, on = Math.floor(t * 4 + k) % 2; ctx.globalAlpha = on ? 1 : .3; ctx.fillStyle = k % 2 ? '#4AF07A' : '#C88AFF'; ctx.beginPath(); ctx.arc(x, P.y, 3, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    for (const [ax, ay] of [[P.x, P.y], [P.x + P.w, P.y]]) { ctx.strokeStyle = '#2A1440'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax, ay - 4); ctx.lineTo(ax, ay - 26); ctx.stroke();
+      const gl = .55 + .45 * Math.sin(t * 5 + ax); ctx.fillStyle = `rgba(74,240,122,${gl})`; ctx.beginPath(); ctx.arc(ax, ay - 29, 6, 0, 7); ctx.fill(); }
+    const ux = P.x + P.w * .72 + Math.sin(t * .9) * 40, uy = P.y + 46 + Math.sin(t * 1.7) * 5;
+    ctx.fillStyle = 'rgba(74,240,122,.18)'; ctx.beginPath(); ctx.moveTo(ux - 9, uy + 6); ctx.lineTo(ux + 9, uy + 6); ctx.lineTo(ux + 24, uy + 52); ctx.lineTo(ux - 24, uy + 52); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#B8F8FF'; ctx.strokeStyle = '#14081F'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(ux, uy - 5, 11, 9, 0, Math.PI, 0); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#4AF07A'; ctx.beginPath(); ctx.arc(ux - 3, uy - 7, 2, 0, 7); ctx.arc(ux + 3, uy - 7, 2, 0, 7); ctx.fill();
+    ctx.fillStyle = '#8A3AE8'; ctx.beginPath(); ctx.ellipse(ux, uy, 26, 7, 0, 0, 7); ctx.fill(); ctx.stroke();
+    for (let k = -2; k <= 2; k++) { ctx.fillStyle = (Math.floor(t * 6) + k) % 2 ? '#4AF07A' : '#FFE066'; ctx.beginPath(); ctx.arc(ux + k * 9, uy + 1, 2.2, 0, 7); ctx.fill(); }
+  }
   if (sk.id === 'winter') {
     // snow caps on the posts, blinking lights along the fence and a little tree in each top corner
     ctx.fillStyle = '#FFFFFF';
@@ -3758,7 +3775,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 173;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 174;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -4039,7 +4056,7 @@ const TR_NAMES = {
   'Shark': 'Köpekbalığı', 'Giant Spider': 'Dev Örümcek', 'Alien': 'Uzaylı', 'Gingerbread Giant': 'Zencefilli Dev', 'Storm Griffin': 'Fırtına Grifonu',
   'T-Rex': 'T-Rex', 'Giant Ghost': 'Dev Hayalet', 'Prism Golem': 'Prizma Golemi',
   // rarities, sizes, fusions, mutations
-  'Alien Planet': 'Uzaylı Gezegeni', 'Alien Queen': 'Uzaylı Kraliçe', 'Alien plant': 'Uzaylı bitkisi', 'Crashed UFO': 'Düşmüş UFO', 'Titan Temple': 'Titan Tapınağı', 'Temple Titan': 'Tapınak Titanı', 'Fire bowl': 'Ateş kasesi', 'Fallen column': 'Yıkık sütun', "Dragon's Lair": 'Ejderha İni', 'Elder Dragon': 'Yaşlı Ejderha', 'Dragon gold': 'Ejderha altını', 'Dragon bones': 'Ejderha kemikleri', 'Common': 'Sıradan', 'Rare': 'Nadir', 'Epic': 'Destansı', 'Legendary': 'Efsanevi', 'Mythic': 'Mitik', 'Divine': 'İlahi', 'Winter pen': 'Kış ağılı', 'Candy Cane bat': 'Baston Şeker sopası', 'Winter sweater': 'Kış kazağı', 'Winter beanie': 'Kış beresi', 'Santa hat': 'Noel Baba şapkası', 'Reindeer antlers': 'Ren geyiği boynuzları', 'Gift sack': 'Hediye çuvalı', 'Snowflake wings': 'Kar tanesi kanatları', 'Snowflake trail': 'Kar tanesi izi', 'Secret': 'Gizli', 'Eternal': 'Ebedi', 'Thunder Peaks': 'Gök Gürültüsü Tepeleri', 'Christmas Village': 'Noel Köyü', 'Giant Snowman': 'Dev Kardan Adam', 'Frost Giant': 'Buz Devi', 'Thunder Titan': 'Gök Gürültüsü Titanı',
+  'Alien pen': 'Uzaylı ağılı', 'Alien Planet': 'Uzaylı Gezegeni', 'Alien Queen': 'Uzaylı Kraliçe', 'Alien plant': 'Uzaylı bitkisi', 'Crashed UFO': 'Düşmüş UFO', 'Titan Temple': 'Titan Tapınağı', 'Temple Titan': 'Tapınak Titanı', 'Fire bowl': 'Ateş kasesi', 'Fallen column': 'Yıkık sütun', "Dragon's Lair": 'Ejderha İni', 'Elder Dragon': 'Yaşlı Ejderha', 'Dragon gold': 'Ejderha altını', 'Dragon bones': 'Ejderha kemikleri', 'Common': 'Sıradan', 'Rare': 'Nadir', 'Epic': 'Destansı', 'Legendary': 'Efsanevi', 'Mythic': 'Mitik', 'Divine': 'İlahi', 'Winter pen': 'Kış ağılı', 'Candy Cane bat': 'Baston Şeker sopası', 'Winter sweater': 'Kış kazağı', 'Winter beanie': 'Kış beresi', 'Santa hat': 'Noel Baba şapkası', 'Reindeer antlers': 'Ren geyiği boynuzları', 'Gift sack': 'Hediye çuvalı', 'Snowflake wings': 'Kar tanesi kanatları', 'Snowflake trail': 'Kar tanesi izi', 'Secret': 'Gizli', 'Eternal': 'Ebedi', 'Thunder Peaks': 'Gök Gürültüsü Tepeleri', 'Christmas Village': 'Noel Köyü', 'Giant Snowman': 'Dev Kardan Adam', 'Frost Giant': 'Buz Devi', 'Thunder Titan': 'Gök Gürültüsü Titanı',
   'Big': 'Büyük', 'Huge': 'Dev', 'Fused': 'Birleşik', 'Mega': 'Mega',
   'Bronze': 'Bronz', 'Silver': 'Gümüş', 'Golden': 'Altın', 'Singer': 'Şarkıcı', 'Enchanted': 'Büyülü', 'Dark': 'Karanlık', 'Rainbow': 'Gökkuşağı',
 };
