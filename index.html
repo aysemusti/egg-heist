@@ -3775,7 +3775,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 174;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 175;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -4056,7 +4056,7 @@ const TR_NAMES = {
   'Shark': 'Köpekbalığı', 'Giant Spider': 'Dev Örümcek', 'Alien': 'Uzaylı', 'Gingerbread Giant': 'Zencefilli Dev', 'Storm Griffin': 'Fırtına Grifonu',
   'T-Rex': 'T-Rex', 'Giant Ghost': 'Dev Hayalet', 'Prism Golem': 'Prizma Golemi',
   // rarities, sizes, fusions, mutations
-  'Alien pen': 'Uzaylı ağılı', 'Alien Planet': 'Uzaylı Gezegeni', 'Alien Queen': 'Uzaylı Kraliçe', 'Alien plant': 'Uzaylı bitkisi', 'Crashed UFO': 'Düşmüş UFO', 'Titan Temple': 'Titan Tapınağı', 'Temple Titan': 'Tapınak Titanı', 'Fire bowl': 'Ateş kasesi', 'Fallen column': 'Yıkık sütun', "Dragon's Lair": 'Ejderha İni', 'Elder Dragon': 'Yaşlı Ejderha', 'Dragon gold': 'Ejderha altını', 'Dragon bones': 'Ejderha kemikleri', 'Common': 'Sıradan', 'Rare': 'Nadir', 'Epic': 'Destansı', 'Legendary': 'Efsanevi', 'Mythic': 'Mitik', 'Divine': 'İlahi', 'Winter pen': 'Kış ağılı', 'Candy Cane bat': 'Baston Şeker sopası', 'Winter sweater': 'Kış kazağı', 'Winter beanie': 'Kış beresi', 'Santa hat': 'Noel Baba şapkası', 'Reindeer antlers': 'Ren geyiği boynuzları', 'Gift sack': 'Hediye çuvalı', 'Snowflake wings': 'Kar tanesi kanatları', 'Snowflake trail': 'Kar tanesi izi', 'Secret': 'Gizli', 'Eternal': 'Ebedi', 'Thunder Peaks': 'Gök Gürültüsü Tepeleri', 'Christmas Village': 'Noel Köyü', 'Giant Snowman': 'Dev Kardan Adam', 'Frost Giant': 'Buz Devi', 'Thunder Titan': 'Gök Gürültüsü Titanı',
+  'Alien pen': 'Uzaylı ağılı', 'Alien bat': 'Uzaylı sopası', 'Alien Planet': 'Uzaylı Gezegeni', 'Alien Queen': 'Uzaylı Kraliçe', 'Alien plant': 'Uzaylı bitkisi', 'Crashed UFO': 'Düşmüş UFO', 'Titan Temple': 'Titan Tapınağı', 'Temple Titan': 'Tapınak Titanı', 'Fire bowl': 'Ateş kasesi', 'Fallen column': 'Yıkık sütun', "Dragon's Lair": 'Ejderha İni', 'Elder Dragon': 'Yaşlı Ejderha', 'Dragon gold': 'Ejderha altını', 'Dragon bones': 'Ejderha kemikleri', 'Common': 'Sıradan', 'Rare': 'Nadir', 'Epic': 'Destansı', 'Legendary': 'Efsanevi', 'Mythic': 'Mitik', 'Divine': 'İlahi', 'Winter pen': 'Kış ağılı', 'Candy Cane bat': 'Baston Şeker sopası', 'Winter sweater': 'Kış kazağı', 'Winter beanie': 'Kış beresi', 'Santa hat': 'Noel Baba şapkası', 'Reindeer antlers': 'Ren geyiği boynuzları', 'Gift sack': 'Hediye çuvalı', 'Snowflake wings': 'Kar tanesi kanatları', 'Snowflake trail': 'Kar tanesi izi', 'Secret': 'Gizli', 'Eternal': 'Ebedi', 'Thunder Peaks': 'Gök Gürültüsü Tepeleri', 'Christmas Village': 'Noel Köyü', 'Giant Snowman': 'Dev Kardan Adam', 'Frost Giant': 'Buz Devi', 'Thunder Titan': 'Gök Gürültüsü Titanı',
   'Big': 'Büyük', 'Huge': 'Dev', 'Fused': 'Birleşik', 'Mega': 'Mega',
   'Bronze': 'Bronz', 'Silver': 'Gümüş', 'Golden': 'Altın', 'Singer': 'Şarkıcı', 'Enchanted': 'Büyülü', 'Dark': 'Karanlık', 'Rainbow': 'Gökkuşağı',
 };
@@ -4489,6 +4489,7 @@ const BATS = [
   { id: 'rainbow', name: 'Rainbow bat', price: 1e15, power: 3.6 },
   { id: 'cosmic', name: 'Cosmic bat', price: 5e16, power: 4 },
   { id: 'candycane', name: 'Candy Cane bat', price: 2e18, power: 4.5 },
+  { id: 'alien', name: 'Alien bat', price: 1e20, power: 5 },
 ];
 const batItem = id => BATS.find(b => b.id === id) || BATS[0];
 const batOwned = id => batItem(id).price === 0 || (G.bats || []).includes(id);
@@ -4506,10 +4507,11 @@ function drawBatShape(c, type, t) {
     c.fillStyle = '#6E7884'; c.fillRect(-3, -34, 6, 6); return;
   }
   const body = () => { c.beginPath(); c.moveTo(-1.6, 0); c.lineTo(-3.8, -30); c.quadraticCurveTo(0, -35.5, 3.8, -30); c.lineTo(1.6, 0); c.closePath(); };
-  const fills = { wood: '#B07A45', stone: '#8E8E96', iron: '#C8D0DA', gold: '#F2C230', ruby: '#D8203C', ice: '#BFEFFF', fire: '#3A1A10', lightning: '#2B2E48', cosmic: '#2A1E5A', candycane: '#FFFFFF' };
+  const fills = { wood: '#B07A45', stone: '#8E8E96', iron: '#C8D0DA', gold: '#F2C230', ruby: '#D8203C', ice: '#BFEFFF', fire: '#3A1A10', lightning: '#2B2E48', cosmic: '#2A1E5A', candycane: '#FFFFFF', alien: '#6A2EC8' };
   c.lineWidth = 1.5; c.strokeStyle = type === 'candycane' ? '#B8322A' : type === 'ice' ? '#5AB0E0' : type === 'gold' ? '#A87A10' : '#3A2418';
   if (type === 'rainbow') { const g = c.createLinearGradient(0, 0, 0, -34); for (let k = 0; k <= 6; k++) g.addColorStop(k / 6, `hsl(${(k * 55 + t * 120) % 360},90%,60%)`); c.fillStyle = g; }
   else c.fillStyle = fills[type] || fills.wood;
+  if (type === 'alien') { c.shadowColor = '#4AF07A'; c.shadowBlur = 8 + Math.sin(t * 5) * 3; }
   if (type === 'fire' || type === 'lightning' || type === 'cosmic' || type === 'rainbow' || type === 'gold') { c.shadowColor = type === 'fire' ? '#FF7A2A' : type === 'lightning' ? '#FFE066' : type === 'cosmic' ? '#B07AF2' : type === 'gold' ? '#FFE066' : '#FFFFFF'; c.shadowBlur = 8; }
   body(); c.fill(); c.shadowBlur = 0; c.stroke();
   c.save(); body(); c.clip();
@@ -4518,6 +4520,12 @@ function drawBatShape(c, type, t) {
   if (type === 'ruby') { c.fillStyle = '#FF8A9A'; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(0, -8 - k * 6); c.lineTo(2, -11 - k * 6); c.lineTo(0, -14 - k * 6); c.lineTo(-2, -11 - k * 6); c.closePath(); c.fill(); } }
   if (type === 'fire') { for (let k = 0; k < 5; k++) { c.fillStyle = ['#FF7A2A', '#FFB13B', '#E8402C'][k % 3]; c.beginPath(); c.ellipse(Math.sin(t * 9 + k) * 1.4, -6 - k * 6, 2.4, 3.6 + Math.sin(t * 12 + k), 0, 0, 7); c.fill(); } }
   if (type === 'lightning') { c.strokeStyle = '#FFE066'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(1.5, -4); c.lineTo(-1.5, -12); c.lineTo(1.8, -16); c.lineTo(-1.8, -24); c.lineTo(1.5, -30); c.stroke(); }
+  if (type === 'alien') {
+    // glowing green rings, a goo drip and three little alien eyes near the top
+    for (let k = 0; k < 3; k++) { c.fillStyle = `rgba(74,240,122,${.6 + .4 * Math.sin(t * 5 + k)})`; c.fillRect(-5, -8 - k * 7, 10, 2.2); }
+    c.fillStyle = '#4AF07A'; c.beginPath(); c.ellipse(-2.6, -27, 1.4, 2.6 + Math.sin(t * 3) * .8, 0, 0, 7); c.fill();
+    [[-1.6, -31], [1.6, -31], [0, -33.5]].forEach(([a, b]) => { c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(a, b, 1.1, 0, 7); c.fill(); c.fillStyle = '#14081F'; c.beginPath(); c.arc(a + .2, b + .1, .55, 0, 7); c.fill(); });
+  }
   if (type === 'candycane') {
     c.strokeStyle = '#E8402C'; c.lineWidth = 3; for (let k = -2; k < 9; k++) { c.beginPath(); c.moveTo(-5, -k * 4.5); c.lineTo(5, -k * 4.5 - 6); c.stroke(); }
     c.strokeStyle = '#2FA35A'; c.lineWidth = 1.2; for (let k = -2; k < 9; k++) { c.beginPath(); c.moveTo(-5, -k * 4.5 - 2.4); c.lineTo(5, -k * 4.5 - 8.4); c.stroke(); }
