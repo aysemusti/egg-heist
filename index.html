@@ -634,14 +634,17 @@ const BIOMES = [
   // an old golden temple of the titans, even harder than the Dragon's Lair
   { name: 'Titan Temple', req: 0, hard: 25e6, mult: 250e9, portal: '#FFD23F', egg: '#F4E6C0', frame: '#6A5428', pal: { g: '#D8CDB4', p: '#CFC3A8', p2: '#E6DDC8' },
     obs: { n: 14, kinds: [['pillar', 24, 32], ['brazier', 18, 24], ['fallencol', 26, 36]] }, guard: { name: 'Temple Titan', m: 'g-titan', speed: 5400, see: 290, seeCarry: 450 }, nests: [[1200, 250], [1200, 650]] },
+  // a far-away purple planet full of aliens, the hardest biome of all
+  { name: 'Alien Planet', req: 0, hard: 60e6, mult: 1e12, portal: '#4AF07A', egg: '#C8F8D0', frame: '#1A0E2A', pal: { g: '#3A2A5A', p: '#33244F', p2: '#46346A' },
+    obs: { n: 14, kinds: [['alienplant', 22, 30], ['ufo', 30, 38], ['crystal', 24, 34]] }, guard: { name: 'Alien Queen', m: 'g-alienqueen', speed: 5600, see: 300, seeCarry: 460 }, nests: [[1200, 250], [1200, 650]] },
 ];
 // Biomes were designed on a 1400x900 map; they are now this much bigger.
 const BW = 2200, BH = 1300, SX = BW / 1400, SY = BH / 900;
 // guardian speeds use the same speed numbers as the player: a guardian with speed 75 runs like a player with speed 75
-const GUARD_SPEED = [0, 75, 120, 250, 320, 450, 620, 800, 1200, 1750, 2200, 4000, 7000, 10000, 25000, 45000, 48000, 50000, 52000];
+const GUARD_SPEED = [0, 75, 120, 250, 320, 450, 620, 800, 1200, 1750, 2200, 4000, 7000, 10000, 25000, 45000, 48000, 50000, 52000, 54000];
 const speedPx = sp => sp <= 280 ? 160 + 2.2 * Math.max(0, sp) : 776 + 300 * Math.log(1 + (sp - 280) / 280);
 // the speed you need to take eggs in each biome, so you have to grind on the treadmill for every new biome
-const BIOME_REQ = [0, 100, 400, 1200, 3000, 7000, 15000, 30000, 60000, 110000, 200000, 350000, 600000, 1e6, 1.6e6, 2.5e6, 4e6, 10e6, 25e6];
+const BIOME_REQ = [0, 100, 400, 1200, 3000, 7000, 15000, 30000, 60000, 110000, 200000, 350000, 600000, 1e6, 1.6e6, 2.5e6, 4e6, 10e6, 25e6, 60e6];
 // each biome's guardian runs at exactly the speed the biome needs, so the two numbers are always the same:
 // once your speed reaches it, you can outrun the guardian (nobody runs faster than 80k, so the fastest guardians
 // run just under that top speed and you can still escape them)
@@ -681,6 +684,10 @@ const SPECIES = [
   ['bronzelion', 'Bronze Lion', '', 18, 'E'], ['oracleowl', 'Oracle Owl', '', 18, 'E'], ['goldpegasus', 'Golden Pegasus', '', 18, 'L'], ['stonesphinx', 'Stone Sphinx', '', 18, 'L'],
   ['titanhydra', 'Titan Hydra', '', 18, 'M'], ['bronzecolossus', 'Bronze Colossus', '', 18, 'M'], ['shadowtitan', 'Shadow Titan', '', 18, 'S'], ['eternaloracle', 'Eternal Oracle Stag', '', 18, 'T'],
   ['titanking', 'Titan King', '', 18, 'D'],
+  ['zorpcat', 'Zorp Cat', '', 19, 'C'], ['gooslug', 'Goo Slug', '', 19, 'C'], ['antennabunny', 'Antenna Bunny', '', 19, 'R'], ['threeeyefrog', 'Three-Eyed Frog', '', 19, 'R'],
+  ['saucerowl', 'Saucer Owl', '', 19, 'E'], ['spacesquid', 'Space Squid', '', 19, 'E'], ['martianwolf', 'Martian Wolf', '', 19, 'L'], ['nebulalizard', 'Nebula Lizard', '', 19, 'L'],
+  ['xenodragon', 'Xeno Dragon', '', 19, 'M'], ['voidkraken', 'Void Kraken', '', 19, 'M'], ['shadowxeno', 'Shadow Xeno', '', 19, 'S'], ['eternalstarjelly', 'Eternal Star Jelly', '', 19, 'T'],
+  ['alienemperor', 'Alien Emperor', '', 19, 'D'],
   // every biome's guardian, as a Mythic pet from its own biome
   ['g-chicken', 'Guardian Chicken', '', 0, 'M'],
   ['g-swan', 'Guardian Swan', '', 1, 'M'],
@@ -701,6 +708,7 @@ const SPECIES = [
   ['g-snowman', 'Guardian Giant Snowman', '', 16, 'M'],
   ['g-elderdragon', 'Guardian Elder Dragon', '', 17, 'M'],
   ['g-titan', 'Guardian Temple Titan', '', 18, 'M'],
+  ['g-alienqueen', 'Guardian Alien Queen', '', 19, 'M'],
 ].map(([id, name, e, b, r]) => ({ id, name, e, b, r }));
 // event animals: only from that event (its shard shop eggs, or its minigame), never from biome eggs
 const EVENT_ANIMALS = { xmas26: ['giftcat', 'candycanesnake', 'nutcrackerbear', 'ornamentowl', 'frostkingstag', 'jinglepup'] };
@@ -1119,6 +1127,13 @@ function buildBg(cvs) {
       for (let i = 0; i < 70 * A; i++) { c.fillStyle = i % 4 ? 'rgba(255,150,60,.5)' : 'rgba(255,215,63,.8)'; c.beginPath(); c.arc(r() * worldW, r() * worldH, i % 4 ? 2 : 3.5, 0, 7); c.fill(); }
       for (let i = 0; i < 30 * A; i++) { c.fillStyle = 'rgba(20,8,6,.22)'; c.beginPath(); c.ellipse(r() * worldW, r() * worldH, 30 + r() * 50, 10 + r() * 14, 0, 0, 7); c.fill(); }
     }
+    if (BIOMES[scene].name === 'Alien Planet') {
+      for (let i = 0; i < 40 * A; i++) { const cx = r() * worldW, cy = r() * worldH, cr = 20 + r() * 40; c.fillStyle = 'rgba(20,8,40,.3)'; c.beginPath(); c.ellipse(cx, cy, cr, cr * .6, 0, 0, 7); c.fill();
+        c.strokeStyle = 'rgba(170,130,230,.3)'; c.lineWidth = 3; c.beginPath(); c.ellipse(cx, cy - 2, cr, cr * .6, 0, Math.PI, 0); c.stroke(); }
+      for (let i = 0; i < 30 * A; i++) { const gx = r() * worldW, gy = r() * worldH; c.fillStyle = 'rgba(74,240,122,.35)'; c.beginPath(); c.ellipse(gx, gy, 18 + r() * 26, 8 + r() * 10, r() * 3, 0, 7); c.fill();
+        c.fillStyle = 'rgba(200,255,210,.5)'; c.beginPath(); c.arc(gx - 4, gy - 2, 3, 0, 7); c.fill(); }
+      for (let i = 0; i < 90 * A; i++) { c.fillStyle = i % 3 ? 'rgba(200,138,255,.5)' : 'rgba(74,240,122,.6)'; c.beginPath(); c.arc(r() * worldW, r() * worldH, i % 3 ? 2 : 3, 0, 7); c.fill(); }
+    }
     if (BIOMES[scene].name === 'Titan Temple') {
       const T = 120; c.strokeStyle = 'rgba(150,130,90,.28)'; c.lineWidth = 2;
       for (let x = 0; x <= worldW; x += T) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, worldH); c.stroke(); }
@@ -1230,6 +1245,22 @@ function drawObstacle(c, o, r) {
     c.strokeStyle = '#C8C2B0'; c.lineWidth = 2; for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; c.beginPath(); c.moveTo(x + Math.cos(a) * R * .55, y + Math.sin(a) * R * .55); c.lineTo(x + Math.cos(a) * R * .95, y + Math.sin(a) * R * .95); c.stroke(); }
     c.fillStyle = '#F6F3EA'; c.beginPath(); c.arc(x, y, R * .5, 0, 7); c.fill();
     c.fillStyle = '#FFD23F'; c.beginPath(); c.arc(x, y, R * .18, 0, 7); c.fill();
+  } else if (o.kind === 'alienplant') {
+    c.fillStyle = 'rgba(74,240,122,.18)'; c.beginPath(); c.ellipse(x, y + R * .3, R * 1.4, R * .6, 0, 0, 7); c.fill();
+    c.lineCap = 'round';
+    for (let k = 0; k < 5; k++) { const a = -2.6 + k * .5, len = R * (1 + r() * .5); c.strokeStyle = '#2A1440'; c.lineWidth = R * .32; c.beginPath(); c.moveTo(x, y + R * .3);
+      c.quadraticCurveTo(x + Math.cos(a) * len * .6 + R * .3, y + Math.sin(a) * len * .5, x + Math.cos(a) * len, y + R * .3 + Math.sin(a) * len); c.stroke();
+      c.strokeStyle = k % 2 ? '#7A4AC8' : '#9A6AE8'; c.lineWidth = R * .2; c.stroke();
+      c.fillStyle = '#4AF07A'; c.beginPath(); c.arc(x + Math.cos(a) * len, y + R * .3 + Math.sin(a) * len, R * .18, 0, 7); c.fill(); }
+  } else if (o.kind === 'ufo') {
+    c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(x, y + R * .35, R * 1.3, R * .45, 0, 0, 7); c.fill();
+    c.save(); c.translate(x, y); c.rotate(-.25);
+    c.fillStyle = '#B8F8FF'; c.strokeStyle = '#14081F'; c.lineWidth = 3; c.beginPath(); c.ellipse(0, -R * .2, R * .45, R * .4, 0, Math.PI, 0); c.fill(); c.stroke();
+    c.fillStyle = '#9AA3B8'; c.beginPath(); c.ellipse(0, 0, R * 1.15, R * .32, 0, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = '#6A7288'; c.beginPath(); c.ellipse(0, R * .08, R * .8, R * .14, 0, 0, 7); c.fill();
+    for (let k = -2; k <= 2; k++) { c.fillStyle = k % 2 ? '#4AF07A' : '#FFE066'; c.beginPath(); c.arc(k * R * .38, 0, R * .08, 0, 7); c.fill(); }
+    c.restore();
+    c.strokeStyle = 'rgba(200,200,220,.5)'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - R * .9, y - R * .6); c.quadraticCurveTo(x - R * 1.3, y - R * 1.2, x - R * .8, y - R * 1.6); c.stroke();
   } else if (o.kind === 'brazier') {
     c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(x, y + R * .5, R * 1.1, R * .45, 0, 0, 7); c.fill();
     c.fillStyle = '#8A6A2A'; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill();
@@ -2693,7 +2724,7 @@ function adminHTML() {
 const OBJ_KINDS = [['tree', 'Tree', 42], ['pine', 'Pine tree', 40], ['palm', 'Palm tree', 44], ['deadtree', 'Spooky tree', 42], ['bush', 'Bush', 34],
   ['rock', 'Rock', 36], ['cactus', 'Cactus', 30], ['pool', 'Pond', 52], ['ice', 'Ice block', 38], ['lava', 'Lava pool', 46], ['basalt', 'Lava rock', 38],
   ['coral', 'Coral', 40], ['anemone', 'Anemone', 30], ['crystal', 'Crystal', 36], ['stalag', 'Cave rock', 38], ['crater', 'Crater', 46], ['moonrock', 'Moon rock', 34],
-  ['lollipop', 'Lollipop', 36], ['gumdrop', 'Gumdrop', 32], ['cloud', 'Cloud', 44], ['pillar', 'Pillar', 34], ['tomb', 'Gravestone', 28], ['mushroom', 'Giant mushroom', 38], ['stormrock', 'Storm rock', 36], ['rod', 'Lightning rod', 18], ['xmastree', 'Christmas tree', 42], ['present', 'Present', 24], ['goldpile', 'Dragon gold', 34], ['dragonbone', 'Dragon bones', 36], ['brazier', 'Fire bowl', 28], ['fallencol', 'Fallen column', 40]];
+  ['lollipop', 'Lollipop', 36], ['gumdrop', 'Gumdrop', 32], ['cloud', 'Cloud', 44], ['pillar', 'Pillar', 34], ['tomb', 'Gravestone', 28], ['mushroom', 'Giant mushroom', 38], ['stormrock', 'Storm rock', 36], ['rod', 'Lightning rod', 18], ['xmastree', 'Christmas tree', 42], ['present', 'Present', 24], ['goldpile', 'Dragon gold', 34], ['dragonbone', 'Dragon bones', 36], ['brazier', 'Fire bowl', 28], ['fallencol', 'Fallen column', 40], ['alienplant', 'Alien plant', 30], ['ufo', 'Crashed UFO', 40]];
 const OBJ_R = Object.fromEntries(OBJ_KINDS.map(k => [k[0], k[2]])), OBJ_SIZES = [[.6, 'Small'], [1, 'Normal'], [1.6, 'Big'], [2.4, 'Giant']];
 const LEFT_EDGE = -30000;   // friends' homes in a party are to the left of x = 0
 const OBJ_MAX = 400, OBJ_KEY = 'egg-heist-objs-v1';
@@ -3624,7 +3655,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 169;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 170;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -3905,7 +3936,7 @@ const TR_NAMES = {
   'Shark': 'Köpekbalığı', 'Giant Spider': 'Dev Örümcek', 'Alien': 'Uzaylı', 'Gingerbread Giant': 'Zencefilli Dev', 'Storm Griffin': 'Fırtına Grifonu',
   'T-Rex': 'T-Rex', 'Giant Ghost': 'Dev Hayalet', 'Prism Golem': 'Prizma Golemi',
   // rarities, sizes, fusions, mutations
-  'Titan Temple': 'Titan Tapınağı', 'Temple Titan': 'Tapınak Titanı', 'Fire bowl': 'Ateş kasesi', 'Fallen column': 'Yıkık sütun', "Dragon's Lair": 'Ejderha İni', 'Elder Dragon': 'Yaşlı Ejderha', 'Dragon gold': 'Ejderha altını', 'Dragon bones': 'Ejderha kemikleri', 'Common': 'Sıradan', 'Rare': 'Nadir', 'Epic': 'Destansı', 'Legendary': 'Efsanevi', 'Mythic': 'Mitik', 'Divine': 'İlahi', 'Winter pen': 'Kış ağılı', 'Candy Cane bat': 'Baston Şeker sopası', 'Winter sweater': 'Kış kazağı', 'Winter beanie': 'Kış beresi', 'Santa hat': 'Noel Baba şapkası', 'Reindeer antlers': 'Ren geyiği boynuzları', 'Gift sack': 'Hediye çuvalı', 'Snowflake wings': 'Kar tanesi kanatları', 'Snowflake trail': 'Kar tanesi izi', 'Secret': 'Gizli', 'Eternal': 'Ebedi', 'Thunder Peaks': 'Gök Gürültüsü Tepeleri', 'Christmas Village': 'Noel Köyü', 'Giant Snowman': 'Dev Kardan Adam', 'Frost Giant': 'Buz Devi', 'Thunder Titan': 'Gök Gürültüsü Titanı',
+  'Alien Planet': 'Uzaylı Gezegeni', 'Alien Queen': 'Uzaylı Kraliçe', 'Alien plant': 'Uzaylı bitkisi', 'Crashed UFO': 'Düşmüş UFO', 'Titan Temple': 'Titan Tapınağı', 'Temple Titan': 'Tapınak Titanı', 'Fire bowl': 'Ateş kasesi', 'Fallen column': 'Yıkık sütun', "Dragon's Lair": 'Ejderha İni', 'Elder Dragon': 'Yaşlı Ejderha', 'Dragon gold': 'Ejderha altını', 'Dragon bones': 'Ejderha kemikleri', 'Common': 'Sıradan', 'Rare': 'Nadir', 'Epic': 'Destansı', 'Legendary': 'Efsanevi', 'Mythic': 'Mitik', 'Divine': 'İlahi', 'Winter pen': 'Kış ağılı', 'Candy Cane bat': 'Baston Şeker sopası', 'Winter sweater': 'Kış kazağı', 'Winter beanie': 'Kış beresi', 'Santa hat': 'Noel Baba şapkası', 'Reindeer antlers': 'Ren geyiği boynuzları', 'Gift sack': 'Hediye çuvalı', 'Snowflake wings': 'Kar tanesi kanatları', 'Snowflake trail': 'Kar tanesi izi', 'Secret': 'Gizli', 'Eternal': 'Ebedi', 'Thunder Peaks': 'Gök Gürültüsü Tepeleri', 'Christmas Village': 'Noel Köyü', 'Giant Snowman': 'Dev Kardan Adam', 'Frost Giant': 'Buz Devi', 'Thunder Titan': 'Gök Gürültüsü Titanı',
   'Big': 'Büyük', 'Huge': 'Dev', 'Fused': 'Birleşik', 'Mega': 'Mega',
   'Bronze': 'Bronz', 'Silver': 'Gümüş', 'Golden': 'Altın', 'Singer': 'Şarkıcı', 'Enchanted': 'Büyülü', 'Dark': 'Karanlık', 'Rainbow': 'Gökkuşağı',
 };
@@ -3937,12 +3968,14 @@ const TR_ANIMALS = {
   shroomhog: 'Mantar Kirpi', glowworm: 'Ateş Böceği Kurdu', sporefrog: 'Spor Kurbağa', mossturtle: 'Yosun Kaplumbağa', fairyfox: 'Peri Tilki', shroomstag: 'Işıltılı Mantar Geyik',
   mothqueen: 'Ay Güvesi', fungaldragon: 'Mantar Ejderhası', mycowyrm: 'Miko Solucan Ejderi', sporeemperor: 'Spor İmparatoru',
   stormhare: 'Fırtına Tavşanı', voltfox: 'Volt Tilki', thunderwolf: 'Gök Gürültüsü Kurdu', zaplynx: 'Şimşek Vaşak', cloudram: 'Bulut Koç', voltdragon: 'Volt Ejderha', stormserpent: 'Fırtına Yılanı', shadowstorm: 'Gölge Fırtına Kuşu', eternalkirin: 'Ebedi Kirin', thunderking: 'Gök Gürültüsü Kralı',
+  zorpcat: 'Zorp Kedi', gooslug: 'Yapışkan Sümüklü Böcek', antennabunny: 'Antenli Tavşan', threeeyefrog: 'Üç Gözlü Kurbağa', saucerowl: 'Uçan Daire Baykuş', spacesquid: 'Uzay Kalamarı',
+  martianwolf: 'Marslı Kurt', nebulalizard: 'Bulutsu Kertenkele', xenodragon: 'Zeno Ejderha', voidkraken: 'Boşluk Krakeni', shadowxeno: 'Gölge Zeno', eternalstarjelly: 'Sonsuz Yıldız Denizanası', alienemperor: 'Uzaylı İmparator',
   templecat: 'Tapınak Kedisi', marbledove: 'Mermer Güvercin', goldenram: 'Altın Koç', templemonkey: 'Tapınak Maymunu', bronzelion: 'Bronz Aslan', oracleowl: 'Kahin Baykuş',
   goldpegasus: 'Altın Pegasus', stonesphinx: 'Taş Sfenks', titanhydra: 'Titan Hidra', bronzecolossus: 'Bronz Dev', shadowtitan: 'Gölge Titan', eternaloracle: 'Sonsuz Kahin Geyiği', titanking: 'Titan Kral',
   emberwhelp: 'Kor Yavru Ejderha', ashlizard: 'Mavi Alev Kertenkele', cinderhound: 'Kor Tazı', lavasalamander: 'Lav Semenderi', obsidianserpent: 'Obsidyen Yılan', hoarddrake: 'Hazine Ejderi', magmawyrm: 'Magma Ejderi', wyvernlord: 'Vivern Lordu', infernohydra: 'Cehennem Hidrası', magmarex: 'Magma Rex', shadowdrake: 'Gölge Ejder', eternalflamedragon: 'Ebedi Alev Ejderhası', dragonking: 'Ejderha Kral',
   xmaspenguin: 'Atkılı Penguen', elfcat: 'Elf Kedi', xmasreindeer: 'Ren Geyiği', snowbunny: 'Kar Tanesi Tavşanı', polarcub: 'Kutup Ayısı Yavrusu', goldreindeer: 'Altın Ren Geyiği', frostfox: 'Ayaz Tilki', auroradeer: 'Aurora Geyiği', midnightstag: 'Gece Yarısı Geyiği', eternalsnowowl: 'Ebedi Kar Baykuşu', winterstar: 'Kış Yıldızı Geyiği', giftcat: 'Hediye Kedi', candycanesnake: 'Baston Şeker Yılanı', nutcrackerbear: 'Fındıkkıran Ayı', ornamentowl: 'Süs Baykuşu', frostkingstag: 'Buz Kralı Geyiği', jinglepup: 'Çıngıraklı Köpek', titanrex: 'Titan Rex', wraithking: 'Hayalet Kral', radiantphoenix: 'Işıltılı Anka Kuşu',
 };
-for (const [i, n] of [['g-chicken', 'Chicken'], ['g-swan', 'Swan'], ['g-scorpion', 'Scorpion'], ['g-gorilla', 'Gorilla'], ['g-polarbear', 'Polar Bear'], ['g-golem', 'Magma Golem'], ['g-shark', 'Shark'], ['g-spider', 'Giant Spider'], ['g-alien', 'Alien'], ['g-gingerbread', 'Gingerbread Giant'], ['g-griffin', 'Storm Griffin'], ['g-trex', 'T-Rex'], ['g-ghost', 'Giant Ghost'], ['g-prism', 'Prism Golem'], ['g-toadstool', 'Toadstool Troll'], ['g-thunder', 'Thunder Titan'], ['g-snowman', 'Giant Snowman'], ['g-elderdragon', 'Elder Dragon'], ['g-titan', 'Temple Titan']]) TR_ANIMALS[i] = 'Muhafız ' + (TR_NAMES[n] || n);
+for (const [i, n] of [['g-chicken', 'Chicken'], ['g-swan', 'Swan'], ['g-scorpion', 'Scorpion'], ['g-gorilla', 'Gorilla'], ['g-polarbear', 'Polar Bear'], ['g-golem', 'Magma Golem'], ['g-shark', 'Shark'], ['g-spider', 'Giant Spider'], ['g-alien', 'Alien'], ['g-gingerbread', 'Gingerbread Giant'], ['g-griffin', 'Storm Griffin'], ['g-trex', 'T-Rex'], ['g-ghost', 'Giant Ghost'], ['g-prism', 'Prism Golem'], ['g-toadstool', 'Toadstool Troll'], ['g-thunder', 'Thunder Titan'], ['g-snowman', 'Giant Snowman'], ['g-elderdragon', 'Elder Dragon'], ['g-titan', 'Temple Titan'], ['g-alienqueen', 'Alien Queen']]) TR_ANIMALS[i] = 'Muhafız ' + (TR_NAMES[n] || n);
 const TR_EXACT = {
   'Shop': 'Mağaza', 'Pen': 'Ağıl', 'Bag': 'Çanta', 'Index': 'Koleksiyon', 'Party': 'Parti', 'Slow': 'Yavaş', 'Admin': 'Yönetici', 'Style': 'Stil',
   'Speed': 'Hız', 'Home': 'Ev', 'until night': 'geceye kadar', 'until morning': 'sabaha kadar', 'off': 'kapalı', 'on': 'açık', 'Fuse': 'Birleştir',
@@ -5462,6 +5495,20 @@ const MODELS = {
     h.PF([[-11, -32], [11, -32], [11, -27], [-11, -27]], '#2B2219'); h.PF([[-5, -27], [5, -27], [5.5, -19], [-5.5, -19]], '#2B2219');
     h.dot(-6, -29.5, 2.6, '#7CF2FF'); h.dot(6, -29.5, 2.6, '#7CF2FF');
   },
+  'g-alienqueen': (h) => {
+    // a tall purple alien queen: huge head with big black eyes, a green crown, a long robe and wiggly tentacles
+    [[-16, 1], [-6, -1], [6, 1], [16, -1]].forEach(([x, d]) => h.Q(c => { c.moveTo(x, 26); c.quadraticCurveTo(x + d * 10 + (x < 0 ? -6 : 6), 34, x + (x < 0 ? -8 : 8), 42); }, '#7A4AC8', 5));
+    h.B(c => { c.moveTo(-12, -8); c.quadraticCurveTo(-26, 14, -24, 30); c.quadraticCurveTo(0, 36, 24, 30); c.quadraticCurveTo(26, 14, 12, -8); }, '#5A2E9A');
+    h.line([[0, -4], [0, 30]], '#4AF07A', 2.5); h.dot(0, 6, 3, '#4AF07A'); h.dot(0, 18, 3, '#4AF07A');
+    h.L([[-12, -2], [-28, 10], [-36, 4]], '#9AE89A', 4); h.L([[12, -2], [28, 10], [36, 4]], '#9AE89A', 4);
+    h.C(-38, 2, 4, '#4AF07A'); h.C(38, 2, 4, '#4AF07A');
+    h.P([[-6, -14], [6, -14], [5, -4], [-5, -4]], '#9AE89A');
+    h.B(c => { c.moveTo(0, -12); c.quadraticCurveTo(-24, -14, -24, -32); c.quadraticCurveTo(-22, -50, 0, -50); c.quadraticCurveTo(22, -50, 24, -32); c.quadraticCurveTo(24, -14, 0, -12); }, '#9AE89A');
+    h.P([[-14, -46], [-12, -58], [-6, -50], [0, -60], [6, -50], [12, -58], [14, -46]], '#4AF07A'); h.dot(0, -53, 2.5, '#C88AFF');
+    h.E(-10, -30, 7, 10, -0.5, '#14081F'); h.E(10, -30, 7, 10, 0.5, '#14081F');
+    h.dot(-12, -34, 2.4, '#C8FFD8'); h.dot(8, -34, 2.4, '#C8FFD8');
+    h.arc(0, -20, 4, .4, 2.7, 2);
+  },
   'g-trader': (h) => {
     h.E(-10, 38, 9, 5, 0, '#4A3424'); h.E(10, 38, 9, 5, 0, '#4A3424');
     h.P([[22, -6], [40, -2], [42, 26], [20, 28]], '#8A5A35'); h.C(31, 4, 4, '#C8A060'); h.C(36, 16, 4, '#9AA3AD'); h.C(28, 18, 4, '#FF7A2A');
@@ -5670,6 +5717,11 @@ const VAR = {
   templemonkey: { base: 'monkey', to: 30, sat: .5 }, bronzelion: { base: 'lion', to: 26, sat: .65, dim: .85 }, oracleowl: { base: 'snowyowl', to: 265, sat: .45 },
   goldpegasus: { base: 'skyunicorn', to: 46, sat: .9, dim: .78 }, stonesphinx: { base: 'sphinx', to: 40, sat: .1 }, titanhydra: { base: 'hydra', to: 44, sat: .8, dim: .85 },
   bronzecolossus: { base: 'geodetitan', to: 28, sat: .7, dim: .85 }, shadowtitan: { base: 'geodetitan', to: 270, sat: .45, dim: .5 },
+  zorpcat: { base: 'arcticfox', to: 120, sat: .6, dim: .8 }, gooslug: { base: 'snail', to: 140, sat: .75 }, antennabunny: { base: 'moonbunny', to: 280, sat: .6 },
+  threeeyefrog: { base: 'frog', to: 290, sat: .55 }, saucerowl: { base: 'thunderowl', to: 130, sat: .7 }, spacesquid: { base: 'octopus', to: 280, sat: .6 },
+  martianwolf: { base: 'skyfox', to: 125, sat: .75 }, nebulalizard: { base: 'chameleon', to: 300, sat: .7 }, xenodragon: { base: 'crystaldragon', to: 130, sat: .8 },
+  voidkraken: { base: 'octopus', to: 245, sat: .8, dim: .65 }, shadowxeno: { base: 'phantomdragon', to: 140, sat: .5, dim: .5 },
+  eternalstarjelly: { base: 'starjelly', divine: true, acc: [130, .9], lt: .85 }, alienemperor: { base: 'g-alien', divine: true, acc: [285, .9] },
   eternaloracle: { base: 'spiritstag', divine: true, acc: [46, .9], lt: .88 }, titanking: { base: 'geodetitan', divine: true, acc: [46, .95] },
   'sb-frostelder': { base: 'dragon', hue: 200, shift: 180, sat: .55, pale: .45, xmas: 'crown' },   // the Snow Battle's icy blue-and-white Elder Dragon
   wraithking: { base: 'phantomdragon', divine: true, acc: [140, .75] }, radiantphoenix: { base: 'aurorphoenix', divine: true, acc: 'rainbow', lt: .84 },
