@@ -2846,7 +2846,9 @@ function updateMeteors(dt) {
 // ================= FISHING (the goo lake in the Alien Planet) =================
 const ALIEN = BIOMES.findIndex(b => b.name === 'Alien Planet');
 // what you can catch: [what, animal, chance]
-const FISH_TABLE = [['pet', 'alienfish', 26], ['pet', 'skeletalfish', 12], ['pet', 'anglerfish', 10], ['egg', 'trilobite', 14], ['egg', 'glyptodon', 9], ['egg', 'ammonite', 8],
+// every catch is an egg; most of the time nothing bites hard enough and you only pull up goo
+const FISH_EGG = .25, FISH_JUNK = ['a blob of alien goo', 'an old space boot', 'a broken UFO bolt', 'some purple seaweed', 'a rusty antenna', 'nothing at all'];
+const FISH_TABLE = [['egg', 'alienfish', 26], ['egg', 'skeletalfish', 12], ['egg', 'anglerfish', 10], ['egg', 'trilobite', 14], ['egg', 'glyptodon', 9], ['egg', 'ammonite', 8],
   ['egg', 'sabertooth', 6], ['egg', 'dunkleosteus', 3], ['egg', 'megalodon', 2], ['egg', 'skeletalsabertooth', 1], ['egg', 'goldencoelacanth', .4], ['mut', 'fisher', 5]];
 let fishing = null, nearLake = false;
 const lakePos = () => ({ x: ZX(ALIEN) + LAKE.x, y: LAKE.y });
@@ -2863,7 +2865,8 @@ function updateFishing(dt) {
   else if (fishing.ph === 'reel' && fishing.t <= 0) fishing = null;
 }
 function fishAction() {
-  if (!G.ev.rod) { G.ev.rod = 1; save(); toast('🎣', 'You got a Fishing Rod!', 'Press FISH to throw your line. When you see "!", press REEL fast!', false, true); }
+  if (G.speed + 1e-6 < BIOMES[ALIEN].req) { sfx.deny(); gateToast('fishlock', '🔒', `You need speed ${fmt(BIOMES[ALIEN].req)} to fish here`, `You have ${fmt(G.speed)}. Run on the treadmill to build it up`, true); fishing = null; return; }
+  if (!G.ev.rod) { G.ev.rod = 1; save(); toast('🎣', 'You got a Fishing Rod!', 'Press FISH to throw your line. When you see "!", press REEL fast! Eggs are rare, keep trying.', false, true); }
   if (!fishing) {
     const L = lakePos(), a = Math.atan2(player.y - L.y, player.x - L.x);
     fishing = { ph: 'wait', t: 1.5 + Math.random() * 3, bx: L.x + Math.cos(a) * LAKE.r * .55, by: L.y + Math.sin(a) * LAKE.r * .55 };
@@ -2873,9 +2876,12 @@ function fishAction() {
   if (fishing.ph === 'bite') { const bx = fishing.bx, by = fishing.by; fishing = { ph: 'reel', t: .5, bx, by }; catchFish(bx, by); }
 }
 function catchFish(bx, by) {
-  const tot = FISH_TABLE.reduce((a, q) => a + q[2], 0); let roll = Math.random() * tot, pick = FISH_TABLE[0];
-  for (const q of FISH_TABLE) { if ((roll -= q[2]) < 0) { pick = q; break; } }
-  const [kind, id] = pick; G.ev.fished = (G.ev.fished || 0) + 1;
+  G.ev.fished = (G.ev.fished || 0) + 1;
+  const first = Math.random();
+  if (first >= FISH_EGG + .04) { floatText(player.x, player.y - 90, 'You pulled up ' + FISH_JUNK[Math.floor(Math.random() * FISH_JUNK.length)] + '...', '#C8FFD8', 1.6); burst(bx, by, '#2FB86A', 8); save(); return; }
+  const egg = FISH_TABLE.filter(q => q[0] === 'egg'), tot = egg.reduce((a, q) => a + q[2], 0); let roll = Math.random() * tot, pick = egg[0];
+  for (const q of egg) { if ((roll -= q[2]) < 0) { pick = q; break; } }
+  const kind = first < .04 ? 'mut' : 'egg', id = pick[1];
   burst(bx, by, '#4AF07A', 18);
   if (kind === 'mut') { G.muts = G.muts || {}; G.muts.fisher = (G.muts.fisher || 0) + 1; sfx.hatch(true); save();
     toast('🧪', 'You fished up a Fisher mutation!', 'Open your Bag to put it on an egg. Fisher animals earn ×8.', false, true); return; }
@@ -2902,7 +2908,7 @@ function drawFishing(t, xs, xe) {
   // slow ripples on the goo
   for (let k = 0; k < 3; k++) { const ph = (t * .5 + k / 3) % 1; ctx.strokeStyle = `rgba(220,255,230,${.45 * (1 - ph)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(L.x + 20, L.y + 10, 10 + ph * 70, 6 + ph * 40, 0, 0, 7); ctx.stroke(); }
   label('🎣 FISHING LAKE', L.x, L.y - LAKE.r - 22, 18);
-  if (scene === ALIEN && nearLake && !fishing) label('press FISH', L.x, L.y - LAKE.r - 2, 14, '#C8FFD8');
+  if (scene === ALIEN && nearLake && !fishing) label(G.speed + 1e-6 < BIOMES[ALIEN].req ? `🔒 needs speed ${fmt(BIOMES[ALIEN].req)}` : 'press FISH', L.x, L.y - LAKE.r - 2, 14, '#C8FFD8');
   if (!fishing) return;
   const bite = fishing.ph === 'bite', dip = bite ? Math.abs(Math.sin(t * 18)) * 6 : Math.sin(t * 3) * 2;
   const tipX = player.x + player.fx * 37, tipY = player.y - 53 - player.jz;
@@ -2916,9 +2922,9 @@ function drawFishing(t, xs, xe) {
 }
 function fishIndexHTML() {
   const list = SPECIES.filter(s => s.ev === 'fish'), n = list.filter(s => G.found[s.id]).length;
-  return `<section class="biome"><div class="biome-head"><h3>🎣 Fishing Index · ${n}/${list.length}</h3><span>Fish in the goo lake in the Alien Planet. Some come out as pets, some as eggs. Fishing can also give the Fisher mutation (×8).</span></div>
+  return `<section class="biome"><div class="biome-head"><h3>🎣 Fishing Index · ${n}/${list.length}</h3><span>Fish in the goo lake in the Alien Planet (needs speed ${fmt(BIOMES[ALIEN].req)}). Eggs are rare: most of the time you only pull up goo! Fishing can also give the Fisher mutation (×8).</span></div>
     <div class="grid">${list.map(s => { const got = G.found[s.id], how = FISH_TABLE.find(q => q[1] === s.id);
-      return `<div class="card ${s.r} ${got ? '' : 'locked'}">${modelTag(s.id, 'em')}<span class="nm">${got ? esc(s.name) : '???'}</span><span class="chip ${s.r}">${RAR[s.r].name}</span><span class="sub">${got ? `$${fmt(baseInc(s))}/s · got ${got}` : how && how[0] === 'egg' ? 'from a fishing egg' : 'caught by fishing'}</span></div>`; }).join('')}</div></section>`;
+      return `<div class="card ${s.r} ${got ? '' : 'locked'}">${modelTag(s.id, 'em')}<span class="nm">${got ? esc(s.name) : '???'}</span><span class="chip ${s.r}">${RAR[s.r].name}</span><span class="sub">${got ? `$${fmt(baseInc(s))}/s · got ${got}` : 'from a fishing egg'}</span></div>`; }).join('')}</div></section>`;
 }
 function drawThunder(t, xs, xe) {
   if (THUNDER < 0) return;
@@ -3752,7 +3758,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 171;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 172;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
