@@ -1073,8 +1073,8 @@ function spawnEgg(i, forced, R = Math.random, meta = null) {
     const egg = zd.eggs[zd.eggs.length - 1];
     if (mut === 'rainbow' && !forced) setTimeout(() => zd.eggs.includes(egg) && toast(B.guard.m, `A RAINBOW egg appeared in the ${B.name}!`, 'Its animal hatches with the Rainbow mutation (×15 money).', false, true, 'mythic'), 1400);
     if (r === 'M' && !forced) announceMythic(i);
-    if ((r === 'S' || r === 'T') && !forced) setTimeout(() => toast(B.guard.m, `A ${RAR[r].name.toUpperCase()} egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest${G.speed + 1e-6 < B.req ? ` (the guardian is faster than you!)` : ''}.`, false, true, 'mythic'), 1000);
-    if (r === 'D' && !forced) setTimeout(() => toast(B.guard.m, `A DIVINE egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest${G.speed + 1e-6 < B.req ? ` (the guardian is faster than you!)` : ''}. The rarest egg there is!`, false, true, 'mythic'), 1200);
+    if ((r === 'S' || r === 'T') && !forced) setTimeout(() => toast(B.guard.m, `A ${RAR[r].name.toUpperCase()} egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest.`, false, true, 'mythic'), 1000);
+    if (r === 'D' && !forced) setTimeout(() => toast(B.guard.m, `A DIVINE egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest. The rarest egg there is!`, false, true, 'mythic'), 1200);
     return;
   }
   if (forced) { const [nx, ny] = B.nests[0]; zd.eggs.push({ x: nx + zd.x0 + 40, y: ny, r, es: forced.es || 0, b: i, ph: 0, sid: forced.sid && spIndex(forced.sid) >= 0 ? forced.sid : pickSpeciesFor(i, r) }); }
@@ -1812,7 +1812,7 @@ function updateBiome(dt) {
   nearEgg = null; let best = 1e9;
   const weak = G.speed + 1e-6 < B.req;
   if (!player.carry) for (const e of biome.eggs.concat(loose)) { const d = dist(player.x, player.y, e.x, e.y); if (d < 46 + 8 * (e.es || 0) && d < best) { best = d; nearEgg = e; } }
-  if (weak && nearEgg) gateToast('egg' + scene, '\u26a0\ufe0f', `The ${B.guard.name.toLowerCase()} here is faster than you!`, `You can take eggs, but it will catch you. Speed ${fmt(B.req)} outruns it.`, false);
+  if (false && weak && nearEgg) gateToast('egg' + scene, '\u26a0\ufe0f', `The ${B.guard.name.toLowerCase()} here is faster than you!`, `You can take eggs, but it will catch you. Speed ${fmt(B.req)} outruns it.`, false);
   setActionBtn(nearEgg ? 'grab' : nearPet ? 'adopt' : nearTrader ? 'trade' : nearLake ? (fishing && fishing.ph === 'bite' ? 'reel' : 'fish') : null);
   for (let i = biome.respawn.length - 1; i >= 0; i--) { biome.respawn[i] -= dt; if (biome.respawn[i] <= 0) { biome.respawn.splice(i, 1); spawnEgg(scene); } }
   for (const e of biome.eggs) e.ph += dt;
@@ -3827,7 +3827,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 194;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 195;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -7418,7 +7418,7 @@ function drawGate(i) {
     ctx.save(); ctx.strokeStyle = B.portal; ctx.globalAlpha = .6; ctx.lineWidth = 6; ctx.setLineDash([18, 16]);
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, BH); ctx.stroke(); ctx.restore();
   }
-  for (const sy of [BH * .2, BH * .5, BH * .8]) drawSign(x, sy, B, locked, night ? '🌙 closed for the night' : weak ? `⚠️ the ${B.guard.name.toLowerCase()} is faster than you` : '');
+  for (const sy of [BH * .2, BH * .5, BH * .8]) drawSign(x, sy, B, locked, night ? '🌙 closed for the night' : '');
   if (!night && zones[i] && zones[i].eggs.some(e => e.r === 'D')) for (const sy of [BH * .2, BH * .5, BH * .8]) label('🌟 DIVINE egg inside!', x, sy - 64, 17, '#FFE066');
   if (!night && zones[i] && zones[i].eggs.some(e => e.r === 'T')) for (const sy of [BH * .2, BH * .5, BH * .8]) label('🩵 ETERNAL egg inside!', x, sy - 44, 16, '#9FF2FF');
   if (!night && zones[i] && zones[i].eggs.some(e => e.r === 'S')) for (const sy of [BH * .2, BH * .5, BH * .8]) label('🟣 SECRET egg inside!', x, sy - 84, 16, '#D9B8FF');
