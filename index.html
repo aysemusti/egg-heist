@@ -3849,7 +3849,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 197;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 198;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -6093,7 +6093,7 @@ const MODELS = {
     // neck and a long crocodile snout
     h.B(c => { c.moveTo(12, -6); c.quadraticCurveTo(18, -20, 30, -20); c.lineTo(54, -14); c.quadraticCurveTo(57, -10, 53, -8); c.lineTo(34, -6); c.quadraticCurveTo(24, 2, 16, 6); }, body);
     h.P([[30, -9], [52, -8], [50, -4], [32, -3]], dark);
-    [36, 41, 46].forEach(x => h.tri(x, -8.5, 2.6, 3.5, '#FFFFFF')); [38, 44].forEach(x => h.tri(x, -3.5, 2.4, -3.2, '#FFFFFF'));
+    [36, 41, 46].forEach(x => h.tri(x, -8.5, 2.6, 3.5, '#FFFFFF'));
     h.B(c => { c.moveTo(28, -20); c.quadraticCurveTo(32, -27, 38, -19); }, sail);
     h.dot(51, -14, 1.3, '#1E1A16');
     h.eye(26, -15, 2.6); h.brow(22, -19, 30, -18);
