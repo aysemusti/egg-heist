@@ -3827,7 +3827,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 185;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 186;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -4958,24 +4958,16 @@ const MODELS = {
     h.C(27, -33, 3, '#FFD23F'); h.dot(27.6, -33, 1.3, '#C8201E'); h.line([[30, -25], [44, -27]], '#FF8A2A', 2); h.dot(40, -21, 1.8, '#FF8A2A');
   },
   gingerbreaddragon: (h) => {
-    const gb = '#A8602A', dk = '#7A4018', ic = '#FFFFFF';
-    h.P([[-6, -6], [-34, -46], [-29, -30], [-46, -32], [-36, -20], [-48, -14], [-14, 4]], dk); h.line([[-10, -6], [-31, -40]], ic, 2); h.line([[-12, -2], [-44, -16]], ic, 2);
-    h.Q(c => { c.moveTo(-16, 18); c.quadraticCurveTo(-40, 30, -48, 12); }, gb, 7); h.P([[-48, 12], [-56, 2], [-50, 14], [-58, 16], [-46, 20]], '#E8402C');
-    [[-26, 22], [-36, 22], [-44, 16]].forEach(([x, y]) => h.P([[x - 3, y - 2], [x, y - 8], [x + 3, y - 2]], ic));
-    h.E(-8, 30, 7, 10, 0, dk); h.E(10, 30, 7, 10, 0, dk); [-12, -8, -4, 6, 10, 14].forEach(x => h.tri(x, 39, 2.4, 3.5, ic));
+    const gb = '#C8803A', ic = '#FFFFFF';
+    h.P([[-6, -6], [-32, -42], [-27, -24], [-42, -26], [-14, 4]], gb); h.line([[-10, -6], [-29, -36]], ic, 2); h.line([[-14, 0], [-38, -24]], ic, 2);
+    h.Q(c => { c.moveTo(-16, 18); c.quadraticCurveTo(-40, 30, -48, 14); }, gb, 7); h.C(-49, 12, 4.4, '#E8402C');
+    h.E(-8, 30, 7, 10, 0, '#B8702E'); h.E(10, 30, 7, 10, 0, '#B8702E'); [-8, 10].forEach(x => h.arc(x, 36, 4, .3, 2.8, 1.8));
     h.E(0, 12, 22, 15, 0, gb); h.Q(c => { for (let k = 0; k < 5; k++) c.arc(-12 + k * 6, 22, 3, 0, Math.PI); }, ic, 1.6);
-    [[-14, -2], [-4, -5], [6, -4]].forEach(([x, y]) => h.P([[x - 4, y + 3], [x, y - 8], [x + 4, y + 3]], '#E8402C'));
-    h.C(2, 8, 3, '#E8402C'); h.C(6, 16, 3, '#3A2A2A'); h.C(-6, 13, 3, '#E8402C');
-    h.P([[2, -6], [-14, -50], [-4, -32], [-20, -36], [-6, -22], [-18, -18], [-2, 6]], gb); h.line([[0, -4], [-12, -44]], ic, 2);
-    h.L([[12, 4], [22, 10]], gb, 4); [[22, 10], [24, 8], [24, 12]].forEach(([x, y], k) => h.line([[x, y], [x + 4, y + (k - 1) * 2]], ic, 1.5));
-    h.L([[16, -20], [10, -32], [12, -40]], '#FFFFFF', 3); h.dot(11, -28, 1.4, '#E8402C'); h.dot(11, -36, 1.4, '#E8402C');
-    h.L([[24, -21], [22, -34], [27, -40]], '#FFFFFF', 3); h.dot(22.5, -28, 1.4, '#E8402C'); h.dot(24, -36, 1.4, '#E8402C');
-    h.E(24, -12, 13, 10, .15, gb);
-    h.P([[28, -8], [48, -10], [46, -2], [30, 0]], dk); h.PF([[30, -6], [46, -8], [45, -3], [31, -2]], '#5A1010');
-    h.P([[28, -18], [50, -14], [48, -8], [30, -8]], gb);
-    [34, 39, 44].forEach(x => h.tri(x, -8.3, 3.2, 5, ic)); [36, 42].forEach(x => h.tri(x, -2.4, 3, -4.5, ic));
-    h.C(27, -15, 3.4, '#FFE066'); h.dot(27.5, -15, 1.8, '#E8202C');
-    h.brow(20, -21, 31, -17); h.line([[20, -22], [31, -18]], ic, 1.4); h.dot(46, -14, 1.3, '#2B2219');
+    h.P([[2, -6], [-12, -44], [-4, -26], [-18, -30], [-2, 6]], '#D8904A'); h.line([[0, -4], [-10, -38]], ic, 2);
+    h.L([[18, -20], [15, -33], [20, -37]], '#FFFFFF', 3); h.dot(16, -27, 1.4, '#E8402C'); h.dot(17, -34, 1.4, '#E8402C');
+    h.L([[26, -20], [26, -32], [31, -35]], '#FFFFFF', 3); h.dot(26, -26, 1.4, '#E8402C'); h.dot(28, -33, 1.4, '#E8402C');
+    h.E(24, -12, 13, 10, .15, gb); h.E(35, -8, 8, 6, .15, gb);
+    h.dot(26, -15, 3, '#FFFFFF'); h.dot(26.6, -15, 1.7, '#2B2219'); h.line([[21, -20], [29, -19]], ic, 1.8); h.arc(33, -7, 4, .3, 2.4, 1.8); h.line([[33, -7], [37, -9]], ic, 1); h.dot(40, -9, 1.3, '#2B2219');
   },
 
   wolf: (h) => {
