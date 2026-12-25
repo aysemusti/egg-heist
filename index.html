@@ -1782,6 +1782,7 @@ let hatchBtns = [], readyEgg = null, placeReady = false, wasPlaceReady = false; 
 function hatchAt(x, y) { const b = hatchBtns.find(h => Math.abs(x - h.x) < h.w / 2 + 6 && Math.abs(y - h.y) < h.h / 2 + 6); return b ? hatchEgg(b.id) : false; }
 function hatch(p) {
   const sp = SPECIES[p.sp];
+  if (p.es === 3) p.z = 3;
   p.egg = false; delete p.left;
   lastHatch = sp.id + ':' + Date.now();
   const isNew = !G.found[sp.id];
@@ -2636,10 +2637,10 @@ async function adminAction(what) {
   else if (kind === 'shards') g.amount = clamp(num(f.admShards), 1, 1e9);
   else if (kind === 'speed') g.amount = clamp(num(f.admSpeed), 1, 1e9);
   else if (kind === 'mut') Object.assign(g, { k: MUT[f.admMutK] || f.admMutK === 'mount' ? f.admMutK : 'golden', n: clamp(num(f.admMutN), 1, 50) });
-  else if (kind === 'pet') Object.assign(g, { m: mutListStr(f.admPetMut) || undefined, sid: f.admPet, z: clamp(num(f.admPetSize), 0, 2), f: clamp(num(f.admPetFuse), 0, 2), n: clamp(num(f.admPetN), 1, 10) });
+  else if (kind === 'pet') Object.assign(g, { m: mutListStr(f.admPetMut) || undefined, sid: f.admPet, z: clamp(num(f.admPetSize), 0, 3), f: clamp(num(f.admPetFuse), 0, 2), n: clamp(num(f.admPetN), 1, 10) });
   else if (kind === 'egg') {
     const sp = spIndex(f.admGiftAnimal) >= 0 ? SPECIES[spIndex(f.admGiftAnimal)] : null;
-    Object.assign(g, { m: mutListStr(f.admGiftMut) || undefined, b: sp ? sp.b : num(f.admGiftBiome), r: sp ? sp.r : RORDER.includes(f.admGiftRar) ? f.admGiftRar : 'C', es: clamp(num(f.admGiftSize), 0, 2), n: clamp(num(f.admGiftN), 1, 10), sid: sp ? sp.id : undefined });
+    Object.assign(g, { m: mutListStr(f.admGiftMut) || undefined, b: sp ? sp.b : num(f.admGiftBiome), r: sp ? sp.r : RORDER.includes(f.admGiftRar) ? f.admGiftRar : 'C', es: clamp(num(f.admGiftSize), 0, 3), n: clamp(num(f.admGiftN), 1, 10), sid: sp ? sp.id : undefined });
   }
   // who gets it: the "Send to" menu (Everyone, Just me, or one friend in your party)
   let toName = '';
@@ -3821,7 +3822,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 178;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 179;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
