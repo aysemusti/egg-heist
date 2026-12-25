@@ -718,10 +718,11 @@ const SPECIES = [
   ['wolf', 'Wolf', '🐺', 0, 'R'],
   ['mutcroco', 'Mutant Croco', '', 19, 'S'], ['expkraken', 'Kraken', '', 19, 'S'], ['atomictitan', 'Kaiju King', '', 19, 'T'],
   ['longneckhydra', 'Long Neck Hydra', '', 19, 'D'], ['robocat', 'Robo Cat', '', 19, 'E'], ['walfer', 'Walfer', '', 19, 'M'],
+  ['gingerbreaddragon', 'Gingerbread Dragon', '', 16, 'D'],
 ].map(([id, name, e, b, r]) => ({ id, name, e, b, r }));
 // event animals: only from that event (its shard shop eggs, or its minigame), never from biome eggs
 const EXP_IDS = ['mutcroco', 'expkraken', 'atomictitan', 'longneckhydra', 'robocat', 'walfer'];
-const EVENT_ANIMALS = { exp: EXP_IDS, fish: ['alienfish', 'trilobite', 'skeletalfish', 'anglerfish', 'glyptodon', 'ammonite', 'sabertooth', 'dunkleosteus', 'megalodon', 'skeletalsabertooth', 'goldencoelacanth'], xmas26: ['giftcat', 'candycanesnake', 'nutcrackerbear', 'ornamentowl', 'frostkingstag', 'jinglepup'] };
+const EVENT_ANIMALS = { exp: EXP_IDS, fish: ['alienfish', 'trilobite', 'skeletalfish', 'anglerfish', 'glyptodon', 'ammonite', 'sabertooth', 'dunkleosteus', 'megalodon', 'skeletalsabertooth', 'goldencoelacanth'], xmas26: ['gingerbreaddragon', 'giftcat', 'candycanesnake', 'nutcrackerbear', 'ornamentowl', 'frostkingstag', 'jinglepup'] };
 for (const evId in EVENT_ANIMALS) for (const id of EVENT_ANIMALS[evId]) { const sp = SPECIES.find(q => q.id === id); if (sp) sp.ev = evId; }
 SPECIES.find(q => q.id === 'jinglepup').mini = 1;   // the Snow Battle minigame pet
 // Always add new animals at the END of this list. Version 5 briefly had Reef/Cave/Moon (36-53)
@@ -736,7 +737,7 @@ const STYLE_IDS = {
   slither: 'glowworm snail lollisnail pumpkinsnail cobra rainbowcobra starfish',
 };
 STYLE_IDS.swim += ' alienfish skeletalfish anglerfish dunkleosteus megalodon coelacanth ammonite'; STYLE_IDS.slither += ' trilobite';
-STYLE_IDS.swim += ' expkraken'; STYLE_IDS.fly += ' g-ghost g-griffin g-thunder'; STYLE_IDS.swim += ' g-shark'; STYLE_IDS.hop += ' g-snowman';
+STYLE_IDS.swim += ' expkraken'; STYLE_IDS.fly += ' galaxydragon eternalflamedragon heavenlydragon gingerbreaddragon'; STYLE_IDS.slither += ' mycowyrm magmawyrm shadowxeno'; STYLE_IDS.fly += ' wraithking'; STYLE_IDS.fly += ' g-ghost g-griffin g-thunder'; STYLE_IDS.swim += ' g-shark'; STYLE_IDS.hop += ' g-snowman';
 const STYLE_OF = {};
 for (const [st, ids] of Object.entries(STYLE_IDS)) for (const id of ids.split(' ')) STYLE_OF[id] = st;
 const moveStyle = id => STYLE_OF[id] || (typeof VAR !== 'undefined' && VAR[id] ? moveStyle(VAR[id].base) : 'walk');
@@ -855,6 +856,8 @@ const pxSpeed = () => G.slow ? 200 : speedPx(Math.min(G.speed, MOVE_SPEED_CAP));
 const SAVE_KEY = 'egg-heist-save-v1';
 let G = freshSave();
 const CARRY_LOSS = { C: 0, R: 30, E: 100, L: 250, M: 300, S: 600, T: 1000, D: 2000 }, SIZE_LOSS = [0, 600, 2000, 5000, 12000];
+const HATCH_MULT = [1, 1.5, 2, 3, 4];   // Big eggs take 1.5x as long to hatch, Huge 2x, Giant 3x, Colossal 4x
+const eggTime = (r, es) => Math.round(RAR[r].hatch * (HATCH_MULT[es || 0] || 1));
 const carryLoss = c => c ? (CARRY_LOSS[c.r] || 0) + (SIZE_LOSS[c.es || 0] || 0) : 0;
 function freshSave() { return { money: 0, speed: 0, tL: 1, pL: 1, pen: [], found: {}, fusedFound: {}, gifts: [], inv: [], muts: {}, nextId: 1, muted: false, clock: 0, carry: null, slow: false, savedAt: 0, lang: 'en', rocks: 0, ev: {}, bats: [], bat: 'wood', penSkins: [], penSkin: 'default', born: Date.now(), name: '', music: true, mounts: 0, ride: 0, cos: { own: [], shirt: 'orange', hat: 'cap', back: 'none', trail: 'none', tone: 't1' } }; }
 function loadSave(obj) {
@@ -1649,8 +1652,8 @@ function placeEgg() {
       item.ex = clamp((player.x - PEN.x) / PEN.w, .1, .9); item.ey = clamp((player.y - 14 - PEN.y) / PEN.h, .14, .88);
       G.pen.push(item);
       sfx.drop(); burst(player.x, player.y - 40, RAR[r].color, 14 + 10 * (e.es || 0));
-      if (upgraded) toast('🥚', `Your ${ES.name.toLowerCase()} egg turned ${RAR[r].name}!`, `Hatches in ${RAR[r].hatch} seconds`, false, true);
-      else toast('🥚', `${ES.name ? ES.name + ' ' : ''}${RAR[r].name} ${BIOMES[e.b].name} egg is incubating`, `Hatches in ${RAR[r].hatch} seconds`);
+      if (upgraded) toast('🥚', `Your ${ES.name.toLowerCase()} egg turned ${RAR[r].name}!`, `Hatches in ${eggTime(r, e.es)} seconds`, false, true);
+      else toast('🥚', `${ES.name ? ES.name + ' ' : ''}${RAR[r].name} ${BIOMES[e.b].name} egg is incubating`, `Hatches in ${eggTime(r, e.es)} seconds`);
       save(); syncHud();
     } else if (G.inv.length < BAG_MAX) {
       const e = player.carry; player.carry = null;
@@ -1686,7 +1689,7 @@ function makeEggItem(e) {
   let roll = Math.random() * wts.reduce((a, b) => a + b, 0), pick = pool[pool.length - 1];
   for (let k = 0; k < pool.length; k++) { if ((roll -= wts[k]) < 0) { pick = pool[k]; break; } }
   const sp = SPECIES.indexOf(pick);
-  const item = { id: G.nextId++, egg: true, sp, sid: SPECIES[sp].id, b: e.b, r, z, es: e.es || 0, left: RAR[r].hatch };
+  const item = { id: G.nextId++, egg: true, sp, sid: SPECIES[sp].id, b: e.b, r, z, es: e.es || 0, left: eggTime(r, e.es) };
   if (MUT[e.mut]) addMut(item, e.mut);
   return { item, ES, r, upgraded };
 }
@@ -2367,7 +2370,7 @@ function sendPresence(force) {
     lk: [G.cos.shirt, G.cos.hat, G.cos.back, G.cos.tone], rd: rideP() ? [rideP().sid, rideP().f || 0, rideP().mut || '', rideP().z || 0] : null,
     n: G.name || '', j: Math.round(player.jz), em: player.emote ? [player.emote.id, emoteSeq] : null, v: GAME_VERSION, bt: G.bat || 'wood', ps: G.penSkin || 'default', tk: myTaken.slice(-30), dr: myDrops.slice(-6), hb: myHit, sw: swingSeq,
     ck: [Math.floor(G.clock), partyDay], tl: G.tL, pl: G.pL, bs: bossPresence(), al: Math.floor(Date.now() / 3000),
-    pe: G.pen.filter(q => q.egg).slice(0, 24).map(q => [q.r, q.b, q.es || 0, q.mut || '', Math.round(clamp(1 - q.left / RAR[q.r].hatch, 0, 1) * 10), q.sid || '', mutKey(q) || '', Number.isFinite(q.ex) ? Math.round(q.ex * 100) / 100 : null, Number.isFinite(q.ey) ? Math.round(q.ey * 100) / 100 : null]),
+    pe: G.pen.filter(q => q.egg).slice(0, 24).map(q => [q.r, q.b, q.es || 0, q.mut || '', Math.round(clamp(1 - q.left / eggTime(q.r, q.es), 0, 1) * 10), q.sid || '', mutKey(q) || '', Number.isFinite(q.ex) ? Math.round(q.ex * 100) / 100 : null, Number.isFinite(q.ey) ? Math.round(q.ey * 100) / 100 : null]),
     pp: G.pen.filter(q => !q.egg).slice(0, 24).map(q => [q.sid, q.f || 0, q.z || 0, mutKey(q) || '']) };
   const key = JSON.stringify(pres);
   if (!force && key === lastPres) return;
@@ -3824,7 +3827,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 183;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 184;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -4137,7 +4140,7 @@ const TR_ANIMALS = {
   shroomhog: 'Mantar Kirpi', glowworm: 'Ateş Böceği Kurdu', sporefrog: 'Spor Kurbağa', mossturtle: 'Yosun Kaplumbağa', fairyfox: 'Peri Tilki', shroomstag: 'Işıltılı Mantar Geyik',
   mothqueen: 'Ay Güvesi', fungaldragon: 'Mantar Ejderhası', mycowyrm: 'Miko Solucan Ejderi', sporeemperor: 'Spor İmparatoru',
   stormhare: 'Fırtına Tavşanı', voltfox: 'Volt Tilki', thunderwolf: 'Gök Gürültüsü Kurdu', zaplynx: 'Şimşek Vaşak', cloudram: 'Bulut Koç', voltdragon: 'Volt Ejderha', stormserpent: 'Fırtına Yılanı', shadowstorm: 'Gölge Fırtına Kuşu', eternalkirin: 'Ebedi Kirin', thunderking: 'Gök Gürültüsü Kralı',
-  wolf: 'Kurt', mutcroco: 'Mutant Timsah', expkraken: 'Kraken', atomictitan: 'Kaiju Kral', longneckhydra: 'Uzun Boyunlu Hidra', robocat: 'Robot Kedi', walfer: 'Walfer',
+  gingerbreaddragon: 'Zencefilli Ejderha', wolf: 'Kurt', mutcroco: 'Mutant Timsah', expkraken: 'Kraken', atomictitan: 'Kaiju Kral', longneckhydra: 'Uzun Boyunlu Hidra', robocat: 'Robot Kedi', walfer: 'Walfer',
   alienfish: 'Uzaylı Balık', trilobite: 'Trilobit', skeletalfish: 'İskelet Balık', anglerfish: 'Fener Balığı', glyptodon: 'Gliptodon', ammonite: 'Amonit',
   sabertooth: 'Kılıç Dişli Kaplan', dunkleosteus: 'Dunkleosteus', megalodon: 'Megalodon', skeletalsabertooth: 'İskelet Kılıç Dişli', goldencoelacanth: 'Altın Selakant',
   zorpcat: 'Zorp Kedi', gooslug: 'Yapışkan Sümüklü Böcek', antennabunny: 'Antenli Tavşan', threeeyefrog: 'Üç Gözlü Kurbağa', saucerowl: 'Uçan Daire Baykuş', spacesquid: 'Uzay Kalamarı',
@@ -4666,7 +4669,288 @@ function sabreShape(h, body, dark, belly, stripe, skel) {
   if (skel) { h.C(27, -13, 4.5, '#2B2219'); h.dot(27, -13, 2, '#C86AFF'); h.line([[20, -2], [26, -6]], stripe, 2); }
   else { h.eye(28, -13, 3); h.brow(23, -19, 32, -17); }
 }
+const STAR = (x, y, r) => Array.from({ length: 10 }, (_, k) => { const a = k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? r * .45 : r; return [x + Math.cos(a) * rr, y + Math.sin(a) * rr]; });
 const MODELS = {
+  wraithking: (h) => {
+    const bone = '#E8E4D0', glow = '#7CFFB0';
+    h.P([[-4, -8], [-34, -40], [-30, -26], [-44, -26], [-34, -14], [-42, -6], [-30, -4], [-34, 4], [-8, 6]], '#2E3A36');
+    h.line([[-4, -8], [-34, -40]], bone, 2.5); h.line([[-8, -2], [-44, -26]], bone, 2); h.line([[-8, 2], [-42, -6]], bone, 2);
+    h.B(c => { c.moveTo(-14, -2); c.quadraticCurveTo(8, -10, 16, 4); c.lineTo(14, 26); c.lineTo(8, 20); c.lineTo(2, 34); c.lineTo(-4, 22); c.lineTo(-12, 32); c.lineTo(-16, 18); c.lineTo(-22, 24); c.lineTo(-22, 6); }, '#3A4A44');
+    [0, 6, 12].forEach(y => h.Q(c => { c.moveTo(-12, y); c.quadraticCurveTo(0, y + 5, 10, y); }, bone, 2));
+    h.line([[-2, -6], [-2, 18]], bone, 2.5);
+    h.Q(c => { c.moveTo(-20, 10); c.quadraticCurveTo(-44, 14, -52, -2); }, bone, 3); [-28, -36, -44].forEach(x => h.dot(x, 11 - (x + 28) * .3, 1.8, bone));
+    h.E(24, -14, 12, 9, .1, bone); h.E(35, -10, 7, 5, .1, bone);
+    h.C(24, -15, 4, '#1A2420'); h.dot(24, -15, 1.8, glow); h.dot(39, -12, 1, '#1A2420');
+    h.line([[28, -6], [40, -7]], '#2B2219', 1.4); [30, 34, 38].forEach(x => h.tri(x, -6.5, 2.2, 2.6, bone));
+    h.P([[14, -22], [16, -32], [20, -26], [24, -35], [28, -26], [32, -32], [33, -20]], '#7CFFB0'); h.dot(24, -25, 1.4, '#2E3A36');
+    [[-26, 30], [10, 36], [30, 24]].forEach(([x, y]) => h.dot(x, y, 1.6, glow));
+  },
+  shadowxeno: (h) => {
+    h.Q(c => { c.moveTo(-50, 30); c.bezierCurveTo(-40, -4, -16, 40, -4, 12); c.bezierCurveTo(4, -6, 10, -10, 16, -14); }, '#2A1A3A', 12);
+    [[-44, 18], [-34, 14], [-24, 22], [-14, 24], [-6, 12], [4, 0]].forEach(([x, y], k) => h.dot(x, y, 2, k % 2 ? '#C86AFF' : '#4AF07A'));
+    [[-30, 30], [-10, 34]].forEach(([x, y]) => h.L([[x, y - 6], [x - 4, y + 6]], '#2A1A3A', 3));
+    h.E(26, -18, 14, 9, -.1, '#3A2450');
+    [[18, -26, 12, -38], [24, -26, 24, -40], [30, -25, 36, -37]].forEach(([a, b, x, y]) => { h.line([[a, b], [x, y]], '#3A2450', 2.5); h.dot(x, y, 2.2, '#4AF07A'); });
+    [[22, -21], [30, -21], [26, -15], [34, -16]].forEach(([x, y]) => { h.dot(x, y, 2.4, '#C86AFF'); h.dot(x + .6, y - .6, .8, '#FFFFFF'); });
+    [[36, -12, 44, -4], [32, -10, 36, 0], [38, -15, 48, -12]].forEach(([a, b, x, y]) => h.Q(c => { c.moveTo(a, b); c.quadraticCurveTo((a + x) / 2 + 2, (b + y) / 2 + 3, x, y); }, '#5A3A7A', 2));
+  },
+  sporeemperor: (h) => {
+    h.B(c => { c.moveTo(-46, 4); c.quadraticCurveTo(-24, -44, 8, -24); c.quadraticCurveTo(-14, -18, -20, 0); }, '#C83AA8');
+    for (let k = 0; k < 5; k++) h.line([[-34 + k * 7, -2 + k * -1], [-24 + k * 5, -22 - k * 2]], '#F4C8EC', 1.4);
+    h.P([[-12, 0], [-22, 40], [16, 40], [10, 0]], '#6A3A8A'); [[-10, 30], [4, 34], [-4, 20]].forEach(([x, y]) => h.dot(x, y, 2, '#E8FF8A'));
+    h.E(0, 6, 13, 16, 0, '#9A6A4A'); h.F(4, 8, 7, 11, 0, '#C89A6A');
+    h.L([[8, 2], [20, 10], [24, 6]], '#9A6A4A', 4); h.line([[24, 6], [28, -18]], '#F4ECD8', 2.5); h.B(c => { c.moveTo(22, -17); c.quadraticCurveTo(28, -28, 34, -17); }, '#E8402C');
+    h.E(14, -16, 11, 8, .1, '#9A6A4A'); h.E(24, -13, 7, 5, .1, '#9A6A4A'); h.dot(29, -14, 1.2, '#2B2219');
+    h.C(15, -18, 2.6, '#E8FF8A'); h.dot(15.5, -18.5, 1, '#2B2219');
+    [[6, -26, 5, '#E8402C'], [13, -29, 6, '#F2A33A'], [20, -26, 5, '#E8402C']].forEach(([x, y, r, col]) => { h.line([[x, y + 2], [x, y + 6]], '#F4ECD8', 2); h.B(c => { c.moveTo(x - r, y + 2); c.quadraticCurveTo(x, y - r * 1.3, x + r, y + 2); }, col); h.dot(x, y - 1, 1, '#FFFFFF'); });
+    [[-30, -30], [-8, -36], [36, -30], [-40, 10]].forEach(([x, y]) => h.dot(x, y, 1.6, '#E8FF8A'));
+  },
+  crystaldragon: (h) => {
+    const a = '#8A6AE8', b = '#B8A0FF', d = '#5A3AB8', g = '#D8F0FF';
+    h.P([[-14, 14], [-34, 20], [-50, 8], [-36, 12], [-18, 4]], d); h.P([[-50, 8], [-58, -2], [-52, 10], [-58, 14]], g);
+    h.P([[-16, 20], [-8, 20], [-6, 40], [-18, 40]], d); h.P([[8, 20], [16, 20], [18, 40], [6, 40]], d);
+    h.P([[-22, 2], [-8, -6], [14, -4], [22, 8], [14, 22], [-16, 22]], a); h.PF([[-8, -6], [14, -4], [4, 10]], b);
+    h.line([[-8, -6], [-2, 22]], d, 1.5); h.line([[14, -4], [4, 10], [14, 22]], d, 1.5);
+    [[-16, -2, 12], [-6, -8, 18], [6, -7, 14]].forEach(([x, y, hh]) => h.P([[x - 4, y + 4], [x, y - hh], [x + 4, y + 4]], g));
+    h.P([[-10, 20], [-2, 20], [0, 40], [-12, 40]], a); h.P([[14, 18], [22, 18], [24, 40], [12, 40]], a);
+    h.P([[0, -4], [-6, -42], [6, -28], [14, -48], [16, -20], [8, 0]], g); h.line([[0, -4], [6, -28]], b, 1.5);
+    h.P([[16, -8], [22, -24], [34, -26], [46, -16], [40, -8], [24, -2]], a); h.PF([[22, -24], [34, -26], [30, -16]], b);
+    h.P([[24, -24], [26, -38], [30, -25]], g); h.P([[30, -19], [33, -21.5], [36, -19], [33, -16.5]], '#FFFFFF'); h.dot(33, -19, 1.2, '#2B2219');
+  },
+  candydragon: (h) => {
+    h.Q(c => { c.moveTo(-14, 28); c.quadraticCurveTo(-36, 36, -42, 22); }, '#FF9AD5', 7); h.P([[-42, 22], [-50, 16], [-48, 26]], '#FFE066'); h.P([[-42, 22], [-36, 14], [-34, 22]], '#FFE066');
+    h.line([[-6, 6], [-22, -20]], '#FFFFFF', 3); h.line([[2, 2], [-4, -28]], '#FFFFFF', 3);
+    h.C(-24, -24, 10, '#FF6AC8'); h.arc(-24, -24, 6, 0, 5, 2); h.arc(-24, -24, 2.5, 0, 5, 2);
+    h.C(-4, -32, 9, '#7AD8FF'); h.arc(-4, -32, 5, 0, 5, 2); h.arc(-4, -32, 2, 0, 5, 2);
+    h.E(-2, 22, 18, 18, 0, '#FF9AD5'); h.F(-8, 16, 6, 9, -.3, 'rgba(255,255,255,.4)');
+    [[-6, 26, '#FFE066'], [4, 30, '#7AD8FF'], [2, 18, '#7CE07A'], [-10, 32, '#FFFFFF']].forEach(([x, y, col]) => h.line([[x, y], [x + 3, y - 1]], col, 2));
+    h.E(-10, 38, 7, 4, 0, '#E87AB8'); h.E(8, 38, 7, 4, 0, '#E87AB8'); h.E(10, 20, 4, 6, .4, '#FF9AD5');
+    h.C(16, -6, 14, '#FF9AD5');
+    h.B(c => { c.moveTo(3, -10); c.quadraticCurveTo(16, -28, 29, -10); c.quadraticCurveTo(27, -6, 25, -10); c.quadraticCurveTo(21, -5, 18, -11); c.quadraticCurveTo(13, -5, 10, -11); c.quadraticCurveTo(6, -6, 3, -10); }, '#FFFFFF');
+    h.line([[16, -24], [18, -30]], '#3E7A30', 1.6); h.C(16, -23, 3.5, '#E8402C');
+    h.E(28, -1, 7, 5, 0, '#FF9AD5'); h.dot(33, -3, 1.2, '#2B2219');
+    h.C(17, -4, 4.5, '#FFFFFF'); h.dot(18, -4, 2.8, '#2B2219'); h.dot(19, -5, 1, '#FFFFFF'); h.dot(12, 2, 2.6, '#FF7AB0'); h.arc(26, 2, 3, .3, 2.2, 1.8);
+  },
+  celestialdragon: (h) => {
+    h.C(24, -30, 14, '#FFE066'); [0, 1, 2, 3, 4, 5, 6, 7].forEach(k => { const a = k * Math.PI / 4; h.line([[24 + Math.cos(a) * 16, -30 + Math.sin(a) * 16], [24 + Math.cos(a) * 21, -30 + Math.sin(a) * 21]], '#FFD23F', 2.5); });
+    h.E(-38, 8, 14, 5, -.5, '#9AD0FF'); h.E(-40, 16, 14, 5, 0, '#BFE4FF'); h.E(-36, 24, 13, 5, .5, '#9AD0FF');
+    [0, 1, 2, 3].forEach(k => h.E(-12 - k * 5, -12 - k * 6, 16, 5, -.9, k % 2 ? '#FFFFFF' : '#E0F0FF'));
+    h.L([[-14, 22], [-16, 32], [-12, 40]], '#CFE0F0', 4); h.L([[2, 22], [4, 32], [0, 40]], '#CFE0F0', 4);
+    h.E(-6, 14, 20, 13, 0, '#F4FAFF'); h.F(-2, 19, 13, 5, 0, '#CFE8FF');
+    h.Q(c => { c.moveTo(8, 8); c.quadraticCurveTo(26, -2, 16, -18); c.quadraticCurveTo(12, -26, 20, -30); }, '#F4FAFF', 8);
+    h.E(27, -30, 9, 6, .1, '#F4FAFF'); h.P([[34, -32], [43, -29], [34, -27]], '#FFD23F');
+    h.C(28, -32, 2.4, '#3F8AE8'); h.dot(28.6, -32.8, .8, '#FFFFFF');
+    h.B(c => { c.arc(20, -40, 6, .6, 3.6); c.arc(22, -41.5, 4.5, 3.4, .8, true); }, '#FFF4C0');
+  },
+  phantomdragon: (h) => {
+    h.P([[-6, -6], [-30, -36], [-26, -24], [-38, -22], [-30, -14], [-36, -6], [-26, -6], [-30, 2], [-10, 6]], '#8ACFC8');
+    [[-24, -18], [-18, -8]].forEach(([x, y]) => h.dot(x, y, 2, '#5A9A94'));
+    h.B(c => { c.moveTo(-14, -4); c.quadraticCurveTo(10, -12, 18, 4); c.lineTo(16, 22); c.lineTo(10, 16); c.lineTo(6, 30); c.lineTo(0, 20); c.lineTo(-6, 36); c.lineTo(-10, 22); c.lineTo(-18, 30); c.lineTo(-20, 12); c.quadraticCurveTo(-40, 16, -48, 4); c.quadraticCurveTo(-34, 8, -22, 2); }, '#CFF4F0');
+    [0, 6, 12].forEach(y => h.arc(0, y - 4, 9, .3, 2.6, 1.8));
+    h.L([[20, -22], [12, -30], [6, -28]], '#B8D8D4', 3); h.L([[26, -23], [22, -33]], '#B8D8D4', 2.5);
+    h.E(24, -14, 12, 10, .1, '#E8FFFC'); h.E(35, -10, 7, 5, .1, '#E8FFFC');
+    h.E(24, -16, 3.6, 4.6, 0, '#2B2219'); h.dot(24, -16, 1.4, '#7CF2FF'); h.dot(39, -12, 1.1, '#2B2219');
+    h.line([[28, -7], [40, -7]], '#2B2219', 1.4); [31, 35].forEach(x => h.tri(x, -7, 2.5, 2.5, '#FFFFFF'));
+  },
+  fungaldragon: (h) => {
+    h.Q(c => { c.moveTo(-22, 18); c.quadraticCurveTo(-44, 24, -50, 10); }, '#8A6A4A', 7); h.line([[-50, 10], [-50, 4]], '#F4ECD8', 2.5); h.B(c => { c.moveTo(-56, 5); c.quadraticCurveTo(-50, -5, -44, 5); }, '#E8402C');
+    h.E(-18, 30, 6, 9, 0, '#6A4A30'); h.E(8, 30, 6, 9, 0, '#6A4A30');
+    h.E(-4, 16, 26, 13, 0, '#8A6A4A'); h.F(-10, 22, 10, 4, 0, '#6A9A44'); h.F(8, 8, 7, 3, 0, '#6A9A44');
+    [[-18, 2, 7, '#E8402C'], [-4, -4, 9, '#F2A33A'], [10, 1, 6, '#E8402C']].forEach(([x, y, r, col]) => { h.line([[x, y + 2], [x, y + 9]], '#F4ECD8', 3); h.B(c => { c.moveTo(x - r, y + 2); c.quadraticCurveTo(x, y - r * 1.4, x + r, y + 2); }, col); h.dot(x - r * .4, y - 1, 1.2, '#FFFFFF'); h.dot(x + r * .3, y - 2, 1, '#FFFFFF'); });
+    h.E(-12, 32, 6, 8, 0, '#8A6A4A'); h.E(14, 32, 6, 8, 0, '#8A6A4A');
+    h.E(26, 4, 12, 9, .1, '#8A6A4A'); h.E(37, 7, 7, 5, 0, '#8A6A4A'); h.dot(42, 5, 1.2, '#2B2219');
+    h.B(c => { c.moveTo(13, -1); c.quadraticCurveTo(24, -22, 38, -1); }, '#C83AA8'); [[20, -7], [27, -11], [32, -5]].forEach(([x, y]) => h.dot(x, y, 1.5, '#FFFFFF'));
+    h.eye(27, 3, 2.6); [[44, -8], [48, 2], [-30, -4], [0, -16]].forEach(([x, y]) => h.dot(x, y, 1.5, '#E8FF8A'));
+  },
+  longneckhydra: (h) => {
+    h.Q(c => { c.moveTo(-18, 20); c.quadraticCurveTo(-40, 34, -56, 24); }, '#E8B020', 7); h.P([[-56, 18], [-64, 24], [-55, 30]], '#FF8A2A');
+    [[-30, 29], [-40, 30], [-48, 28]].forEach(([x, y]) => h.P([[x - 3, y - 2], [x, y - 8], [x + 3, y - 2]], '#FF8A2A'));
+    h.P([[-14, 4], [-40, -30], [-32, -26], [-30, -38], [-20, -24], [-14, -32], [-8, -12], [-2, 2]], '#D89A18');
+    h.E(-16, 30, 6, 9, 0, '#D8A020'); h.E(4, 30, 6, 9, 0, '#D8A020');
+    h.E(-6, 18, 21, 12, 0, '#FFD23F'); h.F(-2, 24, 14, 4, 0, '#FFF6C8');
+    const neck = (pts, hx, hy, a) => {
+      h.Q(c => { c.moveTo(pts[0], pts[1]); c.bezierCurveTo(pts[2], pts[3], pts[4], pts[5], pts[6], pts[7]); }, '#FFD23F', 5.5);
+      h.E(hx, hy, 8.5, 4.6, a, '#FFE066'); h.F(hx + 3, hy + 1.5, 4, 1.6, a, '#FFF6C8');
+      h.dot(hx + 6, hy - 3, 1, '#2B2219'); h.dot(hx + 1, hy - 1.6, 1.6, '#2B2219'); h.dot(hx + 1.5, hy - 2.2, .6, '#FFFFFF'); h.arc(hx + 4, hy + .5, 2.5, .5, 2, 1.4);
+    };
+    neck([0, 10, -10, -14, 12, -32, 2, -48], 7, -50, .15);
+    neck([5, 11, 8, -8, 28, -20, 24, -40], 29, -42, .1);
+    neck([9, 14, 22, 2, 40, -4, 40, -25], 45, -27, 0);
+    h.E(-14, 32, 5.5, 8, 0, '#FFD23F'); h.E(10, 32, 5.5, 8, 0, '#FFD23F');
+    [-17, -14, -11, 7, 10, 13].forEach(x => h.tri(x, 39, 2, 3, '#FFFFFF'));
+  },
+  bogdragon: (h) => {
+    h.Q(c => { c.moveTo(-18, 24); c.quadraticCurveTo(-44, 34, -52, 20); }, '#5E8A3C', 9);
+    h.line([[-48, 22], [-50, 4]], '#3E6A2E', 2); h.E(-50, 2, 2.6, 5.5, 0, '#8A5A34');
+    h.E(-14, 33, 9, 7, 0, '#4E7A30'); h.E(16, 34, 9, 7, 0, '#4E7A30');
+    h.E(0, 18, 28, 18, 0, '#6E9A44'); h.F(4, 26, 20, 8, 0, '#C9D98E');
+    [[-14, 6], [-4, 2], [6, 4], [-18, 16]].forEach(([x, y]) => h.C(x, y, 3.2, '#4E7A30'));
+    h.E(26, 6, 17, 12, 0, '#6E9A44');
+    h.E(26, -8, 9, 3, 0, '#3FA84A'); h.PF([[26, -8], [34, -10], [34, -7]], '#2E7A35'); h.dot(23, -10, 2.4, '#FF9AD5');
+    h.C(18, -4, 5.5, '#6E9A44'); h.C(34, -4, 5.5, '#6E9A44'); h.eye(19, -4, 2.8); h.eye(35, -4, 2.8);
+    h.Q(c => { c.moveTo(12, 11); c.quadraticCurveTo(28, 18, 42, 9); }, '#3E5A26', 1.5);
+    h.line([[40, 10], [46, 19]], '#3E6A2E', 2); h.line([[34, 13], [37, 22]], '#3E6A2E', 2);
+    [-20, -6, 10].forEach(x => h.tri(x, 38, 3, 3, '#E8E0CC'));
+  },
+  galaxydragon: (h) => {
+    h.Q(c => { c.moveTo(-14, 10); c.quadraticCurveTo(-40, 30, -50, 6); c.quadraticCurveTo(-53, -4, -46, -8); }, '#2A2A6A', 5); h.P(STAR(-46, -12, 6), '#FFE066');
+    h.B(c => { c.moveTo(-2, -2); c.quadraticCurveTo(-20, -46, -42, -40); c.quadraticCurveTo(-30, -28, -36, -16); c.quadraticCurveTo(-18, -14, -10, 4); }, '#5A3AA8');
+    h.E(-10, 20, 5, 7, .6, '#1E1E4E'); h.E(8, 19, 5, 7, .6, '#1E1E4E');
+    h.E(0, 6, 22, 12, -.35, '#2A2A6A'); h.F(4, 11, 13, 5, -.35, '#6A6AC8');
+    h.C(-28, 26, 5, '#FF9A5A'); h.line([[-38, 28], [-18, 23]], '#FFE0C0', 1.6);
+    h.B(c => { c.moveTo(4, -4); c.quadraticCurveTo(0, -52, 22, -50); c.quadraticCurveTo(14, -36, 18, -26); c.quadraticCurveTo(8, -20, 10, 0); }, '#7A4AD8');
+    [[-26, -34], [-18, -22], [-30, -22], [8, -40], [14, -30], [6, -22], [-8, 4], [2, 10], [-4, 0]].forEach(([x, y], k) => h.dot(x, y, k % 3 ? 1 : 1.6, '#FFFFFF'));
+    h.Q(c => { c.moveTo(14, -2); c.quadraticCurveTo(24, -8, 28, -16); }, '#2A2A6A', 8);
+    h.line([[30, -25], [20, -38]], '#C8C8FF', 2.5); h.line([[34, -26], [30, -38]], '#C8C8FF', 2.5);
+    h.E(34, -20, 10, 7, -.3, '#2A2A6A'); h.eye(35, -23, 2.6); h.dot(42, -19, 1.2, '#FFFFFF');
+  },
+  voltdragon: (h) => {
+    h.L([[-8, 24], [-22, 30], [-30, 22], [-42, 28]], '#2E2E3A', 6); h.P([[-42, 28], [-50, 18], [-47, 26], [-56, 25], [-45, 34]], '#FFE066');
+    h.P([[-4, -8], [-30, -42], [-26, -26], [-42, -28], [-30, -14], [-38, -8], [-6, 4]], '#FFD23F');
+    h.L([[-4, 22], [-8, 32], [-4, 39]], '#2E2E3A', 6); h.L([[8, 22], [10, 32], [6, 39]], '#2E2E3A', 6);
+    h.E(2, 6, 12, 20, .2, '#3A3A4A'); h.F(6, 8, 6, 14, .2, '#FFE066');
+    h.line([[-6, 0], [-2, 4], [-6, 8], [-2, 12]], '#FFE066', 2);
+    h.L([[8, -2], [18, 6], [22, 2]], '#3A3A4A', 4);
+    h.P([[2, -10], [-6, -50], [4, -36], [10, -46], [12, -26], [20, -30], [8, -4]], '#FFE066');
+    h.L([[12, -28], [8, -36], [14, -38], [10, -48]], '#FFE066', 3);
+    h.P([[6, -16], [14, -30], [36, -24], [40, -18], [14, -12]], '#3A3A4A');
+    h.C(20, -23, 3.2, '#FFFFFF'); h.dot(21, -23, 1.7, '#3FD8FF'); h.line([[28, -16], [38, -18]], '#2B2219', 1.5);
+  },
+  emberwhelp: (h) => {
+    h.Q(c => { c.moveTo(-14, 28); c.quadraticCurveTo(-34, 34, -38, 22); }, '#F27A3A', 6); h.P([[-38, 22], [-44, 10], [-40, 14], [-38, 6], [-34, 16]], '#FFD23F');
+    h.P([[-10, 6], [-26, -8], [-21, 0], [-30, 2], [-12, 14]], '#FFB04A');
+    h.E(-2, 22, 17, 17, 0, '#F27A3A'); h.F(2, 26, 10, 11, 0, '#FFE0A0');
+    h.E(-10, 38, 7, 4, 0, '#D85A2A'); h.E(8, 38, 7, 4, 0, '#D85A2A'); h.E(9, 20, 4, 6, .4, '#F27A3A');
+    h.P([[2, -20], [0, -29], [7, -22]], '#FFE0A0'); h.P([[11, -22], [13, -31], [16, -21]], '#FFE0A0');
+    h.C(10, -6, 17, '#F27A3A'); h.E(24, -2, 8, 5.5, 0, '#F27A3A'); h.dot(29, -4, 1.2, '#2B2219');
+    h.dot(17, 2, 3, '#FF9A7A'); h.C(12, -10, 5.5, '#FFFFFF'); h.dot(13, -10, 3.6, '#2B2219'); h.dot(14.5, -11.5, 1.4, '#FFFFFF'); h.arc(22, 0, 3, .3, 2.2, 2);
+  },
+  hoarddrake: (h) => {
+    h.B(c => { c.moveTo(-52, 41); c.quadraticCurveTo(-30, 22, 0, 24); c.quadraticCurveTo(34, 22, 52, 41); }, '#F2C230');
+    [[-36, 34], [-22, 30], [-8, 34], [6, 31], [22, 33], [36, 36], [-14, 39], [14, 39]].forEach(([x, y]) => h.C(x, y, 3.4, '#FFE066'));
+    h.P([[28, 30], [31, 26], [34, 30], [31, 34]], '#E8402C');
+    h.Q(c => { c.moveTo(-20, 18); c.quadraticCurveTo(-46, 22, -40, 8); c.quadraticCurveTo(-35, 0, -28, 8); }, '#B87A2A', 7);
+    h.E(-4, 13, 28, 11, 0, '#C88A3A'); h.F(-2, 20, 22, 4, 0, '#F2D89A');
+    [-22, -12, -2, 8].forEach(x => h.P([[x - 3, 3], [x, -4], [x + 3, 3]], '#8A5A1A'));
+    h.E(18, 23, 8, 5, 0, '#B87A2A');
+    h.P([[24, 0], [19, -10], [28, -2]], '#F2E3B0'); h.P([[31, -1], [31, -11], [35, -1]], '#F2E3B0');
+    h.E(30, 8, 13, 9, .1, '#C88A3A'); h.E(42, 11, 7, 5.5, 0, '#C88A3A'); h.dot(47, 9, 1.4, '#2B2219');
+    h.P([[31, 1], [34, -2], [37, 1], [34, 4]], '#3FD8E8'); h.eye(32, 7, 2.6); h.brow(28, 3, 36, 4);
+  },
+  dragonking: (h) => {
+    h.P([[-6, -10], [-44, -46], [-38, -28], [-52, -26], [-40, -14], [-50, -6], [-10, 6]], '#E8B020');
+    h.P([[-4, -14], [-24, 38], [12, 38], [8, -10]], '#C8201E');
+    h.Q(c => { c.moveTo(-6, 28); c.quadraticCurveTo(-30, 40, -46, 30); }, '#FFF4D0', 6); h.P([[-46, 25], [-54, 30], [-46, 35]], '#E8B020');
+    h.E(-4, 30, 7, 10, 0, '#EDE0B0'); h.E(12, 30, 7, 10, 0, '#EDE0B0');
+    h.E(4, 8, 14, 22, 0, '#FFF4D0'); [0, 6, 12, 18].forEach(y => h.line([[2, y], [12, y]], '#E8C860', 2));
+    h.P([[0, -10], [-10, -50], [2, -36], [8, -48], [12, -28], [20, -32], [8, -4]], '#FFD23F');
+    h.line([[18, 6], [34, -14]], '#C89A2A', 3); h.C(35, -16, 3.5, '#C8201E'); h.L([[10, 0], [20, 6]], '#FFF4D0', 4);
+    h.E(18, -24, 12, 8, .15, '#FFF4D0'); h.E(30, -21, 8, 5, .1, '#FFF4D0'); h.dot(36, -22, 1.3, '#2B2219');
+    h.P([[14, -18], [17, -6], [23, -16]], '#E8B020');
+    h.P([[8, -31], [10, -42], [14, -35], [18, -44], [22, -35], [26, -42], [27, -29]], '#FFD23F'); h.dot(18, -34, 1.6, '#C8201E'); h.dot(12, -33, 1.2, '#3F8AE8'); h.dot(24, -33, 1.2, '#3F8AE8');
+    h.eye(21, -25, 2.6);
+  },
+  heavenlydragon: (h) => {
+    [[-30, 34, 10], [-14, 36, 12], [4, 36, 11], [22, 34, 10], [36, 35, 8]].forEach(([x, y, r]) => h.C(x, y, r, '#FFFFFF'));
+    h.F(2, 38, 40, 7, 0, '#FFFFFF');
+    h.Q(c => { c.moveTo(-40, 12); c.bezierCurveTo(-30, -20, -10, 34, 4, 6); c.bezierCurveTo(12, -12, 20, -6, 24, -14); }, '#FFB0D8', 11);
+    [[-36, 2], [-30, -4], [-22, 6], [-14, 16], [-4, 18], [6, 2], [14, -8]].forEach(([x, y]) => h.dot(x, y, 2.2, '#FFFFFF'));
+    h.E(-16, 24, 4, 6, 0, '#FFB0D8'); h.E(6, 20, 4, 6, 0, '#FFB0D8');
+    h.line([[-40, 12], [-44, 22]], '#FFFFFF', 2); h.C(-42, 12, 6, '#FF6AC8'); h.arc(-42, 12, 3, 0, 5, 1.6);
+    h.C(20, -24, 5.5, '#B8F0FF'); h.C(16, -17, 5, '#B8F0FF');
+    h.L([[26, -24], [24, -34], [28, -38]], '#FFFFFF', 2.5); h.dot(24.5, -31, 1.2, '#FF4AB8');
+    h.E(30, -18, 11, 8, 0, '#FFB0D8'); h.eye(31, -21, 2.6); h.dot(40, -18, 1.3, '#2B2219');
+    h.Q(c => { c.moveTo(38, -14); c.quadraticCurveTo(46, -10, 44, -2); }, '#FFE066', 1.2); h.Q(c => { c.moveTo(36, -13); c.quadraticCurveTo(40, -4, 34, 0); }, '#FFE066', 1.2);
+    h.Q(c => { c.ellipse(28, -38, 9, 3, 0, 0, 7); }, '#FFE066', 2);
+  },
+  archangeldragon: (h) => {
+    const wing = (x, y, sx, sy, col) => h.P([[x, y], [x - 34 * sx, y - 30 * sy], [x - 30 * sx, y - 20 * sy], [x - 37 * sx, y - 16 * sy], [x - 28 * sx, y - 9 * sy], [x - 33 * sx, y - 3 * sy], [x - 22 * sx, y + 2 * sy], [x - 24 * sx, y + 7 * sy], [x - 6 * sx, y + 8 * sy]], col);
+    wing(-4, -4, 1, 1.1, '#E8E4FF'); wing(-6, 12, .8, .6, '#E8E4FF');
+    h.Q(c => { c.moveTo(-8, 30); c.quadraticCurveTo(10, 46, 32, 36); }, '#FFFFFF', 6); h.P([[32, 31], [40, 36], [32, 41]], '#FFD23F');
+    h.E(-6, 34, 8, 6, 0, '#EDE8FF'); h.E(12, 36, 7, 5, 0, '#EDE8FF');
+    h.E(2, 14, 15, 20, 0, '#FFFFFF'); h.F(6, 16, 8, 14, 0, '#F2EEFF');
+    wing(4, -8, 1.05, 1.15, '#FFFFFF'); wing(2, 8, .8, .6, '#FFFFFF');
+    h.Q(c => { c.moveTo(6, -4); c.quadraticCurveTo(12, -14, 14, -20); }, '#FFFFFF', 7);
+    h.L([[12, -26], [4, -34]], '#FFD23F', 2.5); h.L([[16, -27], [12, -36]], '#FFD23F', 2.5);
+    h.E(18, -22, 10, 7, .1, '#FFFFFF'); h.E(27, -20, 6, 4, .1, '#FFFFFF'); h.dot(32, -21, 1.2, '#2B2219');
+    h.C(19, -24, 2.6, '#3F8AE8'); h.dot(19.6, -24.8, .9, '#FFFFFF');
+    h.Q(c => { c.ellipse(16, -38, 9, 3, 0, 0, 7); }, '#FFD23F', 2);
+  },
+  wyvernlord: (h) => {
+    h.Q(c => { c.moveTo(-12, 14); c.quadraticCurveTo(-46, 18, -44, -10); c.quadraticCurveTo(-42, -24, -30, -26); }, '#8A1E2A', 7); h.P([[-30, -26], [-18, -31], [-25, -19]], '#2B2219');
+    h.P([[0, -2], [-14, -40], [-40, -32], [-30, -24], [-38, -16], [-24, -12], [-26, -4], [-8, 4]], '#5A1A24'); h.line([[0, -2], [-14, -40], [-40, -32]], '#3A0E16', 2.5);
+    h.E(-4, 26, 7, 10, 0, '#6A1820'); h.E(10, 26, 7, 10, 0, '#6A1820'); [-8, -2, 6, 12].forEach(x => h.tri(x, 36, 3, 3, '#E8E0CC'));
+    h.E(2, 8, 18, 15, -.2, '#9A2A34'); h.F(6, 14, 10, 8, -.2, '#E8B0A0');
+    h.P([[6, -4], [0, -46], [26, -38], [16, -30], [24, -22], [12, -18], [16, -10], [10, 2]], '#7A2030'); h.line([[6, -4], [0, -46], [26, -38]], '#3A0E16', 2.5); h.P([[26, -38], [32, -42], [29, -35]], '#E8E0CC');
+    h.P([[12, -14], [22, -26], [46, -18], [44, -12], [16, -6]], '#9A2A34');
+    h.P([[18, -22], [10, -36], [24, -26]], '#E8B020'); h.C(28, -19, 3, '#FFE066'); h.line([[28, -21.3], [28, -16.7]], '#2B2219', 1.4);
+    [30, 36, 42].forEach(x => h.tri(x, -12.5, 3, 3, '#FFFFFF'));
+  },
+  eternalflamedragon: (h) => {
+    h.P([[-4, -4], [-20, -20], [-18, -30], [-30, -36], [-26, -44], [-42, -46], [-34, -30], [-46, -24], [-30, -14], [-38, -6], [-8, 8]], '#FF8A2A');
+    h.PF([[-8, -2], [-20, -16], [-26, -32], [-30, -18], [-14, 4]], '#FFD23F');
+    h.P([[-16, 16], [-38, 24], [-34, 18], [-52, 20], [-40, 12], [-50, 4], [-16, 6]], '#FF8A2A');
+    [[-8, 22], [6, 22]].forEach(([x, y]) => h.P([[x - 5, y], [x - 6, y + 14], [x - 1, y + 7], [x + 2, y + 16], [x + 4, y]], '#FFB040'));
+    h.E(0, 10, 20, 14, -.2, '#FF5A1E'); h.F(3, 13, 12, 8, -.2, '#FFD23F');
+    h.P([[4, -8], [-4, -44], [6, -30], [10, -48], [16, -26], [24, -34], [14, -2]], '#FFB040'); h.PF([[6, -8], [4, -30], [12, -22], [12, -6]], '#FFE066');
+    [[12, -22], [16, -28], [22, -26]].forEach(([x, y]) => h.P([[x - 3, y + 6], [x, y - 6], [x + 3, y + 6]], '#FFE066'));
+    h.E(24, -12, 11, 8, .1, '#FF5A1E'); h.E(34, -9, 7, 5, .1, '#FF5A1E');
+    h.P([[24, -18], [28, -30], [30, -18]], '#FFE066'); h.F(26, -14, 3.4, 2.4, 0, '#FFFFFF'); h.dot(27, -14, 1.3, '#FF8A2A');
+  },
+  shadowdrake: (h) => {
+    h.Q(c => { c.moveTo(-22, 8); c.quadraticCurveTo(-44, 0, -52, -12); }, '#2A1E3A', 5); h.P([[-52, -12], [-58, -18], [-50, -20], [-48, -12]], '#6A3AA8');
+    h.E(-20, 28, 6, 9, 0, '#1E1428'); h.E(8, 28, 6, 9, 0, '#1E1428');
+    h.E(-4, 14, 28, 10, 0, '#2A1E3A'); h.F(-2, 20, 20, 3, 0, '#4A3A5A');
+    h.E(-12, 30, 6, 8, 0, '#2A1E3A'); h.E(16, 30, 6, 8, 0, '#2A1E3A');
+    [[-18, 39], [-2, 40], [14, 39], [26, 40]].forEach(([x, y]) => h.F(x, y, 7, 2.4, 0, 'rgba(140,80,220,.45)'));
+    h.P([[-18, 2], [-6, -18], [12, -10], [8, -6], [5, -12], [1, -4], [-5, -11], [-8, -2]], '#4A2E6A');
+    h.P([[18, 4], [24, -6], [46, 0], [44, 8], [22, 12]], '#2A1E3A');
+    h.L([[24, -4], [12, -14], [6, -12]], '#4A2E6A', 3); h.L([[28, -5], [20, -16]], '#4A2E6A', 2.5);
+    h.F(32, -1, 4, 2, 0, '#C86AFF'); h.dot(33, -1, 1.2, '#FFFFFF');
+  },
+  xenodragon: (h) => {
+    h.E(-14, -18, 24, 7, -.9, '#B8FFD8'); h.E(-4, -20, 22, 6, -1.2, '#D8FFE8');
+    h.C(-30, 18, 6, '#3AA85A'); h.C(-40, 14, 5, '#3AA85A'); h.C(-48, 8, 4, '#3AA85A'); h.P([[-50, 4], [-58, 0], [-52, 10]], '#C86AFF');
+    [[-16, 20, -22, 38], [-6, 22, -8, 39], [4, 22, 6, 39], [12, 18, 18, 36]].forEach(([a, b, x, y]) => h.L([[a, b], [(a + x) / 2 - 3, (b + y) / 2], [x, y]], '#2E7A45', 3));
+    h.E(-14, 14, 16, 11, 0, '#4AC86A'); h.E(6, 10, 12, 10, 0, '#5AD87A'); [-20, -12, -4].forEach(x => h.line([[x, 5], [x + 1, 23]], '#2E8A4A', 2));
+    h.E(-6, -14, 20, 5, -.6, '#B8FFD8');
+    h.line([[18, -10], [14, -26]], '#2B2219', 2); h.dot(14, -27, 2.6, '#C86AFF'); h.line([[24, -10], [26, -27]], '#2B2219', 2); h.dot(26, -28, 2.6, '#C86AFF');
+    h.C(24, -2, 12, '#5AD87A');
+    [[22, -6], [30, -4], [26, -11]].forEach(([x, y]) => { h.dot(x, y, 2.8, '#2B2219'); h.dot(x + .8, y - .8, 1, '#FF4A4A'); });
+    h.P([[32, 4], [40, 8], [32, 9]], '#E8E0CC'); h.P([[30, 7], [36, 13], [29, 11]], '#E8E0CC');
+  },
+  mycowyrm: (h) => {
+    h.E(-14, 38, 26, 6, 0, '#6A4A2E'); h.F(-14, 37, 20, 4, 0, '#2B1A10');
+    [[-24, 34, 11], [-28, 22, 11.5], [-25, 9, 12], [-17, -2, 12], [-5, -9, 12]].forEach(([x, y, r], k) => { h.C(x, y, r, k % 2 ? '#D8B0E8' : '#C8A0D8'); });
+    [[-34, 18], [-32, 4], [-22, -12], [-8, -20]].forEach(([x, y], k) => { h.B(c => { c.moveTo(x - 7, y + 2); c.quadraticCurveTo(x, y - 10, x + 7, y + 2); }, k % 2 ? '#E8402C' : '#F27A3A'); h.dot(x - 2, y - 2, 1.3, '#FFFFFF'); h.dot(x + 2.5, y - 1, 1, '#FFFFFF'); h.line([[x, y + 2], [x, y + 5]], '#F4ECD8', 2); });
+    h.C(14, -12, 14, '#C8A0D8');
+    h.C(24, -10, 7, '#5A1A3A'); [[24, -17], [30, -12], [29, -5], [19, -5]].forEach(([x, y]) => h.dot(x, y, 1.4, '#FFFFFF'));
+    h.dot(10, -20, 2.4, '#2B2219'); h.dot(16, -22, 2.4, '#2B2219');
+    [[34, -22], [40, -14], [-40, -6], [36, 2]].forEach(([x, y]) => h.dot(x, y, 1.6, '#E8FF8A'));
+  },
+  magmawyrm: (h) => {
+    h.E(-2, 38, 42, 7, 0, '#FF5A1E'); h.F(-2, 37, 32, 4, 0, '#FFD23F');
+    h.Q(c => { c.moveTo(14, 38); c.quadraticCurveTo(24, 22, 36, 38); }, '#3A2A2A', 9);
+    h.Q(c => { c.moveTo(-26, 38); c.quadraticCurveTo(-42, 10, -16, 4); c.quadraticCurveTo(8, 0, 4, -16); c.quadraticCurveTo(2, -30, 18, -32); }, '#3A2A2A', 13);
+    [[-34, 22], [-26, 6], [-10, 2], [2, -6]].forEach(([x, y]) => h.P([[x - 5, y + 3], [x - 2, y - 7], [x + 4, y + 2]], '#5A4A48'));
+    h.line([[-30, 32], [-32, 22], [-26, 12]], '#FF8A2A', 2); h.line([[-16, 8], [-6, 6], [2, -2]], '#FF8A2A', 2); h.line([[4, -14], [8, -26]], '#FF8A2A', 2); h.line([[22, 32], [27, 28]], '#FF8A2A', 2);
+    h.P([[12, -38], [34, -38], [46, -30], [42, -24], [16, -24]], '#3A2A2A');
+    h.P([[16, -36], [8, -48], [22, -38]], '#5A4A48'); h.P([[24, -38], [22, -50], [30, -38]], '#5A4A48');
+    h.C(27, -33, 3, '#FFD23F'); h.dot(27.6, -33, 1.3, '#C8201E'); h.line([[30, -25], [44, -27]], '#FF8A2A', 2); h.dot(40, -21, 1.8, '#FF8A2A');
+  },
+  gingerbreaddragon: (h) => {
+    const gb = '#C8803A', ic = '#FFFFFF';
+    h.P([[-6, -6], [-32, -42], [-27, -24], [-42, -26], [-14, 4]], gb); h.line([[-10, -6], [-29, -36]], ic, 2); h.line([[-14, 0], [-38, -24]], ic, 2);
+    h.Q(c => { c.moveTo(-16, 18); c.quadraticCurveTo(-40, 30, -48, 14); }, gb, 7); h.C(-49, 12, 4.4, '#E8402C');
+    h.E(-8, 30, 7, 10, 0, '#B8702E'); h.E(10, 30, 7, 10, 0, '#B8702E'); [-8, 10].forEach(x => h.arc(x, 36, 4, .3, 2.8, 1.8));
+    h.E(0, 12, 22, 15, 0, gb); h.Q(c => { for (let k = 0; k < 5; k++) c.arc(-12 + k * 6, 22, 3, 0, Math.PI); }, ic, 1.6);
+    h.C(2, 6, 3, '#E8402C'); h.C(6, 14, 3, '#3FA84A'); h.C(-6, 12, 3, '#FFD23F');
+    h.P([[2, -6], [-12, -44], [-4, -26], [-18, -30], [-2, 6]], '#D8904A'); h.line([[0, -4], [-10, -38]], ic, 2);
+    h.L([[18, -20], [15, -33], [20, -37]], '#FFFFFF', 3); h.dot(16, -27, 1.4, '#E8402C'); h.dot(17, -34, 1.4, '#E8402C');
+    h.L([[26, -20], [26, -32], [31, -35]], '#FFFFFF', 3); h.dot(26, -26, 1.4, '#E8402C'); h.dot(28, -33, 1.4, '#E8402C');
+    h.E(24, -12, 13, 10, .15, gb); h.E(35, -8, 8, 6, .15, gb);
+    h.dot(26, -15, 3, '#FFFFFF'); h.dot(26.6, -15, 1.7, '#2B2219'); h.line([[21, -20], [29, -19]], ic, 1.8); h.arc(33, -7, 4, .3, 2.4, 1.8); h.line([[33, -7], [37, -9]], ic, 1); h.dot(40, -9, 1.3, '#2B2219');
+  },
   wolf: (h) => {
     h.Q(c => { c.moveTo(-24, 4); c.quadraticCurveTo(-42, 2, -48, -14); }, '#8A8E96', 7);
     h.E(-18, 30, 6, 11, 0, '#6E727A'); h.E(10, 30, 6, 11, 0, '#6E727A');
@@ -4723,18 +5007,6 @@ const MODELS = {
     h.line([[16, -25], [37, -27]], '#2B2219', 2); [22, 28, 34].forEach(x => h.tri(x, -26.5, 3.5, 3.5, '#FFFFFF'));
     h.C(19, -34, 3.8, '#FFE066'); h.dot(20, -34, 1.7, '#C8201E'); h.brow(13, -40, 25, -37); h.dot(36, -31, 1.5, '#2B2219');
     h.dot(41, -26, 3, '#5FF0FF');
-  },
-  longneckhydra: (h) => {
-    h.Q(c => { c.moveTo(-20, 18); c.quadraticCurveTo(-40, 32, -54, 22); }, '#E8B020', 7); h.P([[-54, 15], [-63, 22], [-53, 29]], '#FF8A2A');
-    h.P([[-16, 2], [-34, -30], [-25, -24], [-17, -36], [-9, -22], [-2, 0]], '#D89A18');
-    h.E(-14, 30, 7, 9, 0, '#D8A020'); h.E(8, 30, 7, 9, 0, '#D8A020');
-    h.E(-6, 16, 22, 13, 0, '#FFD23F'); h.F(-2, 22, 15, 5, 0, '#FFF6C8');
-    [[-20, 5], [-11, 2], [-2, 4]].forEach(([x, y]) => h.P([[x - 4, y + 2], [x, y - 6], [x + 4, y + 2]], '#FF8A2A'));
-    h.Q(c => { c.moveTo(2, 8); c.quadraticCurveTo(-4, -26, 12, -44); }, '#FFD23F', 7);
-    h.Q(c => { c.moveTo(6, 9); c.quadraticCurveTo(14, -18, 30, -32); }, '#FFD23F', 7);
-    h.Q(c => { c.moveTo(8, 12); c.quadraticCurveTo(26, 0, 40, -14); }, '#FFD23F', 7);
-    [[15, -46, .3], [33, -34, .2], [43, -16, .1]].forEach(([x, y, a]) => { h.P([[x - 6, y - 4], [x - 9, y - 11], [x - 2, y - 6]], '#FF8A2A'); h.E(x, y, 9, 6, a, '#FFE066'); h.eye(x + 1, y - 2, 2.2); h.tri(x + 7, y + 3, 2.5, 3, '#FFFFFF'); });
-    h.E(-12, 32, 6, 9, 0, '#FFD23F'); h.E(12, 32, 6, 9, 0, '#FFD23F');
   },
   walfer: (h) => {
     h.Q(c => { c.moveTo(-24, 6); c.quadraticCurveTo(-46, 12, -54, -6); }, '#3A3450', 6); h.P([[-55, -5], [-60, -18], [-48, -11]], '#FF3FD0');
@@ -5244,7 +5516,7 @@ const MODELS = {
     h.dot(42, 0, 3, '#1E1A16'); h.eye(26, -7, 2.6); h.brow(21, -13, 31, -10);
     h.arc(36, 6, 4, 0.2, 1.8, 2);
   },
-  crystaldragon: (h) => {
+  oldcrystaldragon: (h) => {
     h.P([[-4, -6], [-32, -44], [-26, -22], [-42, -30], [-16, 0]], '#7FD8F5');
     h.B(c => { c.moveTo(-16, 12); c.quadraticCurveTo(-40, 24, -46, 4); c.lineTo(-40, 8); c.quadraticCurveTo(-34, 14, -14, 4); }, '#7E58C8');
     h.P([[-46, 4], [-54, -6], [-48, -2], [-50, -12], [-42, 0]], '#E6D2FF');
@@ -5584,7 +5856,7 @@ const MODELS = {
     h.eye(27, -25, 2.8);
     [[-16, -2], [-4, 0], [4, -4], [-10, 8], [30, -16]].forEach(([x, y]) => h.dot(x, y, 1.8, '#FF6AB0'));
   },
-  candydragon: (h) => {
+  oldcandydragon: (h) => {
     h.P([[-4, -6], [-32, -44], [-26, -22], [-42, -30], [-16, 0]], '#7FE8C8');
     h.B(c => { c.moveTo(-16, 12); c.quadraticCurveTo(-40, 24, -46, 4); c.lineTo(-40, 8); c.quadraticCurveTo(-34, 14, -14, 4); }, '#FF8AC8');
     h.P([[-46, 4], [-54, -6], [-48, -2], [-50, -12], [-42, 0]], '#FFF0F6');
@@ -5659,7 +5931,7 @@ const MODELS = {
     [[-20, -2], [-8, -4], [2, 2], [-14, 8], [-26, 10], [10, -6]].forEach(([x, y], i) => h.dot(x, y, i % 2 ? 1.6 : 2.4, i % 3 ? '#FFFFFF' : '#FFE066'));
     h.L([[-6, -10], [-10, -22]], '#FFFFFF', 2); h.L([[-2, -10], [2, -24]], '#FFFFFF', 2);
   },
-  celestialdragon: (h) => {
+  oldcelestialdragon: (h) => {
     h.P([[-4, -6], [-32, -44], [-26, -22], [-42, -30], [-16, 0]], '#FFE066');
     h.B(c => { c.moveTo(-16, 12); c.quadraticCurveTo(-40, 24, -46, 4); c.lineTo(-40, 8); c.quadraticCurveTo(-34, 14, -14, 4); }, '#F8F6FF');
     h.P([[-46, 4], [-54, -6], [-48, -2], [-50, -12], [-42, 0]], '#FFD23F');
@@ -5809,7 +6081,7 @@ const MODELS = {
     h.eye(27, -25, 2.8);
     [[-16, -2], [-4, 0], [4, -4], [-10, 8], [30, -16]].forEach(([x, y]) => h.dot(x, y, 1.8, '#B8F0E0'));
   },
-  phantomdragon: (h) => {
+  phantombase: (h) => {
     h.P([[-4, -6], [-32, -44], [-26, -22], [-42, -30], [-16, 0]], '#5AE8A8');
     h.B(c => { c.moveTo(-16, 12); c.quadraticCurveTo(-40, 24, -46, 4); c.lineTo(-40, 8); c.quadraticCurveTo(-34, 14, -14, 4); }, '#4A3A6E');
     h.P([[-46, 4], [-54, -6], [-48, -2], [-50, -12], [-42, 0]], '#8AF2C8');
@@ -6074,12 +6346,12 @@ const VAR = {
   zorpcat: { base: 'arcticfox', to: 120, sat: .6, dim: .8 }, gooslug: { base: 'snail', to: 140, sat: .75 }, antennabunny: { base: 'moonbunny', to: 280, sat: .6 },
   threeeyefrog: { base: 'frog', to: 290, sat: .55 }, saucerowl: { base: 'thunderowl', to: 130, sat: .7 }, spacesquid: { base: 'octopus', to: 280, sat: .6 },
   martianwolf: { base: 'skyfox', to: 125, sat: .75 }, nebulalizard: { base: 'chameleon', to: 300, sat: .7 }, xenodragon: { base: 'crystaldragon', to: 130, sat: .8 },
-  voidkraken: { base: 'octopus', to: 245, sat: .8, dim: .65 }, shadowxeno: { base: 'phantomdragon', to: 140, sat: .5, dim: .5 },
+  voidkraken: { base: 'octopus', to: 245, sat: .8, dim: .65 }, shadowxeno: { base: 'phantombase', to: 140, sat: .5, dim: .5 },
   eternalstarjelly: { base: 'starjelly', divine: true, acc: [130, .9], lt: .85 }, alienemperor: { base: 'g-alien', divine: true, acc: [285, .9] },
   goldencoelacanth: { base: 'coelacanth', divine: true, acc: [46, .95] },
   eternaloracle: { base: 'spiritstag', divine: true, acc: [46, .9], lt: .88 }, titanking: { base: 'geodetitan', divine: true, acc: [46, .95] },
   'sb-frostelder': { base: 'dragon', hue: 200, shift: 180, sat: .55, pale: .45, xmas: 'crown' },   // the Snow Battle's icy blue-and-white Elder Dragon
-  wraithking: { base: 'phantomdragon', divine: true, acc: [140, .75] }, radiantphoenix: { base: 'aurorphoenix', divine: true, acc: 'rainbow', lt: .84 },
+  wraithking: { base: 'phantombase', divine: true, acc: [140, .75] }, radiantphoenix: { base: 'aurorphoenix', divine: true, acc: 'rainbow', lt: .84 },
 };
 // recolours a drawn model in place (dark outlines and eyes stay as they are)
 function tintCanvas(x, v) {
@@ -6150,6 +6422,7 @@ function drawXmas(x, kind) {
 }
 // the plain cartoon drawing of a model (variants are drawn from the plain drawing of their base)
 const rawModelCache = {};
+for (const k of ['bogdragon', 'galaxydragon', 'voltdragon', 'emberwhelp', 'hoarddrake', 'dragonking', 'heavenlydragon', 'archangeldragon', 'wyvernlord', 'eternalflamedragon', 'shadowdrake', 'xenodragon', 'mycowyrm', 'magmawyrm', 'fungaldragon', 'wraithking', 'shadowxeno', 'sporeemperor']) delete VAR[k];   // these dragons have their own models now
 function rawModelImg(key) {
   if (!rawModelCache[key]) {
     const c = document.createElement('canvas'); c.width = c.height = 192;
@@ -7091,7 +7364,7 @@ function drawHub(t, dt) {
         ctx.fillStyle = '#2FA35A'; ctx.beginPath(); ctx.moveTo(bx - 6, by + bh / 2 - 1); ctx.lineTo(bx + 6, by + bh / 2 - 1); ctx.lineTo(bx, by + bh / 2 + 6); ctx.closePath(); ctx.fill();
         hatchBtns.push({ id: p.id, x: bx, y: by, w: bw, h: bh });
       } else {
-        const frac = 1 - p.left / RAR[p.r].hatch;
+        const frac = 1 - p.left / eggTime(p.r, p.es);
         ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x + 23, y - 20, 7, 0, 7); ctx.stroke();
         ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 23, y - 20, 7, -Math.PI / 2, -Math.PI / 2 + frac * 6.283); ctx.stroke();
       }
