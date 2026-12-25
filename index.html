@@ -2352,6 +2352,7 @@ function onPartyPeers(ch) {
   if (meUser && ids.length) meUser.profiles(ids).then(ps => { for (const id of ids) partyNames[id] = (ps[id] && ps[id].name) || ''; partyDirty = true; }).catch(() => {});
   for (const p of ch.joined) if (!p.isMe && p.kind === 'viewer') { hatchSeen[p.peer] = (p.presence && p.presence.h) || ''; setTimeout(() => toast('👋', `${friendName(p)} joined the party`, 'Look for them in the world.'), 600); if (isAdmin) setTimeout(resendAdminState, 1500); }
   for (const p of ch.left) if (!p.isMe && p.kind === 'viewer') { delete partyViews[p.peer]; delete hatchSeen[p.peer]; toast('👋', `${friendName(p)} left the party`, ''); }
+  for (const p of ch.joined.concat(ch.updated)) if (!p.isMe && p.kind === 'viewer') friendSB(p);
   for (const p of ch.updated) {
     if (p.isMe) continue;
     const h = p.presence && p.presence.h, prev = hatchSeen[p.peer];
@@ -2369,7 +2370,7 @@ function sendPresence(force) {
     z: scene === 'hub' ? -1 : scene, c: player.carry ? [player.carry.r, player.carry.b, player.carry.es || 0, player.carry.sid || ''] : null, h: lastHatch || null,
     lk: [G.cos.shirt, G.cos.hat, G.cos.back, G.cos.tone], rd: rideP() ? [rideP().sid, rideP().f || 0, rideP().mut || '', rideP().z || 0] : null,
     n: G.name || '', j: Math.round(player.jz), em: player.emote ? [player.emote.id, emoteSeq] : null, v: GAME_VERSION, bt: G.bat || 'wood', ps: G.penSkin || 'default', tk: myTaken.slice(-30), dr: myDrops.slice(-6), hb: myHit, sw: swingSeq,
-    ck: [Math.floor(G.clock), partyDay], tl: G.tL, pl: G.pL, bs: bossPresence(), al: Math.floor(Date.now() / 3000),
+    ck: [Math.floor(G.clock), partyDay], tl: G.tL, pl: G.pL, bs: bossPresence(), al: Math.floor(Date.now() / 3000), sb: sbOn() && sbTok ? [sbTok, Math.round(mini.t)] : null,
     pe: G.pen.filter(q => q.egg).slice(0, 24).map(q => [q.r, q.b, q.es || 0, q.mut || '', Math.round(clamp(1 - q.left / eggTime(q.r, q.es), 0, 1) * 10), q.sid || '', mutKey(q) || '', Number.isFinite(q.ex) ? Math.round(q.ex * 100) / 100 : null, Number.isFinite(q.ey) ? Math.round(q.ey * 100) / 100 : null]),
     pp: G.pen.filter(q => !q.egg).slice(0, 24).map(q => [q.sid, q.f || 0, q.z || 0, mutKey(q) || '']) };
   const key = JSON.stringify(pres);
@@ -3441,7 +3442,23 @@ const SB_BOSSES = [
   // [model, name, hp, speed, shards, size, chance]
   ['crystaldragon', 'Ice Dragon', 20, 70, 25, 80, 70], ['sb-frostelder', 'Frost Elder Dragon', 35, 62, 50, 95, 30],
 ];
-let mini = null;
+let mini = null, sbTok = null;
+const sbSeen = new Set();
+// put the egg down without asking (a friend pulled you into the Snow Battle)
+function dropCarryNow() { if (!player.carry) return; const c = player.carry; player.carry = null; dropEgg(c, player.x + player.fx * 30, player.y + 10); }
+// a friend in the party started the Snow Battle: everyone plays it together
+function friendSB(p) {
+  const v = p.presence && p.presence.sb;
+  if (!Array.isArray(v) || typeof v[0] !== 'string' || sbSeen.has(v[0])) return;
+  sbSeen.add(v[0]);
+  if (sbOn() || !Number.isFinite(v[1]) || v[1] < 10) return;
+  if (isNight()) return;
+  if (nameOpen) return;
+  if (!$('modal').hidden) closeModal();
+  if (!mini) mini = Object.assign(miniFresh(), { st: 'intro', isDrop: false });
+  startSB(v[0], v[1]);
+  if (sbOn()) toast('❄️', `${friendName(p)} started the Snow Battle!`, 'Everyone in the party plays together. Bonk the winter animals!', false, true);
+}
 function giveEventPet(z) {
   const i = spIndex(DROP.pet), sp = SPECIES[i];
   const it = { id: G.nextId++, egg: false, sp: i, sid: sp.id, b: sp.b, r: sp.r, z, f: 0 };
@@ -3459,10 +3476,15 @@ function openMini(isDrop) {
   miniScreen();
 }
 // start the battle: off to the Christmas Village on the real map
-function startSB() {
+function startSB(tok, left) {
+  if (typeof tok !== 'string') tok = null;
+  if (player.carry && tok) dropCarryNow();
   if (player.carry) { toast('🥚', 'Put your egg down first', 'You can\'t take an egg into the Snow Battle.', true); return; }
   if (isNight()) { toast('🌙', 'The biomes are closed at night', 'Start the Snow Battle when it is day.', true); return; }
   Object.assign(mini, miniFresh());
+  if (tok && Number.isFinite(left)) mini.t = clamp(left, 10, MINI_TIME);
+  sbTok = tok || ((myPeerId || 'me') + ':' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)); sbSeen.add(sbTok);
+  if (party) setTimeout(() => sendPresence(true), 50);
   $('mini').hidden = true; modalOpen = false; joy = null; for (const k in keys) keys[k] = false;
   const zi = XMAS >= 0 ? XMAS : 0;
   player.x = ZX(zi) + BW / 2; player.y = BH / 2; player.fly = null; player.jz = 0; player.vz = 0;
@@ -3827,7 +3849,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 195;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 196;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
