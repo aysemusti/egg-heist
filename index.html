@@ -716,7 +716,7 @@ const SPECIES = [
   ['g-titan', 'Guardian Temple Titan', '', 18, 'M'],
   ['g-alienqueen', 'Guardian Alien Queen', '', 19, 'M'],
   ['wolf', 'Wolf', '🐺', 0, 'R'],
-  ['mutcroco', 'Mutant Croco', '', 19, 'S'], ['expkraken', 'Kraken', '', 19, 'S'], ['atomictitan', 'Atomic Titan', '', 19, 'T'],
+  ['mutcroco', 'Mutant Croco', '', 19, 'S'], ['expkraken', 'Kraken', '', 19, 'S'], ['atomictitan', 'Kaiju King', '', 19, 'T'],
   ['longneckhydra', 'Long Neck Hydra', '', 19, 'D'], ['robocat', 'Robo Cat', '', 19, 'E'], ['walfer', 'Walfer', '', 19, 'M'],
 ].map(([id, name, e, b, r]) => ({ id, name, e, b, r }));
 // event animals: only from that event (its shard shop eggs, or its minigame), never from biome eggs
@@ -3821,7 +3821,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 177;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 178;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -4134,7 +4134,7 @@ const TR_ANIMALS = {
   shroomhog: 'Mantar Kirpi', glowworm: 'Ateş Böceği Kurdu', sporefrog: 'Spor Kurbağa', mossturtle: 'Yosun Kaplumbağa', fairyfox: 'Peri Tilki', shroomstag: 'Işıltılı Mantar Geyik',
   mothqueen: 'Ay Güvesi', fungaldragon: 'Mantar Ejderhası', mycowyrm: 'Miko Solucan Ejderi', sporeemperor: 'Spor İmparatoru',
   stormhare: 'Fırtına Tavşanı', voltfox: 'Volt Tilki', thunderwolf: 'Gök Gürültüsü Kurdu', zaplynx: 'Şimşek Vaşak', cloudram: 'Bulut Koç', voltdragon: 'Volt Ejderha', stormserpent: 'Fırtına Yılanı', shadowstorm: 'Gölge Fırtına Kuşu', eternalkirin: 'Ebedi Kirin', thunderking: 'Gök Gürültüsü Kralı',
-  wolf: 'Kurt', mutcroco: 'Mutant Timsah', expkraken: 'Kraken', atomictitan: 'Atom Titanı', longneckhydra: 'Uzun Boyunlu Hidra', robocat: 'Robot Kedi', walfer: 'Walfer',
+  wolf: 'Kurt', mutcroco: 'Mutant Timsah', expkraken: 'Kraken', atomictitan: 'Kaiju Kral', longneckhydra: 'Uzun Boyunlu Hidra', robocat: 'Robot Kedi', walfer: 'Walfer',
   alienfish: 'Uzaylı Balık', trilobite: 'Trilobit', skeletalfish: 'İskelet Balık', anglerfish: 'Fener Balığı', glyptodon: 'Gliptodon', ammonite: 'Amonit',
   sabertooth: 'Kılıç Dişli Kaplan', dunkleosteus: 'Dunkleosteus', megalodon: 'Megalodon', skeletalsabertooth: 'İskelet Kılıç Dişli', goldencoelacanth: 'Altın Selakant',
   zorpcat: 'Zorp Kedi', gooslug: 'Yapışkan Sümüklü Böcek', antennabunny: 'Antenli Tavşan', threeeyefrog: 'Üç Gözlü Kurbağa', saucerowl: 'Uçan Daire Baykuş', spacesquid: 'Uzay Kalamarı',
