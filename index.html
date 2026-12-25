@@ -1950,7 +1950,7 @@ function buy(which) {
   save(); syncHud(); renderTab();
 }
 // ---------- the Mutant Fuser (Experiment Update): 3 different animals in, 1 experiment egg out ----------
-const EXP_SPEED = 25e9;
+const EXP_SPEED = 25e6;
 const EXP_TABLE = [['robocat', 45], ['walfer', 30], ['mutcroco', 20], ['expkraken', 15], ['atomictitan', 1], ['longneckhydra', .1], ['', 60]];   // '' = a random normal animal
 const EXP_TOT = EXP_TABLE.reduce((a, q) => a + q[1], 0);
 const expPct = w => { const v = w / EXP_TOT * 100; return (v < 1 ? v.toFixed(2) : v.toFixed(1)).replace(/\.?0+$/, '') + '%'; };
@@ -3822,7 +3822,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 181;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 182;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -4693,10 +4693,10 @@ const MODELS = {
     h.P([[-24, 8], [-55, 20], [-50, 26], [-22, 22]], '#8CE03A');
     h.E(-4, 14, 30, 12, 0, '#8CE03A'); h.F(-2, 21, 24, 4, 0, '#E4FFC0');
     [-24, -14, -4, 6].forEach(x => h.P([[x - 5, 6], [x - 3, -3], [x + 3, -3], [x + 5, 6]], '#FF6AC8'));
-    [-20, -8, 4].forEach(x => h.dot(x, 14, 1.8, '#FFC8EC'));
+    [-20, -8, 4].forEach(x => h.dot(x, 14, 1.8, '#D8DEE4'));
     h.line([[-30, 12], [-26, 18], [-30, 22]], '#FF4AB8', 2);
-    h.P([[-13, 22], [-6, 22], [-6, 38], [-13, 38]], '#FF8AD4'); h.P([[15, 22], [22, 22], [22, 38], [15, 38]], '#FF8AD4');
-    h.P([[18, 10], [50, 12], [50, 18], [18, 20]], '#FF8AD4'); [22, 30, 38, 46].forEach(x => h.dot(x, 16, 1.2, '#C83A96'));
+    h.P([[-13, 22], [-6, 22], [-6, 38], [-13, 38]], '#A8B0B8'); h.P([[15, 22], [22, 22], [22, 38], [15, 38]], '#A8B0B8');
+    h.P([[18, 10], [50, 12], [50, 18], [18, 20]], '#A8B0B8'); [22, 30, 38, 46].forEach(x => h.dot(x, 16, 1.2, '#6E7884'));
     h.P([[18, -2], [52, 4], [51, 11], [18, 11]], '#8CE03A');
     [26, 33, 40, 47].forEach(x => h.tri(x, 11, 4, 4, '#FFFFFF'));
     h.C(18, 2, 9, '#8CE03A'); h.C(20, -2, 4.4, '#2B2219'); h.dot(20, -2, 2.6, '#FF3A3A'); h.dot(48, 5, 1.6, '#2B2219');
@@ -6695,10 +6695,10 @@ function fishEggInside(c, sid, t) {
   else if (sid === 'dunkleosteus') { P([[0, 3], [24, 3], [24, 13], [14, 15], [0, 13]], '#3A4652'); L([[8, 4], [9, 14]], '#2A323C', 1); L([[16, 4], [16, 14]], '#2A323C', 1); D(18, 9, 2, '#FFE066'); D(18.4, 9, .9, '#C8201E'); L([[2, 17], [22, 17]], '#E8E8F0', 1); }
   else if (sid === 'megalodon') { c.fillStyle = '#E8EEF2'; c.fillRect(0, 15, 24, 11); for (let x = 2; x < 23; x += 3) { P([[x, 15], [x + 1.5, 18.5], [x + 3, 15]], '#FFFFFF'); P([[x, 15], [x + 1.5, 11.5], [x + 3, 15]], '#FFFFFF'); } L([[2, 15], [22, 15]], '#8A1E1E', 1.2); }
   else if (sid === 'skeletalsabertooth') { [9, 13, 17, 21].forEach(y => L([[5, y], [12, y - 1.5], [19, y]], '#E8E0CC', 1.3)); L([[12, 7], [12, 23]], '#E8E0CC', 1.5); D(8.5, 5.5, 1.8, '#C86AFF'); D(15.5, 5.5, 1.8, '#C86AFF'); }
-  else if (sid === 'mutcroco') { }
+  else if (sid === 'mutcroco') { c.fillStyle = '#A8B0B8'; c.fillRect(0, 20, 24, 3); [3, 9, 15, 21].forEach(x => D(x, 21.5, .7, '#6E7884')); }
   else if (sid === 'expkraken') { [[8, 7, 1.8], [16, 9, 1.5], [11, 14, 1.6], [18, 17, 1.4], [6, 18, 1.5]].forEach(([x, y, r]) => { c.beginPath(); c.ellipse(x, y, r * .8, r * 1.1, 0, 0, 7); c.strokeStyle = '#FFD0D0'; c.lineWidth = .9; c.stroke(); }); L([[4, 6], [7, 15]], 'rgba(120,20,20,.5)', .8); L([[19, 5], [16, 13]], 'rgba(120,20,20,.5)', .8); }
   else if (sid === 'atomictitan') { [[[7, 6], [9, 8], [8, 10]], [[15, 7], [16, 9], [14.5, 11]], [[6, 16], [8, 17], [7, 19]], [[16, 15], [15, 17], [17, 18]], [[10, 21], [12, 20], [13, 22], [15, 21]]].forEach(z => { L(z, '#5FF0FF', 1.8); L(z, '#123232', .7); }); }
-  else if (sid === 'longneckhydra') { [[[6, 14], [8, 12], [10, 14]], [[14, 16], [16, 14], [18, 16]], [[9, 20], [11, 18], [13, 20]]].forEach(z => L(z, '#D89A18', 1.2)); L([[12, 1], [12, 6]], '#E8B020', 3); }
+  else if (sid === 'longneckhydra') { [[[6, 14], [8, 12], [10, 14]], [[14, 16], [16, 14], [18, 16]], [[9, 20], [11, 18], [13, 20]]].forEach(z => L(z, '#D89A18', 1.2)); }
   else if (sid === 'robocat') { c.fillStyle = '#9AA4B0'; c.fillRect(0, 0, 12, 26); L([[0, 8], [12, 8]], '#6E7884', 1); L([[0, 15], [12, 15]], '#6E7884', 1); L([[6, 8], [6, 15]], '#6E7884', 1); L([[3, 15], [3, 22], [9, 22]], '#6E7884', 1); c.fillStyle = '#3FE0FF'; c.fillRect(7, 10, 2.5, 2.5); L([[12, 0], [12, 26]], '#5A6470', 1.4); L([[16, 6], [18, 9], [16.5, 12]], '#A89A80', 1); L([[19, 14], [17, 17], [19, 20]], '#A89A80', 1); }
   else if (sid === 'walfer') { c.beginPath(); c.ellipse(12, 14, 7, 8, 0, 0, 7); c.fillStyle = '#5E5480'; c.fill(); c.strokeStyle = '#2E2A40'; c.lineWidth = 1; c.stroke(); P([[12, 8.5], [16, 14], [12, 19.5], [8, 14]], '#FF3FD0'); P([[12, 10.5], [13.8, 14], [12, 15]], '#FFC8F0'); }
   else if (sid === 'goldencoelacanth') { [[7, 9], [15, 7], [10, 15], [17, 14], [6, 20], [14, 21]].forEach(([x, y]) => D(x, y, 1.4, '#FFFFFF')); }
@@ -6712,10 +6712,9 @@ function fishEggOutside(c, sid, t) {
     c.globalAlpha = .35 + .2 * Math.sin(t * 4); D(12, 13, 15, sid === 'longneckhydra' ? '#FFE066' : sid === 'expkraken' ? '#FF6A6A' : '#7CFF6A'); c.globalAlpha = 1;
     const T = (pts, col, w) => { L(pts, '#2B2219', w + 1.6); L(pts, col, w); };
     if (sid === 'mutcroco') {
-      // a lumpy box egg with claws on its sides
+      // a lumpy egg with claws on its sides
       P([[2, 13], [-6, 9], [-4, 12], [-7, 14], [2, 16]], '#FF6AC8'); P([[22, 13], [30, 9], [28, 12], [31, 14], [22, 16]], '#FF6AC8');
-      P([[2, 4], [6, 3], [7, 1.5], [9, 3], [15, 2.5], [17, 4], [22, 4], [23, 10], [22, 16], [23, 22], [20, 25], [13, 24], [10, 25.5], [3, 24.5], [2, 19], [1, 12]], '#8CE03A');
-      c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(4, 5, 4, 7); c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(3, 19, 19, 5);
+      [[3.5, 8], [20.5, 7.5], [1.5, 17], [22.5, 18], [7, 23.5], [17, 24]].forEach(([x, y]) => { D(x, y, 2.2, '#2B2219'); D(x, y, 1.6, '#8CE03A'); });
       P([[16, 3.5], [19, -3], [20, 4]], '#FF6AC8');
       L([[6, 9], [7.5, 7], [9, 9]], '#2B2219', 1); L([[14, 9], [15.5, 7], [17, 9]], '#2B2219', 1); L([[10.5, 11], [12, 9.5], [13.5, 11]], '#2B2219', .9);
       D(12, 16, 2.6, '#2B2219'); D(12, 16, 1.8, '#FFFFFF'); D(12, 16, .9, '#FF3A3A'); D(17.5, 17, 1, '#2B2219');
@@ -6734,10 +6733,9 @@ function fishEggOutside(c, sid, t) {
       [[-3, 8, -4, 16], [27, 8, 28, 16], [-2, 20, -1, 25], [26, 20, 25, 25]].forEach(([a, b, x, y]) => { c.beginPath(); c.moveTo(a, b); c.quadraticCurveTo(a + (a < 12 ? -1.5 : 1.5), (b + y) / 2, x, y); c.stroke(); });
     }
     else if (sid === 'longneckhydra') {
-      // bat wings, a long neck sticking up and little claw feet
+      // bat wings and little claw feet
       const fl = Math.sin(t * 6) * 2;
       P([[2, 11], [-7, 1 + fl], [-6, 6], [-9, 8 + fl], [-6, 11], [-9, 14 + fl], [-3, 15], [2, 16]], '#E8B020'); P([[22, 11], [31, 1 + fl], [30, 6], [33, 8 + fl], [30, 11], [33, 14 + fl], [27, 15], [22, 16]], '#E8B020');
-      T([[12, 2], [11.5, -4], [13, -8]], '#FFD23F', 3.2); c.beginPath(); c.ellipse(14.5, -9, 3.4, 2.2, .2, 0, 7); c.fillStyle = '#FFE066'; c.fill(); c.strokeStyle = '#2B2219'; c.lineWidth = .9; c.stroke(); D(15, -9.6, .7, '#2B2219');
       [[6, 24.5], [18, 24.5]].forEach(([x, y]) => [-2, 0, 2].forEach(d => L([[x + d * .6, y], [x + d, y + 2.6]], '#FF8A2A', 1.2)));
     }
     else if (sid === 'robocat') {
