@@ -715,9 +715,13 @@ const SPECIES = [
   ['g-elderdragon', 'Guardian Elder Dragon', '', 17, 'M'],
   ['g-titan', 'Guardian Temple Titan', '', 18, 'M'],
   ['g-alienqueen', 'Guardian Alien Queen', '', 19, 'M'],
+  ['wolf', 'Wolf', '🐺', 0, 'R'],
+  ['mutcroco', 'Mutant Croco', '', 19, 'S'], ['expkraken', 'Kraken', '', 19, 'S'], ['atomictitan', 'Atomic Titan', '', 19, 'T'],
+  ['longneckhydra', 'Long Neck Hydra', '', 19, 'D'], ['robocat', 'Robo Cat', '', 19, 'E'], ['walfer', 'Walfer', '', 19, 'M'],
 ].map(([id, name, e, b, r]) => ({ id, name, e, b, r }));
 // event animals: only from that event (its shard shop eggs, or its minigame), never from biome eggs
-const EVENT_ANIMALS = { fish: ['alienfish', 'trilobite', 'skeletalfish', 'anglerfish', 'glyptodon', 'ammonite', 'sabertooth', 'dunkleosteus', 'megalodon', 'skeletalsabertooth', 'goldencoelacanth'], xmas26: ['giftcat', 'candycanesnake', 'nutcrackerbear', 'ornamentowl', 'frostkingstag', 'jinglepup'] };
+const EXP_IDS = ['mutcroco', 'expkraken', 'atomictitan', 'longneckhydra', 'robocat', 'walfer'];
+const EVENT_ANIMALS = { exp: EXP_IDS, fish: ['alienfish', 'trilobite', 'skeletalfish', 'anglerfish', 'glyptodon', 'ammonite', 'sabertooth', 'dunkleosteus', 'megalodon', 'skeletalsabertooth', 'goldencoelacanth'], xmas26: ['giftcat', 'candycanesnake', 'nutcrackerbear', 'ornamentowl', 'frostkingstag', 'jinglepup'] };
 for (const evId in EVENT_ANIMALS) for (const id of EVENT_ANIMALS[evId]) { const sp = SPECIES.find(q => q.id === id); if (sp) sp.ev = evId; }
 SPECIES.find(q => q.id === 'jinglepup').mini = 1;   // the Snow Battle minigame pet
 // Always add new animals at the END of this list. Version 5 briefly had Reef/Cave/Moon (36-53)
@@ -732,7 +736,7 @@ const STYLE_IDS = {
   slither: 'glowworm snail lollisnail pumpkinsnail cobra rainbowcobra starfish',
 };
 STYLE_IDS.swim += ' alienfish skeletalfish anglerfish dunkleosteus megalodon coelacanth ammonite'; STYLE_IDS.slither += ' trilobite';
-STYLE_IDS.fly += ' g-ghost g-griffin g-thunder'; STYLE_IDS.swim += ' g-shark'; STYLE_IDS.hop += ' g-snowman';
+STYLE_IDS.swim += ' expkraken'; STYLE_IDS.fly += ' g-ghost g-griffin g-thunder'; STYLE_IDS.swim += ' g-shark'; STYLE_IDS.hop += ' g-snowman';
 const STYLE_OF = {};
 for (const [st, ids] of Object.entries(STYLE_IDS)) for (const id of ids.split(' ')) STYLE_OF[id] = st;
 const moveStyle = id => STYLE_OF[id] || (typeof VAR !== 'undefined' && VAR[id] ? moveStyle(VAR[id].base) : 'walk');
@@ -758,7 +762,9 @@ const EVENT_MULT = 1e6;   // event animals earn the same for everyone, so they h
 const spMult = sp => sp.ev ? EVENT_MULT : BIOMES[sp.b].mult;
 // Christmas event animals give a set amount of money per second: epic 2500, legendary 5000, mythic 7500, divine 10000
 const EVENT_INC = { C: 500, R: 1000, E: 2500, L: 5000, M: 7500, S: 8000, T: 9000, D: 10000 };
-const baseInc = sp => sp.ev === 'fish' ? RAR[sp.r].inc * BIOMES[sp.b].mult : sp.ev ? EVENT_INC[sp.r] : RAR[sp.r].inc * spMult(sp);
+// animals with their own set money per second: the Wolf and the Mutant Fuser experiment animals
+const SP_INC = { wolf: 50, robocat: 100e6, walfer: 15e9, mutcroco: 30e9, expkraken: 10e9, atomictitan: 1.2e12, longneckhydra: 56e12 };
+const baseInc = sp => SP_INC[sp.id] || (sp.ev === 'fish' ? RAR[sp.r].inc * BIOMES[sp.b].mult : sp.ev ? EVENT_INC[sp.r] : RAR[sp.r].inc * spMult(sp));
 const petIncome = sp => baseInc(sp) * penBonus(G.pL);
 const sellValue = sp => Math.round(baseInc(sp) * 25);
 // Fusion: 3 of the same animal (same tier) -> 1 of the next tier
@@ -833,7 +839,7 @@ const EGG_SIZES = [
   { name: 'Big',  w: 12, scale: 1.4, carry: .92, up: .15, big: [.42, .5, .08] },
   { name: 'Huge', w: 3,  scale: 1.8, carry: .84, up: .35, big: [0, .55, .45] },
   // bigger than huge: very rare, very heavy, and it can hatch a Giant animal
-  { name: 'Giant', w: .6, scale: 2.3, carry: .76, up: .55, big: [0, .2, .45, .35] },
+  { name: 'Giant', w: .6, scale: 2.3, carry: .76, up: .55, big: [0, 0, 0, 1] },
 ];
 const RORDER = ['C', 'R', 'E', 'L', 'M', 'S', 'T', 'D'];
 // Day and night: 3 minutes of day, then 10 seconds of night when the biomes close and eggs reset
@@ -1029,7 +1035,7 @@ function toastMythic(list) {
   const ids = [...new Set(list)].sort((a, b) => a - b);
   if (!ids.length) return;
   // one clear message per Mythic egg you can reach, and one separate note for the ones you can't reach yet
-  const open = ids.filter(i => G.speed + 1e-6 >= BIOMES[i].req), locked = ids.filter(i => !open.includes(i));
+  const open = ids, locked = [];
   for (const i of open) { const B = BIOMES[i]; toast(B.guard.m, `Mythic egg in the ${B.name}!`, `It is right by the ${B.guard.name.toLowerCase()}'s nest. Go get it!`, false, false, 'mythic'); }
   if (locked.length) toast('🔒', `${locked.length === 1 ? 'A Mythic egg' : locked.length + ' Mythic eggs'} you can't reach yet`, locked.map(i => `${BIOMES[i].name} (needs speed ${fmt(BIOMES[i].req)})`).join(', '), false, false, open.length ? '' : 'mythic');
   sfx.hatch(true);
@@ -1062,8 +1068,8 @@ function spawnEgg(i, forced, R = Math.random, meta = null) {
     const egg = zd.eggs[zd.eggs.length - 1];
     if (mut === 'rainbow' && !forced) setTimeout(() => zd.eggs.includes(egg) && toast(B.guard.m, `A RAINBOW egg appeared in the ${B.name}!`, 'Its animal hatches with the Rainbow mutation (×15 money).', false, true, 'mythic'), 1400);
     if (r === 'M' && !forced) announceMythic(i);
-    if ((r === 'S' || r === 'T') && !forced) setTimeout(() => toast(B.guard.m, `A ${RAR[r].name.toUpperCase()} egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest${G.speed + 1e-6 < B.req ? ` (needs speed ${fmt(B.req)})` : ''}.`, false, true, 'mythic'), 1000);
-    if (r === 'D' && !forced) setTimeout(() => toast(B.guard.m, `A DIVINE egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest${G.speed + 1e-6 < B.req ? ` (needs speed ${fmt(B.req)})` : ''}. The rarest egg there is!`, false, true, 'mythic'), 1200);
+    if ((r === 'S' || r === 'T') && !forced) setTimeout(() => toast(B.guard.m, `A ${RAR[r].name.toUpperCase()} egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest${G.speed + 1e-6 < B.req ? ` (the guardian is faster than you!)` : ''}.`, false, true, 'mythic'), 1000);
+    if (r === 'D' && !forced) setTimeout(() => toast(B.guard.m, `A DIVINE egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest${G.speed + 1e-6 < B.req ? ` (the guardian is faster than you!)` : ''}. The rarest egg there is!`, false, true, 'mythic'), 1200);
     return;
   }
   if (forced) { const [nx, ny] = B.nests[0]; zd.eggs.push({ x: nx + zd.x0 + 40, y: ny, r, es: forced.es || 0, b: i, ph: 0, sid: forced.sid && spIndex(forced.sid) >= 0 ? forced.sid : pickSpeciesFor(i, r) }); }
@@ -1684,7 +1690,7 @@ function makeEggItem(e) {
 }
 // ---------- the bag: animals and eggs you are not using (no income, no hatching, no pen slot) ----------
 const BAG_MAX = 60;
-const itemName = p => p.egg ? (SPECIES[p.sp] && SPECIES[p.sp].ev === 'fish' ? `${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${SPECIES[p.sp].name} egg` : `${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${RAR[p.r].name} ${BIOMES[p.b].name} egg`) : petName(p);
+const itemName = p => p.egg ? (SPECIES[p.sp] && (SPECIES[p.sp].ev === 'fish' || SPECIES[p.sp].ev === 'exp') ? `${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${SPECIES[p.sp].name} egg` : `${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${RAR[p.r].name} ${BIOMES[p.b].name} egg`) : petName(p);
 function toBag(id) {
   const i = G.pen.findIndex(p => p.id === id); if (i < 0) return;
   if (G.inv.length >= BAG_MAX) { toast('🎒', 'Your bag is full', `It holds ${BAG_MAX}. Sell something or put things back in the pen.`, true); return; }
@@ -1713,7 +1719,7 @@ function storeCarry() {
   toast('🎒', `Stored a ${itemName(it)}`, 'Put it in the pen from your bag when you want it to hatch.');
   save(); syncHud(); renderTab();
 }
-const mutForm = { mutPick: '', mutEgg: '', mountPet: '' };
+const mutForm = { mutPick: '', mutEgg: '', mountPet: '', expA: '', expB: '', expC: '' };
 function applyMutation() {
   const k = mutForm.mutPick, id = +mutForm.mutEgg;
   if (!MUT[k] || !((G.muts || {})[k] > 0)) { toast('🧪', 'Pick a mutation you have', '', true); return; }
@@ -1727,10 +1733,11 @@ function applyMutation() {
 }
 function mutationsHTML() {
   const muts = G.muts || {}, owned = MUT_KEYS.filter(k => muts[k] > 0);
-  if (!owned.includes(mutForm.mutPick)) mutForm.mutPick = owned[0] || '';
+  const eggsFor = k => G.pen.concat(G.inv).filter(q => q.egg && !mutsOf(q).includes(k));
+  if (!owned.includes(mutForm.mutPick) || !eggsFor(mutForm.mutPick).length) mutForm.mutPick = owned.find(k => eggsFor(k).length) || owned[0] || '';
   const eggs = G.pen.concat(G.inv).filter(q => q.egg && !mutsOf(q).includes(mutForm.mutPick));
   if (!eggs.some(q => String(q.id) === String(mutForm.mutEgg))) mutForm.mutEgg = eggs[0] ? String(eggs[0].id) : '';
-  const eggLabel = q => `${q.es ? EGG_SIZES[q.es].name + ' ' : ''}${RAR[q.r].name} ${BIOMES[q.b].name} egg${mutsOf(q).length ? ' [' + mutsOf(q).map(m => MUT[m].name).join(' + ') + ']' : ''}${G.pen.includes(q) ? ' (pen)' : ' (bag)'}`;
+  const eggLabel = q => `${itemName(q)}${mutsOf(q).length ? ' [' + mutsOf(q).map(m => MUT[m].name).join(' + ') + ']' : ''}${G.pen.includes(q) ? ' (pen)' : ' (bag)'}`;
   return `<div class="up mut-box"><h3>Mutations</h3>
     <div class="mut-list">${MUT_KEYS.map(k => `<span class="chip mut-${k}${muts[k] > 0 ? '' : ' none'}">${MUT[k].name} ×${MUT[k].mult} · ${muts[k] || 0}</span>`).join('')}</div>
     ${owned.length && eggs.length ? `<div class="adm adm-row"><label>Mutation<select id="mutPick">${owned.map(k => `<option value="${k}"${mutForm.mutPick === k ? ' selected' : ''}>${MUT[k].name} (you have ${muts[k]})</option>`).join('')}</select></label>
@@ -1752,8 +1759,8 @@ function bagHTML() {
   const carry = player.carry && scene === 'hub';
   const rows = G.inv.slice().reverse().map(p => {
     const sp = SPECIES[p.sp];
-    if (p.egg) return `<div class="row"><span class="eggic" style="background:${mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg};box-shadow:inset -3px -3px 0 rgba(0,0,0,.1),0 0 0 3px ${RAR[p.r].color}"></span><div class="info"><span class="nm">${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${BIOMES[p.b].name} egg <span class="chip ${p.r}">${RAR[p.r].name}</span>${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}</span><span class="sub">Paused · hatches ${Math.ceil(p.left)}s after it goes in the pen</span></div><div class="bag-btns"><button class="sell" data-topen="${p.id}">Put in pen</button><button class="sell" data-bagsell="${p.id}">Sell $${fmt(eggSell(p))}</button></div></div>`;
-    return `<div class="row">${modelTag(sp.id, 'em', p.f || 0, mutKey(p))}<div class="info"><span class="nm">${esc(petName(p))} <span class="chip ${sp.r}">${RAR[sp.r].name}</span>${p.f ? ` <span class="chip F${p.f}">${FUSE[p.f].name}</span>` : ''}${p.z ? ` <span class="chip Z${p.z}">${SIZES[p.z].name}</span>` : ''}${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}${p.mt ? ' <span class="chip mut-mount">Mount</span>' : ''}</span><span class="sub">${BIOMES[sp.b].name} · earns $${fmt(petInc(p))}/s in the pen</span></div><div class="bag-btns">${p.mt ? `<button class="sell${G.ride === p.id ? ' riding' : ''}" data-ride="${p.id}">${G.ride === p.id ? 'Get off' : 'Ride'}</button>` : ''}<button class="sell" data-topen="${p.id}">Put in pen</button><button class="sell" data-bagsell="${p.id}">Sell $${fmt(petSell(p))}</button></div></div>`;
+    if (p.egg) return `<div class="row"><span class="eggic" style="background:${mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg};box-shadow:inset -3px -3px 0 rgba(0,0,0,.1),0 0 0 3px ${RAR[p.r].color}"></span><div class="info"><span class="nm">${SPECIES[p.sp] && (SPECIES[p.sp].ev === 'fish' || SPECIES[p.sp].ev === 'exp') ? itemName(p) : `${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${BIOMES[p.b].name} egg`} <span class="chip ${p.r}">${RAR[p.r].name}</span>${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}</span><span class="sub">Paused · hatches ${Math.ceil(p.left)}s after it goes in the pen</span></div><div class="bag-btns"><button class="sell" data-topen="${p.id}">Put in pen</button><button class="sell" data-bagsell="${p.id}">Sell $${fmt(eggSell(p))}</button></div></div>`;
+    return `<div class="row">${modelTag(sp.id, 'em', p.f || 0, mutKey(p))}<div class="info"><span class="nm">${esc(petName(p))} <span class="chip ${sp.r}">${RAR[sp.r].name}</span>${p.f ? ` <span class="chip F${p.f}">${FUSE[p.f].name}</span>` : ''}${p.z ? ` <span class="chip Z${p.z}">${SIZES[p.z].name}</span>` : ''}${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}${p.mt ? ' <span class="chip mut-mount">Mount</span>' : ''}</span><span class="sub">${sp.ev === 'exp' ? 'Experiment' : BIOMES[sp.b].name} · earns $${fmt(petInc(p))}/s in the pen</span></div><div class="bag-btns">${p.mt ? `<button class="sell${G.ride === p.id ? ' riding' : ''}" data-ride="${p.id}">${G.ride === p.id ? 'Get off' : 'Ride'}</button>` : ''}<button class="sell" data-topen="${p.id}">Put in pen</button><button class="sell" data-bagsell="${p.id}">Sell $${fmt(petSell(p))}</button></div></div>`;
   }).join('');
   return `
     <div><h3>Your bag · ${G.inv.length}/${BAG_MAX}</h3><p class="note">Keep animals and eggs you are not using. In the bag, animals don't earn money and eggs don't hatch, but they don't take up pen slots either. Pen ${G.pen.length}/${penSlots(G.pL)}.</p></div>
@@ -1799,11 +1806,7 @@ function updateBiome(dt) {
   nearEgg = null; let best = 1e9;
   const weak = G.speed + 1e-6 < B.req;
   if (!player.carry) for (const e of biome.eggs.concat(loose)) { const d = dist(player.x, player.y, e.x, e.y); if (d < 46 + 8 * (e.es || 0) && d < best) { best = d; nearEgg = e; } }
-  if (weak && nearEgg) {
-    if ((toastGate['egg' + scene] || 0) <= performance.now()) sfx.deny();
-    gateToast('egg' + scene, '\ud83d\udd12', `You need speed ${fmt(B.req)} to take eggs here`, `You have ${fmt(G.speed)}. Run on the treadmill to build it up`, true);
-    nearEgg = null;
-  }
+  if (weak && nearEgg) gateToast('egg' + scene, '\u26a0\ufe0f', `The ${B.guard.name.toLowerCase()} here is faster than you!`, `You can take eggs, but it will catch you. Speed ${fmt(B.req)} outruns it.`, false);
   setActionBtn(nearEgg ? 'grab' : nearPet ? 'adopt' : nearTrader ? 'trade' : nearLake ? (fishing && fishing.ph === 'bite' ? 'reel' : 'fish') : null);
   for (let i = biome.respawn.length - 1; i >= 0; i--) { biome.respawn[i] -= dt; if (biome.respawn[i] <= 0) { biome.respawn.splice(i, 1); spawnEgg(scene); } }
   for (const e of biome.eggs) e.ph += dt;
@@ -1945,6 +1948,48 @@ function buy(which) {
   } else return;
   save(); syncHud(); renderTab();
 }
+// ---------- the Mutant Fuser (Experiment Update): 3 different animals in, 1 experiment egg out ----------
+const EXP_SPEED = 25e9;
+const EXP_TABLE = [['robocat', 45], ['walfer', 30], ['mutcroco', 20], ['expkraken', 15], ['atomictitan', 1], ['longneckhydra', .1], ['', 60]];   // '' = a random normal animal
+const EXP_TOT = EXP_TABLE.reduce((a, q) => a + q[1], 0);
+const expPct = w => { const v = w / EXP_TOT * 100; return (v < 1 ? v.toFixed(2) : v.toFixed(1)).replace(/\.?0+$/, '') + '%'; };
+function expFuserHTML() {
+  const chances = EXP_TABLE.map(([id, w]) => { const s = id ? SPECIES[spIndex(id)] : null; return `<span class="chip ${s ? s.r : 'C'}">${s ? esc(s.name) : 'Random animal'} · ${expPct(w)}</span>`; }).join('');
+  const head = `<div class="up mut-box exp-box"><h3>🧪 Mutant Fuser</h3><p class="note">Put in 3 different animals. They get used up, and you get an experiment egg!</p><div class="mut-list">${chances}</div>`;
+  if (G.speed + 1e-6 < EXP_SPEED) return head + `<p class="note">🔒 You need speed ${fmt(EXP_SPEED)} to do experiments. You have ${fmt(G.speed)}.</p></div>`;
+  const pets = G.pen.concat(G.inv).filter(q => !q.egg);
+  if (pets.length < 3) return head + '<p class="note">You need at least 3 animals. Hatch some eggs first.</p></div>';
+  for (const k of ['expA', 'expB', 'expC']) if (!pets.some(q => String(q.id) === mutForm[k])) mutForm[k] = '';
+  const sel = (k, n) => `<label>Animal ${n}<select id="${k}"><option value="">Pick an animal</option>${pets.map(q => `<option value="${q.id}"${String(q.id) === mutForm[k] ? ' selected' : ''}>${esc(petName(q))} (${RAR[SPECIES[q.sp].r].name}${G.pen.includes(q) ? ', pen' : ', bag'})</option>`).join('')}</select></label>`;
+  return head + `<div class="adm">${sel('expA', 1)}${sel('expB', 2)}${sel('expC', 3)}</div><button class="buy" data-expfuse="1">🧪 Start experiment</button></div>`;
+}
+function expFuse() {
+  if (G.speed + 1e-6 < EXP_SPEED) { toast('🔒', `You need speed ${fmt(EXP_SPEED)} to do experiments`, `You have ${fmt(G.speed)}.`, true); return; }
+  const all = G.pen.concat(G.inv), used = ['expA', 'expB', 'expC'].map(k => all.find(q => !q.egg && String(q.id) === mutForm[k]));
+  if (used.some(q => !q)) { toast('🧪', 'Pick 3 animals first', '', true); return; }
+  if (new Set(used.map(q => q.id)).size < 3 || new Set(used.map(q => SPECIES[q.sp].id)).size < 3) { toast('🧪', 'Pick 3 different animals', 'All 3 must be different kinds of animals.', true); return; }
+  for (const q of used) { G.pen = G.pen.filter(p => p !== q); G.inv = G.inv.filter(p => p !== q); delete petPos[q.id]; if (G.ride === q.id) G.ride = null; }
+  let roll = Math.random() * EXP_TOT, id = '';
+  for (const [k, w] of EXP_TABLE) { if ((roll -= w) < 0) { id = k; break; } }
+  let sp = id ? SPECIES[spIndex(id)] : null;
+  if (!sp) {
+    const pool = SPECIES.filter(s => !s.ev && !s.mini && G.speed + 1e-6 >= BIOMES[s.b].req);
+    let r = Math.random() * pool.reduce((a, s) => a + RAR[s.r].w, 0); sp = pool[pool.length - 1];
+    for (const s of pool) { if ((r -= RAR[s.r].w) < 0) { sp = s; break; } }
+  }
+  const item = makeEggItem({ r: sp.r, b: sp.b, sid: sp.id, ev: sp.ev, keep: true }).item;
+  if (G.inv.length < BAG_MAX) G.inv.push(item); else G.pen.push(item);
+  mutForm.expA = mutForm.expB = mutForm.expC = '';
+  fuseFx = 1.2; sfx.hatch(true); if (scene === 'hub') burst(FUSER.x, FUSER.y - 40, '#7CFF6A', 34);
+  toast(id ? sp.id : '🥚', id ? `The experiment worked! You got a ${sp.name} egg!` : `You got a ${itemName(item)}`, `${RAR[sp.r].name} egg · it went into your ${G.inv.includes(item) ? 'Bag' : 'Pen'}. Hatch it in your pen!`, false, !!id);
+  save(); syncHud(); renderTab();
+}
+function expIndexHTML() {
+  const list = SPECIES.filter(s => s.ev === 'exp'), n = list.filter(s => G.found[s.id]).length;
+  return `<section class="biome"><div class="biome-head"><h3>🧪 Experiment Index · ${n}/${list.length}</h3><span>Make these in the Mutant Fuser next to the Fuse Machine (needs speed ${fmt(EXP_SPEED)}). Put in 3 different animals to get an experiment egg.</span></div>
+    <div class="grid">${list.map(s => { const got = G.found[s.id], w = (EXP_TABLE.find(q => q[0] === s.id) || [0, 0])[1];
+      return `<div class="card ${s.r} ${got ? '' : 'locked'}">${modelTag(s.id, 'em')}<span class="nm">${got ? esc(s.name) : '???'}</span><span class="chip ${s.r}">${RAR[s.r].name}</span><span class="sub">$${fmt(baseInc(s))}/s · ${got ? `hatched ${got}` : `${expPct(w)} chance`}</span></div>`; }).join('')}</div></section>`;
+}
 function fuseGroups() {
   const g = {};
   for (const p of G.pen) if (!p.egg) { const k = SPECIES[p.sp].id + '|' + (p.f || 0); (g[k] = g[k] || []).push(p); }
@@ -2066,6 +2111,7 @@ $('modal').addEventListener('click', ev => {
   if (b.dataset.tab) { tab = b.dataset.tab; renderTab(); }
   else if (b.dataset.buy) buy(b.dataset.buy);
   else if (b.dataset.sell) sell(+b.dataset.sell);
+  else if (b.dataset.expfuse) expFuse();
   else if (b.dataset.fuse) fuse(b.dataset.fuse);
   else if (b.id === 'cloudBtn') cloudPush();
   else if (b.id === 'ownerLogin') ownerLogin();
@@ -2168,7 +2214,7 @@ function renderTab() {
   } else if (tab === 'fuse') {
     const groups = Object.entries(fuseGroups()).sort((a, b) => (b[1].length >= 3) - (a[1].length >= 3) || a[1][0].sp - b[1][0].sp || (a[1][0].f || 0) - (b[1][0].f || 0));
     body.innerHTML = `
-      <div><h3>Fuse Machine</h3><p class="note">Put in 3 of the same animal to get 1 Fused animal that earns 4× as much as one of them, and frees 2 pen slots. Fuse 3 Fused animals into a golden Mega that earns 16×.</p></div>
+      ${expFuserHTML()}<div><h3>Fuse Machine</h3><p class="note">Put in 3 of the same animal to get 1 Fused animal that earns 4× as much as one of them, and frees 2 pen slots. Fuse 3 Fused animals into a golden Mega that earns 16×.</p></div>
       <div class="penlist">${groups.length ? groups.map(([k, list]) => {
         const p0 = list[0], sp = SPECIES[p0.sp], tier = p0.f || 0, max = tier >= FUSE.length - 1, n = list.length;
         const next = { ...p0, f: tier + 1 };
@@ -2182,8 +2228,8 @@ function renderTab() {
       <div><h3>Your pen · ${G.pen.length}/${penSlots(G.pL)}</h3><p class="note">Earning $${fmt(rate)} every second. Sell a pet to free a slot for a better one.</p></div>
       <div class="penlist">${G.pen.length ? G.pen.map(p => {
         const sp = SPECIES[p.sp];
-        if (p.egg) return `<div class="row"><span class="eggic" style="background:${mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg};box-shadow:inset -3px -3px 0 rgba(0,0,0,.1),0 0 0 3px ${RAR[p.r].color}"></span><div class="info"><span class="nm">${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${BIOMES[p.b].name} egg <span class="chip ${p.r}">${RAR[p.r].name}</span>${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}</span><span class="sub" data-left="${p.id}"${p.left <= 0 ? ' data-rd="1"' : ''}>${p.left <= 0 ? 'Ready to hatch!' : `Hatching in ${Math.ceil(p.left)}s`}</span></div>${p.left <= 0 ? `<button class="buy" data-hatch="${p.id}">Hatch</button>` : ''}<button class="sell" data-store="${p.id}">Store</button></div>`;
-        return `<div class="row">${modelTag(sp.id, 'em', p.f || 0, mutKey(p))}<div class="info"><span class="nm">${esc(petName(p))} <span class="chip ${sp.r}">${RAR[sp.r].name}</span>${p.f ? ` <span class="chip F${p.f}">${FUSE[p.f].name}</span>` : ''}${p.z ? ` <span class="chip Z${p.z}">${SIZES[p.z].name}</span>` : ''}${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}${p.mt ? ' <span class="chip mut-mount">Mount</span>' : ''}</span><span class="sub">${BIOMES[sp.b].name} · $${fmt(petInc(p))}/s</span></div><div class="bag-btns">${p.mt ? `<button class="sell${G.ride === p.id ? ' riding' : ''}" data-ride="${p.id}">${G.ride === p.id ? 'Get off' : 'Ride'}</button>` : ''}<button class="sell" data-store="${p.id}">Store</button><button class="sell" data-sell="${p.id}">Sell $${fmt(petSell(p))}</button></div></div>`;
+        if (p.egg) return `<div class="row"><span class="eggic" style="background:${mutOf(p) ? mutOf(p).egg : BIOMES[p.b].egg};box-shadow:inset -3px -3px 0 rgba(0,0,0,.1),0 0 0 3px ${RAR[p.r].color}"></span><div class="info"><span class="nm">${SPECIES[p.sp] && (SPECIES[p.sp].ev === 'fish' || SPECIES[p.sp].ev === 'exp') ? itemName(p) : `${p.es ? EGG_SIZES[p.es].name + ' ' : ''}${BIOMES[p.b].name} egg`} <span class="chip ${p.r}">${RAR[p.r].name}</span>${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}</span><span class="sub" data-left="${p.id}"${p.left <= 0 ? ' data-rd="1"' : ''}>${p.left <= 0 ? 'Ready to hatch!' : `Hatching in ${Math.ceil(p.left)}s`}</span></div>${p.left <= 0 ? `<button class="buy" data-hatch="${p.id}">Hatch</button>` : ''}<button class="sell" data-store="${p.id}">Store</button></div>`;
+        return `<div class="row">${modelTag(sp.id, 'em', p.f || 0, mutKey(p))}<div class="info"><span class="nm">${esc(petName(p))} <span class="chip ${sp.r}">${RAR[sp.r].name}</span>${p.f ? ` <span class="chip F${p.f}">${FUSE[p.f].name}</span>` : ''}${p.z ? ` <span class="chip Z${p.z}">${SIZES[p.z].name}</span>` : ''}${mutsOf(p).map(k => ` <span class="chip mut-${k}">${MUT[k].name}</span>`).join('')}${p.mt ? ' <span class="chip mut-mount">Mount</span>' : ''}</span><span class="sub">${sp.ev === 'exp' ? 'Experiment' : BIOMES[sp.b].name} · $${fmt(petInc(p))}/s</span></div><div class="bag-btns">${p.mt ? `<button class="sell${G.ride === p.id ? ' riding' : ''}" data-ride="${p.id}">${G.ride === p.id ? 'Get off' : 'Ride'}</button>` : ''}<button class="sell" data-store="${p.id}">Store</button><button class="sell" data-sell="${p.id}">Sell $${fmt(petSell(p))}</button></div></div>`;
       }).join('') : '<p class="note">Your pen is empty. Bring an egg back from the Forest to get started.</p>'}</div>`;
   } else {
     const n = SPECIES.filter(s => !s.ev && G.found[s.id]).length;
@@ -2195,7 +2241,7 @@ function renderTab() {
           const got = G.found[s.id], fz = G.fusedFound[s.id] || 0;
           return `<div class="card ${s.r} ${got ? '' : 'locked'}">${modelTag(s.id, 'em')}<span class="nm">${got ? esc(s.name) : '???'}</span><span class="chip ${s.r}">${RAR[s.r].name}</span><span class="sub">${got ? `$${fmt(baseInc(s))}/s · hatched ${got}${fz ? ` · ${FUSE[fz].name} ✓` : ''}` : `from ${/^[EA]/.test(RAR[s.r].name) ? 'an' : 'a'} ${RAR[s.r].name.toLowerCase()} egg`}</span></div>`;
         }).join('')}</div>
-      </section>`).join('') + fishIndexHTML() + eventIndexHTML();
+      </section>`).join('') + fishIndexHTML() + expIndexHTML() + eventIndexHTML();
   }
   refreshLive();
 }
@@ -3775,7 +3821,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 176;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 177;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -4088,6 +4134,7 @@ const TR_ANIMALS = {
   shroomhog: 'Mantar Kirpi', glowworm: 'Ateş Böceği Kurdu', sporefrog: 'Spor Kurbağa', mossturtle: 'Yosun Kaplumbağa', fairyfox: 'Peri Tilki', shroomstag: 'Işıltılı Mantar Geyik',
   mothqueen: 'Ay Güvesi', fungaldragon: 'Mantar Ejderhası', mycowyrm: 'Miko Solucan Ejderi', sporeemperor: 'Spor İmparatoru',
   stormhare: 'Fırtına Tavşanı', voltfox: 'Volt Tilki', thunderwolf: 'Gök Gürültüsü Kurdu', zaplynx: 'Şimşek Vaşak', cloudram: 'Bulut Koç', voltdragon: 'Volt Ejderha', stormserpent: 'Fırtına Yılanı', shadowstorm: 'Gölge Fırtına Kuşu', eternalkirin: 'Ebedi Kirin', thunderking: 'Gök Gürültüsü Kralı',
+  wolf: 'Kurt', mutcroco: 'Mutant Timsah', expkraken: 'Kraken', atomictitan: 'Atom Titanı', longneckhydra: 'Uzun Boyunlu Hidra', robocat: 'Robot Kedi', walfer: 'Walfer',
   alienfish: 'Uzaylı Balık', trilobite: 'Trilobit', skeletalfish: 'İskelet Balık', anglerfish: 'Fener Balığı', glyptodon: 'Gliptodon', ammonite: 'Amonit',
   sabertooth: 'Kılıç Dişli Kaplan', dunkleosteus: 'Dunkleosteus', megalodon: 'Megalodon', skeletalsabertooth: 'İskelet Kılıç Dişli', goldencoelacanth: 'Altın Selakant',
   zorpcat: 'Zorp Kedi', gooslug: 'Yapışkan Sümüklü Böcek', antennabunny: 'Antenli Tavşan', threeeyefrog: 'Üç Gözlü Kurbağa', saucerowl: 'Uçan Daire Baykuş', spacesquid: 'Uzay Kalamarı',
@@ -4617,6 +4664,89 @@ function sabreShape(h, body, dark, belly, stripe, skel) {
   else { h.eye(28, -13, 3); h.brow(23, -19, 32, -17); }
 }
 const MODELS = {
+  wolf: (h) => {
+    h.Q(c => { c.moveTo(-24, 4); c.quadraticCurveTo(-42, 2, -48, -14); }, '#8A8E96', 7);
+    h.E(-18, 30, 6, 11, 0, '#6E727A'); h.E(10, 30, 6, 11, 0, '#6E727A');
+    h.E(-4, 10, 26, 14, 0, '#8A8E96'); h.F(-2, 18, 18, 5, 0, '#D8DCE2');
+    h.E(-12, 32, 6, 10, 0, '#8A8E96'); h.E(16, 32, 6, 10, 0, '#8A8E96');
+    h.P([[14, -16], [16, -33], [24, -20]], '#8A8E96'); h.P([[26, -20], [32, -33], [35, -16]], '#8A8E96'); h.PF([[17, -19], [17.5, -28], [22, -20]], '#C8A0A0');
+    h.C(24, -8, 13, '#8A8E96'); h.F(22, -2, 8, 6, 0, '#D8DCE2');
+    h.P([[30, -12], [47, -5], [45, 3], [30, 3]], '#8A8E96'); h.F(38, 0, 7, 3, 0, '#D8DCE2');
+    h.dot(46, -5, 2.6, '#2B2219'); h.eye(27, -12, 3); h.brow(22, -18, 31, -16);
+  },
+  robocat: (h) => {
+    h.L([[-26, 6], [-36, 0], [-36, -12], [-44, -18]], '#9AA4B0', 4); h.C(-45, -19, 3.5, '#FF4A4A');
+    h.P([[-24, 22], [-16, 22], [-16, 40], [-24, 40]], '#6E7884'); h.P([[6, 22], [14, 22], [14, 40], [6, 40]], '#6E7884');
+    h.P([[-28, -4], [22, -4], [22, 26], [-28, 26]], '#A8B2BE');
+    h.line([[-22, 4], [-10, 4], [-10, 14]], '#5A6470', 2.5); h.line([[0, 6], [12, 6]], '#5A6470', 2.5); h.dot(-16, 18, 2.6, '#3FE0FF'); h.dot(4, 18, 2.6, '#FFD23F');
+    h.P([[-14, 22], [-6, 22], [-6, 40], [-14, 40]], '#8A94A0'); h.P([[16, 22], [24, 22], [24, 40], [16, 40]], '#8A94A0');
+    h.P([[14, -32], [46, -32], [46, -2], [14, -2]], '#B8C2CE');
+    h.P([[14, -32], [18, -44], [25, -32]], '#B8C2CE'); h.P([[35, -32], [42, -44], [46, -32]], '#B8C2CE');
+    h.P([[20, -24], [27, -24], [27, -17], [20, -17]], '#3FE0FF'); h.P([[33, -24], [40, -24], [40, -17], [33, -17]], '#3FE0FF');
+    h.line([[24, -9], [28, -7], [32, -9], [36, -7]], '#2B2219', 2);
+    h.line([[46, -13], [54, -15]], '#2B2219', 1.6); h.line([[46, -8], [54, -7]], '#2B2219', 1.6);
+    h.line([[30, -32], [30, -40]], '#2B2219', 2); h.dot(30, -42, 2.8, '#FF4A4A');
+  },
+  mutcroco: (h) => {
+    h.E(-16, 26, 6, 9, 0, '#4A5E52'); h.E(14, 26, 6, 9, 0, '#4A5E52');
+    h.P([[-24, 8], [-55, 20], [-50, 26], [-22, 22]], '#6A8A74');
+    h.E(-4, 14, 30, 12, 0, '#6A8A74'); h.F(-2, 21, 24, 4, 0, '#B8C8BC');
+    [-24, -14, -4, 6].forEach(x => h.P([[x - 5, 6], [x - 3, -3], [x + 3, -3], [x + 5, 6]], '#A8B4BC'));
+    [-20, -8, 4].forEach(x => h.dot(x, 14, 1.8, '#D8DEE4'));
+    h.line([[-30, 12], [-26, 18], [-30, 22]], '#7CFF6A', 2);
+    h.P([[-13, 22], [-6, 22], [-6, 38], [-13, 38]], '#8A949E'); h.P([[15, 22], [22, 22], [22, 38], [15, 38]], '#8A949E');
+    h.P([[18, 10], [50, 12], [50, 18], [18, 20]], '#8A949E'); [22, 30, 38, 46].forEach(x => h.dot(x, 16, 1.2, '#5A6470'));
+    h.P([[18, -2], [52, 4], [51, 11], [18, 11]], '#6A8A74');
+    [26, 33, 40, 47].forEach(x => h.tri(x, 11, 4, 4, '#FFFFFF'));
+    h.C(18, 2, 9, '#6A8A74'); h.C(20, -2, 4.4, '#2B2219'); h.dot(20, -2, 2.6, '#FF3A3A'); h.dot(48, 5, 1.6, '#2B2219');
+  },
+  expkraken: (h) => {
+    for (let k = 0; k < 6; k++) { const x0 = -20 + k * 8; h.Q(c => { c.moveTo(x0, 6); c.quadraticCurveTo(x0 + (k % 2 ? 12 : -12), 24, x0 + (k < 3 ? -10 : 10), 36); c.quadraticCurveTo(x0 + (k < 3 ? -16 : 16), 40, x0 + (k < 3 ? -12 : 12), 30); }, '#5A3A9A', 6); }
+    h.E(2, -10, 25, 26, 0, '#6A4AB0');
+    [[-12, -24, 3.2], [-2, -30, 2.4], [-16, -10, 2.4], [14, -26, 2.2]].forEach(([x, y, r]) => h.dot(x, y, r, '#8E72D8'));
+    const dia = (x, y) => { h.P([[x, y - 7], [x + 5.5, y], [x, y + 7], [x - 5.5, y]], '#7CF2FF'); h.PF([[x, y - 4], [x + 2.5, y], [x, y + 1]], '#FFFFFF'); };
+    dia(0, -6); dia(16, -6); h.arc(9, 6, 5, .4, 2.7, 2.5);
+  },
+  atomictitan: (h) => {
+    h.Q(c => { c.moveTo(-8, 24); c.quadraticCurveTo(-36, 36, -54, 18); }, '#2E5A5A', 12);
+    [[-50, 14], [-38, 24], [-24, 28]].forEach(([x, y]) => h.P([[x - 4, y + 2], [x - 2, y - 8], [x + 4, y]], '#5FF0FF'));
+    [[-12, -28], [-17, -14], [-18, 0], [-15, 13]].forEach(([x, y]) => h.P([[x + 5, y - 6], [x - 11, y], [x + 5, y + 7]], '#5FF0FF'));
+    h.E(-6, 30, 9, 12, 0, '#244848'); h.P([[-16, 37], [2, 37], [4, 42], [-18, 42]], '#244848');
+    h.E(2, 4, 17, 27, 0, '#2E5A5A'); h.F(8, 8, 8, 19, 0, '#7AA89A');
+    [-2, 6, 14, 22].forEach(y => h.line([[3, y], [13, y]], '#5E8A7E', 2));
+    h.E(12, 30, 9, 12, 0, '#2E5A5A'); h.P([[4, 37], [22, 37], [24, 42], [2, 42]], '#2E5A5A'); [8, 15, 22].forEach(x => h.tri(x, 37, 4, -3, '#E8E0CC'));
+    h.L([[10, -6], [24, 2], [30, -3]], '#2E5A5A', 6); h.line([[30, -3], [34, -6]], '#E8E0CC', 2); h.line([[30, -3], [34, 0]], '#E8E0CC', 2);
+    h.B(c => { c.moveTo(-2, -24); c.quadraticCurveTo(2, -44, 20, -42); c.lineTo(38, -33); c.quadraticCurveTo(41, -25, 34, -22); c.lineTo(4, -16); }, '#2E5A5A');
+    h.line([[16, -25], [37, -27]], '#2B2219', 2); [22, 28, 34].forEach(x => h.tri(x, -26.5, 3.5, 3.5, '#FFFFFF'));
+    h.C(19, -34, 3.8, '#FFE066'); h.dot(20, -34, 1.7, '#C8201E'); h.brow(13, -40, 25, -37); h.dot(36, -31, 1.5, '#2B2219');
+    h.dot(41, -26, 3, '#5FF0FF');
+  },
+  longneckhydra: (h) => {
+    h.Q(c => { c.moveTo(-20, 18); c.quadraticCurveTo(-40, 32, -54, 22); }, '#3A9A72', 7); h.P([[-54, 15], [-63, 22], [-53, 29]], '#FFD23F');
+    h.P([[-16, 2], [-34, -30], [-25, -24], [-17, -36], [-9, -22], [-2, 0]], '#2E7A5A');
+    h.E(-14, 30, 7, 9, 0, '#2E8A64'); h.E(8, 30, 7, 9, 0, '#2E8A64');
+    h.E(-6, 16, 22, 13, 0, '#3FAA7E'); h.F(-2, 22, 15, 5, 0, '#C8F0D8');
+    [[-20, 5], [-11, 2], [-2, 4]].forEach(([x, y]) => h.P([[x - 4, y + 2], [x, y - 6], [x + 4, y + 2]], '#FFD23F'));
+    h.Q(c => { c.moveTo(2, 8); c.quadraticCurveTo(-4, -26, 12, -44); }, '#3FAA7E', 7);
+    h.Q(c => { c.moveTo(6, 9); c.quadraticCurveTo(14, -18, 30, -32); }, '#3FAA7E', 7);
+    h.Q(c => { c.moveTo(8, 12); c.quadraticCurveTo(26, 0, 40, -14); }, '#3FAA7E', 7);
+    [[15, -46, .3], [33, -34, .2], [43, -16, .1]].forEach(([x, y, a]) => { h.P([[x - 6, y - 4], [x - 9, y - 11], [x - 2, y - 6]], '#FFD23F'); h.E(x, y, 9, 6, a, '#4FC08E'); h.eye(x + 1, y - 2, 2.2); h.tri(x + 7, y + 3, 2.5, 3, '#FFFFFF'); });
+    h.E(-12, 32, 6, 9, 0, '#3FAA7E'); h.E(12, 32, 6, 9, 0, '#3FAA7E');
+  },
+  walfer: (h) => {
+    h.Q(c => { c.moveTo(-24, 6); c.quadraticCurveTo(-46, 12, -54, -6); }, '#3A3450', 6); h.P([[-55, -5], [-60, -18], [-48, -11]], '#FF3FD0');
+    h.E(-22, 28, 6, 12, 0, '#2E2A40'); h.E(6, 28, 6, 12, 0, '#2E2A40');
+    h.E(-6, 10, 29, 12, 0, '#4A4266'); h.F(-4, 17, 20, 4, 0, '#7A6E9A');
+    [-28, -18, -8, 2].forEach(x => h.P([[x - 4, 1], [x, -11], [x + 4, 1]], '#FF3FD0'));
+    h.E(-14, 30, 6, 11, 0, '#4A4266'); h.E(14, 30, 6, 11, 0, '#4A4266');
+    [-18, -14, -10, 10, 14, 18].forEach(x => h.tri(x, 39, 2.5, 3, '#E8E0CC'));
+    h.P([[14, -14], [16, -30], [24, -17]], '#4A4266'); h.P([[24, -17], [30, -31], [32, -13]], '#4A4266');
+    h.C(22, -6, 12, '#4A4266');
+    h.P([[26, 0], [47, 3], [45, 9], [26, 8]], '#3A3450'); h.PF([[27, -1], [46, 1], [44, 4], [27, 4]], '#8A1E1E');
+    h.P([[26, -14], [51, -9], [49, -2], [28, -2]], '#4A4266');
+    [32, 38, 44].forEach(x => h.tri(x, -2.2, 3.5, 4, '#FFFFFF')); [32, 38].forEach(x => h.tri(x, 3, 3.5, -4, '#FFFFFF'));
+    h.dot(49, -9, 1.8, '#2B2219'); h.C(23, -9, 3.4, '#FFE066'); h.dot(24, -9, 1.5, '#C8201E'); h.brow(17, -15, 28, -12);
+  },
   alienfish: (h) => {
     h.P([[-20, 0], [-42, -15], [-37, 0], [-42, 15]], '#3FC87A');
     h.E(0, 0, 26, 18, 0, '#6AF0A0'); h.P([[-6, -16], [4, -29], [11, -16]], '#3FC87A'); h.F(4, 8, 14, 7, 0, '#C8FFD8');
@@ -6548,7 +6678,8 @@ function drawEggMuts(mk, t) {
 // fishing eggs each have their own look that shows the animal inside (drawn in the 24x26 egg box)
 const FISH_EGG_PAL = { alienfish: ['#6AF0A0', '#3FC87A'], trilobite: ['#B0A086', '#7A6A52'], skeletalfish: ['#2E3A4A', '#F4ECD8'], anglerfish: ['#4A2E6A', '#1E0A2A'],
   glyptodon: ['#C89A62', '#8A6640'], ammonite: ['#F0D8A8', '#C8A060'], sabertooth: ['#E8A858', '#A86A30'], dunkleosteus: ['#7A8C9C', '#3A4652'],
-  megalodon: ['#7A8A9A', '#E8EEF2'], skeletalsabertooth: ['#2A2232', '#E8E0CC'], goldencoelacanth: ['#FFD23F', '#FFF4C0'] };
+  megalodon: ['#7A8A9A', '#E8EEF2'], skeletalsabertooth: ['#2A2232', '#E8E0CC'], goldencoelacanth: ['#FFD23F', '#FFF4C0'],
+  mutcroco: ['#7A9A86', '#4A5E52'], expkraken: ['#5A4AB0', '#2E2266'], atomictitan: ['#2E5A5A', '#5FF0FF'], longneckhydra: ['#3FAA7E', '#FFD23F'], robocat: ['#A8B2BE', '#6E7884'], walfer: ['#4A4266', '#FF3FD0'] };
 function fishEggInside(c, sid, t) {
   const P = (pts, col) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fillStyle = col; c.fill(); };
   const L = (pts, col, w) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.stroke(); };
@@ -6563,11 +6694,29 @@ function fishEggInside(c, sid, t) {
   else if (sid === 'dunkleosteus') { P([[0, 3], [24, 3], [24, 13], [14, 15], [0, 13]], '#3A4652'); L([[8, 4], [9, 14]], '#2A323C', 1); L([[16, 4], [16, 14]], '#2A323C', 1); D(18, 9, 2, '#FFE066'); D(18.4, 9, .9, '#C8201E'); L([[2, 17], [22, 17]], '#E8E8F0', 1); }
   else if (sid === 'megalodon') { c.fillStyle = '#E8EEF2'; c.fillRect(0, 15, 24, 11); for (let x = 2; x < 23; x += 3) { P([[x, 15], [x + 1.5, 18.5], [x + 3, 15]], '#FFFFFF'); P([[x, 15], [x + 1.5, 11.5], [x + 3, 15]], '#FFFFFF'); } L([[2, 15], [22, 15]], '#8A1E1E', 1.2); }
   else if (sid === 'skeletalsabertooth') { [9, 13, 17, 21].forEach(y => L([[5, y], [12, y - 1.5], [19, y]], '#E8E0CC', 1.3)); L([[12, 7], [12, 23]], '#E8E0CC', 1.5); D(8.5, 5.5, 1.8, '#C86AFF'); D(15.5, 5.5, 1.8, '#C86AFF'); }
+  else if (sid === 'mutcroco') { c.fillStyle = '#A8B4BC'; c.fillRect(0, 12, 24, 5); [3, 9, 15, 21].forEach(x => D(x, 14.5, 1, '#5A6470')); [[7, 7], [13, 6], [18, 9], [6, 21], [12, 22], [18, 20]].forEach(([x, y]) => P([[x - 2.5, y], [x, y - 2.5], [x + 2.5, y], [x, y + 2.5]], '#4A5E52')); D(16, 4.5, 1.5, '#FF3A3A'); }
+  else if (sid === 'expkraken') { [[7, 8, 2.2], [15, 6, 1.6], [17, 13, 2.4], [8, 15, 1.8], [13, 20, 2.2], [19, 20, 1.4]].forEach(([x, y, r]) => D(x, y, r, '#9A8AF0')); [4, 10, 16].forEach(x => L([[x, 26], [x + 2, 22], [x + 5, 24]], '#2E2266', 1.4)); }
+  else if (sid === 'atomictitan') { L([[6, 3], [9, 9], [7, 14], [11, 21], [9, 25]], '#5FF0FF', 1.5); L([[17, 5], [15, 11], [18, 17], [16, 23]], '#5FF0FF', 1.2); [[12, 6], [4, 18], [20, 12], [14, 15]].forEach(([x, y]) => D(x, y, 1, '#1A3A3A')); }
+  else if (sid === 'longneckhydra') { [7, 12, 17].forEach(x => L([[x, 25], [x - 2, 17], [x + 1, 10], [x - 1, 4]], '#2E8A64', 1.5)); [[7, 4], [12, 3.5], [17, 4]].forEach(([x, y]) => D(x - 1, y, 1.2, '#FFD23F')); }
+  else if (sid === 'robocat') { L([[0, 9], [24, 9]], '#6E7884', 1.2); L([[0, 19], [24, 19]], '#6E7884', 1.2); L([[12, 19], [12, 26]], '#6E7884', 1.2); [[3, 11], [21, 11], [3, 17], [21, 17]].forEach(([x, y]) => D(x, y, .9, '#5A6470')); c.fillStyle = '#3FE0FF'; c.fillRect(7, 12, 3.5, 3.5); c.fillRect(13.5, 12, 3.5, 3.5); }
+  else if (sid === 'walfer') { [[6, 7], [10, 6], [14, 7]].forEach(([x, y]) => L([[x, y], [x + 4, y + 12]], '#FF3FD0', 1.5)); [5, 10, 15, 20].forEach(x => P([[x - 2, 26], [x, 21], [x + 2, 26]], '#2E2A40')); }
   else if (sid === 'goldencoelacanth') { [[7, 9], [15, 7], [10, 15], [17, 14], [6, 20], [14, 21]].forEach(([x, y]) => D(x, y, 1.4, '#FFFFFF')); }
 }
 function fishEggOutside(c, sid, t) {
   const L = (pts, col, w) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.stroke(); };
   const D = (x, y, r, col) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.fill(); };
+  const P = (pts, col) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = .8; c.stroke(); };
+  if (EXP_IDS.includes(sid)) {
+    // experiment eggs: a green lab glow, and each one has its own bits on the outside
+    c.globalAlpha = .35 + .2 * Math.sin(t * 4); D(12, 13, 15, '#7CFF6A'); c.globalAlpha = 1;
+    if (sid === 'longneckhydra') { const fl = Math.sin(t * 6) * 2; P([[2, 11], [-7, 2 + fl], [-5, 8], [-9, 10 + fl], [-4, 14], [2, 16]], '#2E8A64'); P([[22, 11], [31, 2 + fl], [29, 8], [33, 10 + fl], [28, 14], [22, 16]], '#2E8A64'); }
+    else if (sid === 'atomictitan') { P([[7, 4], [4, -5], [10, 2.5]], '#D8D0B8'); P([[17, 4], [20, -5], [14, 2.5]], '#D8D0B8'); }
+    else if (sid === 'robocat') { P([[5, 6], [5.5, -1], [10.5, 3]], '#A8B2BE'); P([[19, 6], [18.5, -1], [13.5, 3]], '#A8B2BE'); L([[12, 1], [12, -4]], '#2B2219', 1); D(12, -5, 1.6, Math.sin(t * 6) > 0 ? '#FF4A4A' : '#8A2020'); }
+    else if (sid === 'walfer') { L([[14, 2], [18, -3], [22, -2], [22.5, 2], [19.5, 2.5]], '#E8E0CC', 2.2); }
+    else if (sid === 'expkraken') { const s2 = .5 + .5 * Math.sin(t * 5); c.globalAlpha = s2; P([[21, -2], [23, -5], [25, -2], [23, 1]], '#7CF2FF'); P([[-1, 6], [.5, 4], [2, 6], [.5, 8]], '#7CF2FF'); c.globalAlpha = 1; }
+    else if (sid === 'mutcroco') { L([[12, 1], [12, -3]], '#5A6470', 1.4); D(12, -4, 1.6, '#7CFF6A'); }
+    return;
+  }
   // bubbles float up from every fishing egg
   for (let k = 0; k < 3; k++) { const ph = (t * .6 + k / 3) % 1; c.globalAlpha = 1 - ph; c.strokeStyle = '#BFF4FF'; c.lineWidth = .8; c.beginPath(); c.arc(k === 1 ? 23 : 2 + k * 2, 18 - ph * 22, 1 + k * .4, 0, 7); c.stroke(); }
   c.globalAlpha = 1;
@@ -6933,7 +7082,7 @@ function drawGate(i) {
     ctx.save(); ctx.strokeStyle = B.portal; ctx.globalAlpha = .6; ctx.lineWidth = 6; ctx.setLineDash([18, 16]);
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, BH); ctx.stroke(); ctx.restore();
   }
-  for (const sy of [BH * .2, BH * .5, BH * .8]) drawSign(x, sy, B, locked || weak, night ? '🌙 closed for the night' : weak ? `🔒 eggs need speed ${fmt(B.req)}` : '');
+  for (const sy of [BH * .2, BH * .5, BH * .8]) drawSign(x, sy, B, locked, night ? '🌙 closed for the night' : weak ? `⚠️ the ${B.guard.name.toLowerCase()} is faster than you` : '');
   if (!night && zones[i] && zones[i].eggs.some(e => e.r === 'D')) for (const sy of [BH * .2, BH * .5, BH * .8]) label('🌟 DIVINE egg inside!', x, sy - 64, 17, '#FFE066');
   if (!night && zones[i] && zones[i].eggs.some(e => e.r === 'T')) for (const sy of [BH * .2, BH * .5, BH * .8]) label('🩵 ETERNAL egg inside!', x, sy - 44, 16, '#9FF2FF');
   if (!night && zones[i] && zones[i].eggs.some(e => e.r === 'S')) for (const sy of [BH * .2, BH * .5, BH * .8]) label('🟣 SECRET egg inside!', x, sy - 84, 16, '#D9B8FF');
@@ -6987,7 +7136,6 @@ function drawWorld(t, dt) {
   for (const z of vis) if (z !== 'hub') {
     const zd = getZone(z), B = BIOMES[z];
     drawGate(z);
-    const weakZ = G.speed + 1e-6 < B.req; if (weakZ) ctx.globalAlpha = .55;
     for (const e of zd.eggs) drawEgg(e.x, e.y + Math.sin(e.ph * 3) * 2, EGG_W * EGG_SIZES[e.es || 0].scale, e.r, B.egg, e.ph, e.sid, e.mut);
     ctx.globalAlpha = 1;
     if (nearEgg && zd.eggs.includes(nearEgg)) drawGrabPrompt(nearEgg, t);
