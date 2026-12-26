@@ -3865,7 +3865,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 199;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 200;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -6524,6 +6524,272 @@ function drawXmas(x, kind) {
 // the plain cartoon drawing of a model (variants are drawn from the plain drawing of their base)
 const rawModelCache = {};
 for (const k of ['bogdragon', 'galaxydragon', 'voltdragon', 'emberwhelp', 'hoarddrake', 'dragonking', 'heavenlydragon', 'archangeldragon', 'wyvernlord', 'eternalflamedragon', 'shadowdrake', 'xenodragon', 'mycowyrm', 'magmawyrm', 'fungaldragon', 'wraithking', 'shadowxeno', 'sporeemperor']) delete VAR[k];   // these dragons have their own models now
+// every hydra, unicorn and serpent has its own shape
+const UNI = {
+  head(h, x, y, o) {
+    const B = o.body;
+    h.P([[x - 6, y - 4], [x - 5, y - 13], [x - 1, y - 6]], B);
+    h.E(x, y, 9, 7, 0, B); h.E(x + 9, y + 2.5, 6, 4.6, 0.1, o.snout || B);
+    h.dot(x + 12.5, y + 1.5, 1.1, '#2B2219');
+    if (o.horn !== false) { h.P([[x - 2, y - 5], [x + 4 + (o.lean || 3), y - (o.hornLen || 22)], [x + 4, y - 4]], o.horn || '#FFD23F'); h.line([[x, y - 9], [x + 5, y - 10]], 'rgba(0,0,0,.25)', 1.2); h.line([[x + 1, y - 14], [x + 5.5, y - 15]], 'rgba(0,0,0,.25)', 1.2); }
+    if (o.sleepy) h.arc(x + 2, y - 1, 2.4, .2, 2.9, 1.8); else h.eye(x + 2, y - 1, o.eyeR || 2.4);
+  },
+  legs(h, list, col, hoof) { list.forEach(p => { h.L(p, col, 5.5); const [x, y] = p[p.length - 1]; h.E(x, y + 1, 3.6, 2.4, 0, hoof); }); },
+  mane(h, strands, cols, w = 5) { strands.forEach((fn, i) => h.Q(fn, cols[i % cols.length], w)); },
+  wing(h, x, y, dir, col, edge, size = 1, up = 0) {
+    for (let k = 4; k >= 0; k--) { const a = -1.9 + k * .32 + up; h.E(x + Math.cos(a) * 12 * size * dir, y + Math.sin(a) * 12 * size, 13 * size - k * 1.3, 4.6 * size, a * dir + (dir < 0 ? Math.PI : 0), k % 2 ? col : (edge || col)); }
+    h.E(x, y, 8 * size, 6 * size, 0, col);
+  },
+};
+const HUS_MODELS = {
+  // sky unicorn: standing on a big cloud, with little wings and a blue mane
+  skyunicorn: (h) => {
+    const o = { body: '#FFFFFF', horn: '#FFD23F' };
+    [[-34, 38, 10], [-18, 36, 13], [0, 38, 13], [18, 36, 13], [34, 38, 10]].forEach(([x, y, r]) => h.C(x, y, r, '#EAF6FF'));
+    h.Q(c => { c.moveTo(-20, 0); c.quadraticCurveTo(-36, 0, -38, 16); }, '#6FB8F0', 7);
+    UNI.legs(h, [[[-12, 8], [-13, 26]], [[10, 8], [12, 26]]], '#ECECF4', '#8FC8F0');
+    h.E(-2, 2, 22, 11, 0, o.body);
+    UNI.legs(h, [[[-6, 8], [-7, 27]], [[14, 8], [16, 27]]], o.body, '#8FC8F0');
+    UNI.wing(h, -6, -6, -1, '#DFF0FF', '#FFFFFF', .7, .6);
+    h.B(c => { c.moveTo(10, -4); c.quadraticCurveTo(14, -18, 22, -24); c.lineTo(28, -18); c.quadraticCurveTo(20, -10, 18, 2); }, o.body);
+    UNI.head(h, 26, -22, o);
+    UNI.mane(h, [c => { c.moveTo(20, -28); c.quadraticCurveTo(10, -26, 8, -14); }, c => { c.moveTo(18, -20); c.quadraticCurveTo(8, -16, 8, -4); }], ['#6FB8F0', '#9FD8FF'], 5);
+    [[-40, -14], [40, 4]].forEach(([x, y]) => h.F(x, y, 7, 3, 0, '#EAF6FF'));
+  },
+  // a cotton candy unicorn lying on a fluffy candy cloud
+  candyunicorn: (h) => {
+    const o = { body: '#FFE3F1', horn: '#8FD8FF' };
+    [[-30, 36, 12], [-12, 38, 14], [8, 38, 14], [28, 36, 12]].forEach(([x, y, r], k) => h.C(x, y, r, k % 2 ? '#BFE6FF' : '#FFC3E1'));
+    h.Q(c => { c.moveTo(-22, 22); c.quadraticCurveTo(-42, 16, -36, 4); }, '#9FD8FF', 7); h.Q(c => { c.moveTo(-22, 24); c.quadraticCurveTo(-46, 26, -42, 12); }, '#FF9BD0', 5);
+    h.E(-2, 24, 24, 10, 0, o.body); h.E(-18, 30, 8, 4, 0, o.body); h.E(12, 32, 9, 4, 0, o.body);
+    h.B(c => { c.moveTo(10, 22); c.quadraticCurveTo(14, 4, 22, 0); c.lineTo(30, 6); c.quadraticCurveTo(22, 14, 20, 26); }, o.body);
+    UNI.head(h, 26, 0, o);
+    [[16, -6, 6], [12, 2, 6], [10, 10, 5.5], [12, 18, 5]].forEach(([x, y, r], k) => h.C(x, y, r, k % 2 ? '#9FD8FF' : '#FF9BD0'));
+  },
+  // a pegasus galloping with big rainbow wings (no horn)
+  rainbowpegasus: (h) => {
+    const o = { body: '#FFFFFF', horn: false };
+    UNI.wing(h, -2, 0, -1, '#FFB3D9', '#9FD8FF', 1.25, .25);
+    h.Q(c => { c.moveTo(-20, 4); c.quadraticCurveTo(-40, 0, -50, 12); }, '#FF7A7A', 6); h.Q(c => { c.moveTo(-20, 7); c.quadraticCurveTo(-40, 6, -50, 18); }, '#FFD23F', 5); h.Q(c => { c.moveTo(-20, 10); c.quadraticCurveTo(-38, 12, -48, 24); }, '#6FD0F0', 5);
+    UNI.legs(h, [[[-14, 12], [-28, 22], [-36, 26]], [[12, 12], [24, 16], [30, 26]]], '#E8E2EE', '#C9B8E0');
+    h.E(-2, 6, 22, 10, -0.08, o.body);
+    UNI.legs(h, [[[-18, 12], [-26, 26], [-30, 34]], [[14, 12], [22, 26], [20, 34]]], o.body, '#C9B8E0');
+    h.B(c => { c.moveTo(12, 0); c.quadraticCurveTo(18, -12, 26, -16); c.lineTo(32, -10); c.quadraticCurveTo(24, -4, 20, 8); }, o.body);
+    UNI.head(h, 30, -14, o);
+    UNI.mane(h, [c => { c.moveTo(24, -20); c.quadraticCurveTo(14, -18, 8, -8); }, c => { c.moveTo(22, -14); c.quadraticCurveTo(12, -10, 8, 0); }], ['#FF7A7A', '#6FD0F0'], 4);
+    UNI.wing(h, 2, -2, -1, '#FFFFFF', '#FFE066', 1.1, .45);
+  },
+  // a floating ghost unicorn: no back legs, its body fades into wisps
+  ghostunicorn: (h) => {
+    const o = { body: '#EEF2FA', horn: '#C9D4F0', snout: '#E4EAF6' };
+    h.B(c => { c.moveTo(-18, 0); c.quadraticCurveTo(-34, 2, -40, 16); c.quadraticCurveTo(-46, 28, -36, 32); c.quadraticCurveTo(-30, 24, -26, 30); c.quadraticCurveTo(-20, 22, -14, 28); c.quadraticCurveTo(-6, 18, 0, 20); }, '#DDE4F2');
+    h.E(-2, 8, 20, 11, -0.1, o.body);
+    UNI.legs(h, [[[10, 14], [14, 26], [12, 32]], [[16, 12], [22, 22], [24, 26]]], o.body, '#B8C2DA');
+    h.B(c => { c.moveTo(10, 2); c.quadraticCurveTo(16, -12, 24, -16); c.lineTo(30, -10); c.quadraticCurveTo(22, -4, 18, 10); }, o.body);
+    UNI.head(h, 28, -14, o);
+    UNI.mane(h, [c => { c.moveTo(22, -20); c.quadraticCurveTo(10, -22, 6, -10); }, c => { c.moveTo(20, -14); c.quadraticCurveTo(8, -12, 4, -2); }], ['#B8C8F0', '#D8C8F8'], 4);
+    [[-30, -8], [36, 10], [-8, -14]].forEach(([x, y]) => h.F(x, y, 4, 2.5, 0, 'rgba(200,215,245,.7)'));
+  },
+  // a prism unicorn rearing up on its back legs with a crystal horn
+  prismunicorn: (h) => {
+    const o = { body: '#FFFFFF', horn: '#B8F0FF', hornLen: 24 };
+    h.Q(c => { c.moveTo(-18, 18); c.quadraticCurveTo(-40, 20, -44, 36); }, '#FF8A8A', 6); h.Q(c => { c.moveTo(-18, 20); c.quadraticCurveTo(-36, 26, -36, 40); }, '#8AE0A0', 5);
+    UNI.legs(h, [[[-8, 18], [-10, 30], [-8, 39]], [[10, -4], [20, -2], [22, 6]]], '#ECE6F2', '#B8A8D8');
+    h.E(-2, 6, 19, 11, -0.85, o.body);
+    UNI.legs(h, [[[-14, 18], [-18, 30], [-18, 39]], [[6, -8], [18, -10], [22, -2]]], o.body, '#B8A8D8');
+    h.B(c => { c.moveTo(2, -10); c.quadraticCurveTo(6, -24, 14, -30); c.lineTo(22, -26); c.quadraticCurveTo(14, -18, 12, -4); }, o.body);
+    UNI.head(h, 18, -30, o);
+    UNI.mane(h, [c => { c.moveTo(12, -36); c.quadraticCurveTo(0, -32, -2, -20); }, c => { c.moveTo(10, -30); c.quadraticCurveTo(-2, -24, -4, -12); }, c => { c.moveTo(8, -24); c.quadraticCurveTo(-4, -16, -6, -4); }], ['#FF8A8A', '#FFE066', '#8AC8FF'], 4);
+    [[34, -40], [-30, -10]].forEach(([x, y]) => h.P([[x, y - 5], [x + 3, y], [x, y + 5], [x - 3, y]], '#B8F0FF'));
+  },
+  // kirin: a slim deer-like animal with scales, one antler horn, a flame mane and cloud hooves
+  kirinbase: (h) => {
+    const o = { body: '#F4E7C8', horn: '#E8C860', hornLen: 18, lean: 6 };
+    h.Q(c => { c.moveTo(-18, 6); c.quadraticCurveTo(-34, 0, -40, -12); }, '#F0A040', 5); h.P([[-40, -12], [-46, -20], [-36, -16], [-38, -24], [-32, -14]], '#F06A30');
+    UNI.legs(h, [[[-12, 12], [-14, 36]], [[12, 12], [14, 36]]], '#E2D2AE', '#FFFFFF');
+    h.E(0, 6, 20, 9, 0, o.body);
+    [[-8, 4], [0, 2], [8, 4], [-4, 10], [4, 10]].forEach(([x, y]) => h.arc(x, y, 3, 0, Math.PI, 1.4));
+    UNI.legs(h, [[[-6, 12], [-8, 37]], [[16, 12], [19, 37]]], o.body, '#FFFFFF');
+    [[-8, 40], [19, 40], [-14, 39], [14, 39]].forEach(([x, y]) => h.F(x, y, 5, 2.5, 0, 'rgba(255,255,255,.9)'));
+    h.B(c => { c.moveTo(12, 0); c.quadraticCurveTo(16, -14, 24, -20); c.lineTo(30, -14); c.quadraticCurveTo(22, -8, 18, 6); }, o.body);
+    UNI.head(h, 28, -18, o); h.line([[31, -26], [35, -30]], '#E8C860', 2);
+    [[22, -24], [16, -16], [12, -6]].forEach(([x, y]) => h.P([[x + 2, y + 4], [x - 7, y - 4], [x - 2, y + 6]], '#F06A30'));
+    h.line([[38, -12], [46, -8]], '#2B2219', 1.2); h.line([[38, -11], [44, -4]], '#2B2219', 1.2);
+  },
+  // golden pegasus: standing proud with both wings raised high
+  goldpegbase: (h) => {
+    const o = { body: '#FFFFFF', horn: false };
+    UNI.wing(h, -8, -4, -1, '#F4F4F4', '#E0E0E0', 1.2, .9);
+    h.Q(c => { c.moveTo(-20, 8); c.quadraticCurveTo(-36, 10, -38, 30); }, '#E0E0E0', 7);
+    UNI.legs(h, [[[-12, 14], [-13, 38]], [[12, 14], [13, 38]]], '#E6E6E6', '#B0B0B0');
+    h.E(0, 8, 22, 11, 0, o.body);
+    UNI.legs(h, [[[-6, 14], [-7, 39]], [[16, 14], [18, 39]]], o.body, '#B0B0B0');
+    h.B(c => { c.moveTo(10, 2); c.quadraticCurveTo(14, -16, 20, -24); c.lineTo(28, -20); c.quadraticCurveTo(20, -8, 18, 8); }, o.body);
+    UNI.head(h, 26, -24, o);
+    UNI.mane(h, [c => { c.moveTo(20, -30); c.quadraticCurveTo(12, -28, 10, -14); }, c => { c.moveTo(18, -22); c.quadraticCurveTo(10, -18, 10, -6); }], ['#E8E8E8', '#D8D8D8'], 5);
+    UNI.wing(h, -2, -6, -1, '#FFFFFF', '#EDEDED', 1.15, 1.1);
+  },
+  // shadow unicorn: sitting down, with a crescent moon on its horn
+  shadowunibase: (h) => {
+    const o = { body: '#EAEAF2', horn: '#D8D8E8' };
+    h.Q(c => { c.moveTo(-18, 30); c.quadraticCurveTo(-40, 34, -44, 18); }, '#C8C8D8', 7);
+    h.E(-14, 32, 13, 8, 0, '#DCDCE8'); h.E(-6, 20, 15, 14, -0.9, o.body);
+    UNI.legs(h, [[[4, 16], [6, 39]], [[10, 14], [13, 39]]], o.body, '#A8A8C0');
+    h.E(-24, 38, 8, 3, 0, '#DCDCE8');
+    h.B(c => { c.moveTo(0, 8); c.quadraticCurveTo(4, -10, 10, -18); c.lineTo(18, -14); c.quadraticCurveTo(10, -4, 10, 14); }, o.body);
+    UNI.head(h, 16, -20, o);
+    h.B(c => { c.arc(24, -44, 5, -1.2, 2.2); c.arc(26.5, -45, 4, 2.2, -1.2, true); }, '#E8E8F0');
+    UNI.mane(h, [c => { c.moveTo(10, -26); c.quadraticCurveTo(0, -22, -2, -8); }, c => { c.moveTo(8, -18); c.quadraticCurveTo(-2, -12, -2, 2); }], ['#C0C0D8', '#B0B0C8'], 5);
+  },
+  // baby unicorn: big head, short chubby legs and a bow
+  babyunibase: (h) => {
+    const o = { body: '#FFFFFF', horn: '#FFD8F0', hornLen: 16, eyeR: 3.2 };
+    h.Q(c => { c.moveTo(-14, 18); c.quadraticCurveTo(-30, 16, -30, 28); }, '#FFB8DE', 6);
+    UNI.legs(h, [[[-8, 24], [-9, 38]], [[8, 24], [9, 38]]], '#EEE8F2', '#F0B8D8');
+    h.E(-2, 22, 16, 11, 0, o.body);
+    UNI.legs(h, [[[-3, 26], [-3, 39]], [[12, 26], [13, 39]]], o.body, '#F0B8D8');
+    h.P([[4, -2], [-6, -10], [-6, 4]], '#FF7AB8'); h.P([[4, -2], [12, -12], [12, 6]], '#FF7AB8'); h.C(4, -2, 3, '#FFB8DE');
+    h.E(20, 2, 14, 12, 0, o.body); h.E(32, 8, 7, 5.5, 0, o.body); h.dot(36, 7, 1.2, '#2B2219');
+    h.P([[10, -6], [12, -18], [16, -8]], o.body);
+    h.P([[17, -9], [25, -28], [24, -8]], o.horn); h.eye(24, 0, 3.2); h.dot(26, 7, 2.6, 'rgba(255,140,180,.5)');
+    UNI.mane(h, [c => { c.moveTo(14, -8); c.quadraticCurveTo(6, -6, 6, 6); }], ['#FFB8DE'], 5);
+  },
+  // a unicorn with its head down eating grass, long mane to the ground
+  grazeunibase: (h) => {
+    const o = { body: '#F4F4FA', horn: '#D8E0F0', lean: 8 };
+    h.Q(c => { c.moveTo(-20, 4); c.quadraticCurveTo(-36, 8, -36, 32); }, '#D8E0F0', 7);
+    UNI.legs(h, [[[-12, 12], [-13, 38]], [[10, 12], [12, 38]]], '#E6E6F0', '#B8B8D0');
+    h.E(-2, 6, 22, 11, 0, o.body);
+    UNI.legs(h, [[[-6, 12], [-7, 39]], [[14, 12], [16, 39]]], o.body, '#B8B8D0');
+    h.B(c => { c.moveTo(12, -2); c.quadraticCurveTo(26, 0, 30, 14); c.lineTo(24, 20); c.quadraticCurveTo(20, 10, 12, 10); }, o.body);
+    h.E(30, 22, 8, 7, 0.9, o.body); h.E(36, 30, 5, 4.5, 0.9, o.body); h.dot(37, 33, 1.1, '#2B2219');
+    h.P([[25, 18], [18, 10], [27, 15]], o.body);
+    h.P([[27, 15], [42, 6], [30, 19]], o.horn); h.arc(32, 21, 2.2, .2, 2.9, 1.8);
+    UNI.mane(h, [c => { c.moveTo(14, -6); c.quadraticCurveTo(28, -6, 24, 16); }, c => { c.moveTo(10, -4); c.quadraticCurveTo(20, 4, 18, 22); }], ['#D0D8F0', '#E0D0F0'], 5);
+    [[26, 40], [34, 40], [44, 40]].forEach(([x, y]) => { h.line([[x, y], [x - 2, y - 6]], '#5FB04A', 2); h.line([[x, y], [x + 2, y - 7]], '#5FB04A', 2); });
+  },
+  // an alicorn (wings and a horn) flying up, legs tucked in
+  alicornbase: (h) => {
+    const o = { body: '#FFFFFF', horn: '#E0F0FF', hornLen: 24 };
+    UNI.wing(h, -6, -4, -1, '#F0F0F8', '#E0E0F0', 1.2, .7);
+    h.Q(c => { c.moveTo(-18, 10); c.quadraticCurveTo(-34, 22, -48, 18); }, '#E0E8F8', 6);
+    UNI.legs(h, [[[-12, 10], [-18, 20], [-12, 26]], [[10, 8], [18, 16], [12, 20]]], '#EAEAF4', '#C0C0D8');
+    h.E(-2, 4, 21, 10, -0.35, o.body);
+    UNI.legs(h, [[[-8, 12], [-14, 22], [-6, 28]], [[14, 4], [24, 10], [18, 16]]], o.body, '#C0C0D8');
+    h.B(c => { c.moveTo(10, -6); c.quadraticCurveTo(14, -20, 22, -28); c.lineTo(28, -22); c.quadraticCurveTo(22, -14, 18, -2); }, o.body);
+    UNI.head(h, 28, -28, o);
+    UNI.mane(h, [c => { c.moveTo(22, -34); c.quadraticCurveTo(12, -34, 6, -22); }, c => { c.moveTo(20, -26); c.quadraticCurveTo(10, -24, 4, -12); }], ['#E0E8F8', '#E8E0F8'], 4);
+    UNI.wing(h, -2, -8, -1, '#FFFFFF', '#F0F0F8', 1.15, .9);
+    [[-30, 34], [-20, 38], [-38, 30]].forEach(([x, y], k) => h.dot(x, y, 2 - k * .4, 'rgba(255,255,255,.8)'));
+  },
+  // ---- hydras ----
+  // gumdrop hydra: a round candy body and three short necks with gumdrop heads
+  gumdrophydra: (h) => {
+    h.Q(c => { c.moveTo(-24, 22); c.quadraticCurveTo(-44, 26, -40, 12); c.quadraticCurveTo(-36, 4, -32, 12); }, '#FF8AC8', 6);
+    h.E(-12, 34, 7, 6, 0, '#E86AB0'); h.E(8, 34, 7, 6, 0, '#E86AB0');
+    [[0, 8, 14, -20, '#8AE07A'], [6, 10, 32, -6, '#FFD23F'], [-6, 8, -6, -26, '#B07AF0']].forEach(([x1, y1, x2, y2, col]) => {
+      h.L([[x1, y1], [x2, y2]], '#FF8AC8', 9);
+      h.B(c => { c.moveTo(x2 - 9, y2 + 5); c.quadraticCurveTo(x2 - 9, y2 - 10, x2, y2 - 10); c.quadraticCurveTo(x2 + 9, y2 - 10, x2 + 9, y2 + 5); }, col);
+      [[-4, -3], [3, -6], [5, 1], [-3, 2]].forEach(([dx, dy]) => h.dot(x2 + dx, y2 + dy, 1, '#FFFFFF'));
+      h.eye(x2 + 3, y2 - 2, 2);
+    });
+    h.E(-4, 20, 22, 16, 0, '#FF8AC8'); h.F(0, 26, 15, 7, 0, '#FFC8E4');
+    [['#8AE07A', -14, 12, .6], ['#FFD23F', -2, 10, -.5], ['#6FD0F0', 10, 14, .3], ['#B07AF0', -8, 20, -.8], ['#FFFFFF', 4, 20, .9], ['#FFE066', -18, 22, -.2]].forEach(([c2, x, y, a]) => h.line([[x - Math.cos(a) * 3, y - Math.sin(a) * 3], [x + Math.cos(a) * 3, y + Math.sin(a) * 3]], c2, 2.2));
+  },
+  // divine hydra: five slim necks and feathery wings
+  divinehydrabase: (h) => {
+    UNI.wing(h, -10, 4, -1, '#E8F8EE', '#D0F0DC', 1.1, .5);
+    h.P([[-24, 18], [-48, 24], [-22, 26]], '#7FC89A');
+    h.E(-12, 34, 6, 6, 0, '#6AB888'); h.E(8, 34, 6, 6, 0, '#6AB888');
+    [[-4, 6, -8, -30], [0, 6, 6, -36], [4, 8, 20, -28], [6, 10, 32, -16], [8, 14, 38, -2]].forEach(([x1, y1, x2, y2], k) => {
+      h.Q(c => { c.moveTo(x1, y1); c.quadraticCurveTo(x1 + (x2 - x1) * .2, y2 + 10, x2, y2); }, '#9FE0B8', 5);
+      h.E(x2 + 2, y2, 6, 4.2, 0.2, '#B8F0CC'); h.eye(x2 + 3, y2 - 1, 1.6); h.line([[x2 + 6, y2 + 2], [x2 + 9, y2 + 1]], '#2B2219', 1.2);
+    });
+    h.E(-6, 20, 20, 13, 0, '#9FE0B8'); h.F(-2, 25, 14, 5, 0, '#E8FFF0');
+    UNI.wing(h, -4, 8, -1, '#F4FFF8', '#DCF4E4', 1, .7);
+  },
+  // inferno hydra: two horned heads with flame manes and lava cracks
+  infernohydra: (h) => {
+    h.Q(c => { c.moveTo(-24, 22); c.quadraticCurveTo(-42, 26, -50, 14); }, '#C8281E', 7); h.P([[-50, 14], [-58, 2], [-52, 12], [-58, 14], [-50, 20]], '#FFB13B');
+    h.E(-12, 32, 8, 9, 0, '#8A1E16'); h.E(10, 32, 8, 9, 0, '#8A1E16');
+    [[0, 8, 14, -26], [8, 12, 34, -10]].forEach(([x1, y1, x2, y2]) => {
+      h.Q(c => { c.moveTo(x1, y1); c.quadraticCurveTo(x1 + 2, y2 + 14, x2, y2); }, '#D9302A', 9);
+      [[-8, -6], [-10, 2], [-8, 9]].forEach(([dx, dy]) => h.P([[x2 + dx + 3, y2 + dy + 3], [x2 + dx - 6, y2 + dy - 4], [x2 + dx - 1, y2 + dy + 6]], '#FFB13B'));
+      h.E(x2 + 2, y2, 10, 7, 0.15, '#D9302A'); h.P([[x2 + 4, y2 + 1], [x2 + 16, y2 + 3], [x2 + 4, y2 + 6]], '#5A1010');
+      h.P([[x2 - 4, y2 - 5], [x2 - 8, y2 - 16], [x2, y2 - 6]], '#2B2219');
+      h.C(x2 + 3, y2 - 2, 2.6, '#FFE066'); h.dot(x2 + 3.5, y2 - 2, 1.2, '#2B2219');
+    });
+    h.E(-6, 18, 24, 15, 0, '#D9302A');
+    h.line([[-20, 12], [-12, 18], [-16, 26]], '#FFB13B', 2); h.line([[0, 10], [4, 18], [-2, 24]], '#FFB13B', 2); h.line([[10, 16], [14, 24]], '#FFB13B', 2);
+  },
+  // titan hydra: stands up tall on two big legs with four armoured heads
+  titanhydrabase: (h) => {
+    h.Q(c => { c.moveTo(-14, 24); c.quadraticCurveTo(-38, 34, -50, 26); }, '#5A9A6A', 8);
+    h.E(-10, 30, 9, 12, 0, '#3F7A50'); h.P([[-18, 38], [0, 38], [2, 42], [-20, 42]], '#3F7A50');
+    h.E(6, 30, 9, 12, 0, '#4F8A60'); h.P([[-2, 38], [16, 38], [18, 42], [-4, 42]], '#4F8A60');
+    [[-6, 0, -16, -34], [-2, -2, 0, -40], [2, 0, 18, -34], [4, 4, 32, -20]].forEach(([x1, y1, x2, y2]) => {
+      h.Q(c => { c.moveTo(x1, y1); c.quadraticCurveTo(x1 + (x2 - x1) * .3, y2 + 12, x2, y2); }, '#5FA070', 7);
+      h.E(x2 + 2, y2, 7.5, 5.5, 0.1, '#5FA070'); h.B(c => { c.moveTo(x2 - 5, y2 - 2); c.quadraticCurveTo(x2, y2 - 10, x2 + 7, y2 - 3); }, '#A8B0B8');
+      h.P([[x2, y2 - 7], [x2 + 2, y2 - 13], [x2 + 4, y2 - 6]], '#A8B0B8'); h.eye(x2 + 4, y2, 1.8);
+    });
+    h.E(-2, 12, 17, 20, 0, '#5FA070'); h.F(2, 16, 10, 14, 0, '#C9E8B0');
+    [[-2, 2], [-2, 12], [-2, 22]].forEach(([x, y]) => h.line([[x - 6, y], [x + 8, y]], '#9FC890', 2));
+    h.L([[10, 6], [18, 12], [20, 8]], '#5FA070', 5); h.L([[-12, 6], [-18, 14], [-16, 18]], '#5FA070', 5);
+  },
+  // eternal hydra: no legs, a coiled serpent body with three heads on top
+  eternalhydrabase: (h) => {
+    h.E(0, 32, 30, 9, 0, '#3F9A70'); h.E(-2, 22, 22, 8, 0, '#4FAA80'); h.E(0, 13, 15, 7, 0, '#5FBA8A');
+    h.Q(c => { c.moveTo(26, 34); c.quadraticCurveTo(40, 34, 44, 26); }, '#3F9A70', 5);
+    [[-6, 8, -16, -24], [0, 6, 4, -34], [6, 8, 24, -22]].forEach(([x1, y1, x2, y2]) => {
+      h.Q(c => { c.moveTo(x1, y1); c.quadraticCurveTo(x1 + (x2 - x1) * .1, y2 + 14, x2, y2); }, '#5FBA8A', 7);
+      h.E(x2 + 3, y2, 8, 5.5, 0.15, '#6FCA9A'); h.eye(x2 + 4, y2 - 1, 1.9); h.tri(x2 + 8, y2 + 3, 2.4, 3, '#FFFFFF');
+      h.P([[x2 - 3, y2 - 4], [x2 - 7, y2 - 10], [x2 + 1, y2 - 5]], '#3F9A70');
+    });
+    [[-18, 30], [-4, 32], [10, 30], [-10, 22], [6, 22]].forEach(([x, y]) => h.arc(x, y, 3, 0, Math.PI, 1.3));
+  },
+  // ---- serpents ----
+  // spectrum serpent: rainbow humps going in and out of the water, with a fin crest
+  spectrumserpent: (h) => {
+    const cols = ['#FF5A5A', '#FFB13B', '#FFE066', '#5FD068', '#4AA8F0', '#A85FE8'];
+    h.F(0, 36, 54, 6, 0, '#7FD0F0');
+    [[-44, -26], [-22, -4], [0, 18]].forEach(([x1, x2], k) => {
+      h.Q(c => { c.moveTo(x1, 36); c.quadraticCurveTo((x1 + x2) / 2, 4 - k * 2, x2, 36); }, '#4ABCD8', 9);
+      cols.forEach((cc, j) => h.line([[(x1 + x2) / 2 - 6 + j * 2.4, 18 - k * 1 + Math.abs(j - 2.5) * 1.2], [(x1 + x2) / 2 - 6 + j * 2.4 + 1, 22 - k + Math.abs(j - 2.5) * 1.2]], cc, 2.2));
+      h.P([[(x1 + x2) / 2 - 4, 16 - k], [(x1 + x2) / 2, 8 - k], [(x1 + x2) / 2 + 4, 16 - k]], cols[k * 2]);
+    });
+    h.Q(c => { c.moveTo(20, 36); c.quadraticCurveTo(26, 6, 32, -6); }, '#4ABCD8', 10);
+    cols.forEach((cc, j) => h.P([[22 + j, 18 - j * 4], [16 + j, 12 - j * 4], [24 + j, 14 - j * 4]], cc));
+    h.E(36, -10, 12, 8, 0.1, '#4ABCD8'); h.P([[30, -16], [24, -30], [32, -26], [34, -36], [38, -18]], '#FF5A5A');
+    h.eye(38, -12, 2.6); h.line([[40, -4], [48, -6]], '#2B2219', 1.8);
+    h.F(-50, 34, 6, 2, 0, '#FFFFFF'); h.F(46, 36, 6, 2, 0, '#FFFFFF');
+  },
+  // storm serpent: zig-zags through the sky like lightning, sitting on a storm cloud
+  stormserpent: (h) => {
+    [[-30, 34, 10], [-14, 36, 12], [4, 36, 12], [20, 34, 10]].forEach(([x, y, r]) => h.C(x, y, r, '#8A94A8'));
+    h.L([[-40, 20], [-24, 2], [-14, 18], [2, -4], [12, 12], [22, -8]], '#3A6AD8', 9);
+    h.line([[-40, 20], [-24, 2], [-14, 18], [2, -4], [12, 12], [22, -8]], '#FFE066', 2);
+    [[-30, 6], [-8, 4], [8, 0]].forEach(([x, y]) => h.P([[x, y], [x - 3, y - 9], [x + 3, y - 4]], '#2A4AA0'));
+    h.E(28, -14, 11, 8, 0.2, '#3A6AD8'); h.P([[22, -20], [18, -32], [26, -22]], '#FFE066'); h.P([[28, -21], [30, -33], [32, -21]], '#FFE066');
+    h.C(30, -16, 2.8, '#FFE066'); h.dot(30.5, -16, 1.3, '#2B2219');
+    h.line([[36, -10], [46, -14]], '#FFE066', 1.6); h.line([[36, -8], [46, -4]], '#FFE066', 1.6);
+    [[-44, -6], [40, 14]].forEach(([x, y]) => h.P([[x, y], [x + 5, y], [x + 1, y + 7], [x + 6, y + 7], [x - 2, y + 18], [x + 1, y + 9], [x - 4, y + 9]], '#FFE066'));
+  },
+  // obsidian serpent: a black glassy cobra with a wide hood and purple crystal spikes
+  obsidianserpent: (h) => {
+    h.E(-6, 34, 30, 7, 0, '#2A2630'); h.Q(c => { c.moveTo(-34, 34); c.quadraticCurveTo(-48, 30, -50, 20); }, '#2A2630', 5);
+    h.Q(c => { c.moveTo(4, 32); c.quadraticCurveTo(-6, 10, 6, -6); }, '#2A2630', 11);
+    h.B(c => { c.moveTo(6, -24); c.quadraticCurveTo(-14, -18, -10, 2); c.quadraticCurveTo(4, 8, 14, 2); c.quadraticCurveTo(26, -10, 6, -24); }, '#3A3442');
+    h.line([[0, -14], [2, -4], [-2, 2]], '#B06AF0', 2); h.line([[10, -12], [8, -2]], '#B06AF0', 2);
+    h.E(12, -24, 10, 7, 0.15, '#2A2630'); h.C(14, -26, 2.6, '#D08AFF'); h.dot(14.5, -26, 1.2, '#2B2219');
+    h.Q(c => { c.moveTo(21, -20); c.lineTo(28, -20); c.moveTo(28, -20); c.lineTo(31, -23); c.moveTo(28, -20); c.lineTo(31, -17); }, '#E84A6A', 1.4);
+    [[-22, 28], [-8, 27], [6, 28], [-30, 30]].forEach(([x, y]) => h.P([[x - 3, y], [x, y - 9], [x + 3, y]], '#9A5AE0'));
+    [[-6, -16], [-4, -24], [4, -30]].forEach(([x, y]) => h.P([[x - 2.5, y + 2], [x, y - 7], [x + 2.5, y + 2]], '#9A5AE0'));
+  },
+};
+Object.assign(MODELS, HUS_MODELS);
+for (const k of ['candyunicorn', 'rainbowpegasus', 'gumdrophydra', 'infernohydra', 'spectrumserpent', 'stormserpent', 'obsidianserpent']) delete VAR[k];
+Object.entries({ eternalkirin: 'kirinbase', goldpegasus: 'goldpegbase', shadowunicorn: 'shadowunibase', eternalsprinkleunicorn: 'babyunibase', eternalghostunicorn: 'grazeunibase',
+  eternalprismunicorn: 'alicornbase', divinehydra: 'divinehydrabase', titanhydra: 'titanhydrabase', eternalhydra: 'eternalhydrabase' }).forEach(([k, b]) => { if (VAR[k]) VAR[k].base = b; });
 function rawModelImg(key) {
   if (!rawModelCache[key]) {
     const c = document.createElement('canvas'); c.width = c.height = 192;
