@@ -3907,7 +3907,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 204;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 205;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -7090,7 +7090,7 @@ for (const k of ['lavaphoenix', 'thunderbird', 'miragecobra', 'candycanesnake'])
 Object.entries({ halophoenix: 'halophxbase', radiantphoenix: 'radiantphxbase', eternalphoenix: 'eternalphxbase', shadowstorm: 'stormbirdbase', shadowcobra: 'basketsnake', oceansovereign: 'sovereignbase' }).forEach(([k, b]) => { if (VAR[k]) VAR[k].base = b; });
 if (VAR.shadowstorm) Object.assign(VAR.shadowstorm, { to: 268, sat: .45, dim: .6 });
 // every wolf looks like a wolf and every cat looks like a cat
-// a real wolf shape: long snout, tall pointed ears, a fluffy neck ruff and a big bushy tail
+// a real wolf shape: long snout, tall pointed ears and a big bushy tail
 function wolfShape(h, o) {
   const B = o.body, D = o.dark, L = o.belly, howl = o.howl;
   h.B(c => { c.moveTo(-22, 2); c.quadraticCurveTo(-44, 0, -50, 18); c.quadraticCurveTo(-40, 14, -36, 20); c.quadraticCurveTo(-34, 10, -22, 10); }, o.tail || B);
@@ -7101,13 +7101,11 @@ function wolfShape(h, o) {
   [[-20, 39], [-13, 40], [14, 39], [20, 40]].forEach(([x, y]) => h.E(x, y, 3.8, 2.2, 0, D));
   if (howl) {
     h.B(c => { c.moveTo(10, 2); c.quadraticCurveTo(14, -14, 20, -20); c.lineTo(28, -14); c.quadraticCurveTo(24, -4, 22, 8); }, B);
-    [[12, 2], [16, -4], [20, -10]].forEach(([x, y]) => h.P([[x, y], [x + 8, y + 2], [x + 3, y + 6]], L));
     h.P([[14, -24], [12, -38], [22, -28]], B); h.PF([[15, -26], [14, -34], [19, -28]], '#C8A0A0');
     h.C(22, -22, 11, B); h.P([[22, -30], [38, -44], [45, -36], [30, -16]], B); h.F(36, -32, 6, 3, -0.8, L);
     h.dot(41, -41, 2.4, '#2B2219'); h.arc(24, -24, 2.2, 3.3, 6.1, 1.8); h.line([[32, -26], [36, -30]], '#2B2219', 1.4);
   } else {
     h.B(c => { c.moveTo(10, 4); c.quadraticCurveTo(14, -8, 22, -10); c.lineTo(30, -2); c.quadraticCurveTo(24, 6, 22, 12); }, B);
-    [[10, 4], [14, -2], [19, -6]].forEach(([x, y]) => h.P([[x, y], [x + 8, y + 3], [x + 2, y + 7]], L));
     h.P([[16, -18], [16, -34], [24, -22]], B); h.P([[26, -22], [32, -35], [34, -18]], B); h.PF([[18, -21], [18, -29], [22, -22]], '#C8A0A0');
     h.C(25, -12, 11, B); h.P([[30, -16], [48, -9], [46, -1], [30, -2]], B); h.F(39, -3, 7, 2.6, 0, L);
     h.dot(47, -9, 2.4, '#2B2219'); h.eye(27, -14, 2.6); h.brow(22, -19, 31, -17); h.line([[34, -2], [44, -1]], '#2B2219', 1.4);
