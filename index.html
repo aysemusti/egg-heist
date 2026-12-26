@@ -638,7 +638,7 @@ const BIOMES = [
   { name: 'Alien Planet', req: 0, hard: 60e6, mult: 1e12, portal: '#4AF07A', egg: '#C8F8D0', frame: '#1A0E2A', pal: { g: '#3A2A5A', p: '#33244F', p2: '#46346A' },
     obs: { n: 14, kinds: [['alienplant', 22, 30], ['ufo', 30, 38], ['crystal', 24, 34]] }, guard: { name: 'Alien Queen', m: 'g-alienqueen', speed: 5600, see: 300, seeCarry: 460 }, nests: [[1200, 250], [1200, 650]] },
   // a calm pink garden of cherry trees, guarded by the Oni Tiger: even harder than the Alien Planet
-  { name: 'Cherry Blossom', req: 0, hard: 150e6, mult: 4e12, portal: '#FF9AC8', egg: '#FFE4EE', frame: '#6A2A44', pal: { g: '#E7B3C6', p: '#DFA6BB', p2: '#EEC2D2' },
+  { name: 'Cherry Blossom', req: 0, hard: 150e6, mult: 4e12, portal: '#FF9AC8', egg: '#FFE4EE', frame: '#6A2A44', pal: { g: '#7FB86A', p: '#74AE60', p2: '#8CC476' },
     obs: { n: 14, kinds: [['sakuratree', 30, 44], ['lantern', 18, 24], ['koipond', 34, 50]] }, guard: { name: 'Oni Tiger', m: 'g-onitiger', speed: 5800, see: 310, seeCarry: 470 }, nests: [[1200, 250], [1200, 650]] },
 ];
 // the fishing lake in the Alien Planet (in the biome's own coordinates)
@@ -3907,7 +3907,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 203;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 204;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -7089,6 +7089,113 @@ Object.assign(MODELS, PH_MODELS);
 for (const k of ['lavaphoenix', 'thunderbird', 'miragecobra', 'candycanesnake']) delete VAR[k];
 Object.entries({ halophoenix: 'halophxbase', radiantphoenix: 'radiantphxbase', eternalphoenix: 'eternalphxbase', shadowstorm: 'stormbirdbase', shadowcobra: 'basketsnake', oceansovereign: 'sovereignbase' }).forEach(([k, b]) => { if (VAR[k]) VAR[k].base = b; });
 if (VAR.shadowstorm) Object.assign(VAR.shadowstorm, { to: 268, sat: .45, dim: .6 });
+// every wolf looks like a wolf and every cat looks like a cat
+// a real wolf shape: long snout, tall pointed ears, a fluffy neck ruff and a big bushy tail
+function wolfShape(h, o) {
+  const B = o.body, D = o.dark, L = o.belly, howl = o.howl;
+  h.B(c => { c.moveTo(-22, 2); c.quadraticCurveTo(-44, 0, -50, 18); c.quadraticCurveTo(-40, 14, -36, 20); c.quadraticCurveTo(-34, 10, -22, 10); }, o.tail || B);
+  if (o.tailTip) h.P([[-50, 18], [-46, 12], [-42, 17]], o.tailTip);
+  h.L([[-18, 14], [-20, 38]], D, 6); h.L([[12, 14], [14, 38]], D, 6);
+  h.E(-4, 8, 25, 12, 0, B); h.F(-2, 15, 17, 4.5, 0, L);
+  h.L([[-12, 16], [-13, 39]], B, 6); h.L([[18, 14], [20, 39]], B, 6);
+  [[-20, 39], [-13, 40], [14, 39], [20, 40]].forEach(([x, y]) => h.E(x, y, 3.8, 2.2, 0, D));
+  if (howl) {
+    h.B(c => { c.moveTo(10, 2); c.quadraticCurveTo(14, -14, 20, -20); c.lineTo(28, -14); c.quadraticCurveTo(24, -4, 22, 8); }, B);
+    [[12, 2], [16, -4], [20, -10]].forEach(([x, y]) => h.P([[x, y], [x + 8, y + 2], [x + 3, y + 6]], L));
+    h.P([[14, -24], [12, -38], [22, -28]], B); h.PF([[15, -26], [14, -34], [19, -28]], '#C8A0A0');
+    h.C(22, -22, 11, B); h.P([[22, -30], [38, -44], [45, -36], [30, -16]], B); h.F(36, -32, 6, 3, -0.8, L);
+    h.dot(41, -41, 2.4, '#2B2219'); h.arc(24, -24, 2.2, 3.3, 6.1, 1.8); h.line([[32, -26], [36, -30]], '#2B2219', 1.4);
+  } else {
+    h.B(c => { c.moveTo(10, 4); c.quadraticCurveTo(14, -8, 22, -10); c.lineTo(30, -2); c.quadraticCurveTo(24, 6, 22, 12); }, B);
+    [[10, 4], [14, -2], [19, -6]].forEach(([x, y]) => h.P([[x, y], [x + 8, y + 3], [x + 2, y + 7]], L));
+    h.P([[16, -18], [16, -34], [24, -22]], B); h.P([[26, -22], [32, -35], [34, -18]], B); h.PF([[18, -21], [18, -29], [22, -22]], '#C8A0A0');
+    h.C(25, -12, 11, B); h.P([[30, -16], [48, -9], [46, -1], [30, -2]], B); h.F(39, -3, 7, 2.6, 0, L);
+    h.dot(47, -9, 2.4, '#2B2219'); h.eye(27, -14, 2.6); h.brow(22, -19, 31, -17); h.line([[34, -2], [44, -1]], '#2B2219', 1.4);
+  }
+}
+// a real cat shape: round head, short face, triangle ears, whiskers and a long thin tail curling up
+function catShape(h, o) {
+  const B = o.body, D = o.dark, L = o.belly, sit = o.sit;
+  if (sit) {
+    h.Q(c => { c.moveTo(-10, 34); c.quadraticCurveTo(-34, 36, -32, 20); c.quadraticCurveTo(-30, 12, -24, 14); }, o.tail || B, 4.5);
+    h.E(-6, 28, 13, 11, 0, D); h.E(0, 18, 12, 18, 0, B); h.F(3, 22, 6, 11, 0, L);
+    h.L([[4, 24], [5, 39]], B, 5); h.L([[10, 24], [11, 39]], B, 5); [[5, 40], [11, 40]].forEach(([x, y]) => h.E(x, y, 3.4, 2, 0, L));
+    var hx = 6, hy = -8;
+  } else {
+    h.Q(c => { c.moveTo(-24, 10); c.quadraticCurveTo(-46, 6, -40, -14); c.quadraticCurveTo(-38, -20, -32, -18); }, o.tail || B, 4.5);
+    [[-18, D], [-8, B], [8, D], [16, B]].forEach(([x, col]) => h.L([[x, 18], [x, 38]], col, 5));
+    [[-18, 39], [-8, 39], [8, 39], [16, 39]].forEach(([x, y]) => h.E(x, y, 3.2, 2, 0, L));
+    h.E(-4, 12, 22, 11, 0, B); h.F(-2, 18, 14, 3.5, 0, L);
+    var hx = 18, hy = -4;
+  }
+  if (o.stripes) [-14, -6, 2].forEach(x => !sit && h.line([[x, 3], [x - 2, 10]], o.stripes, 2.5));
+  h.P([[hx - 10, hy - 6], [hx - 9, hy - 22], [hx - 2, hy - 10]], B); h.P([[hx + 2, hy - 10], [hx + 8, hy - 22], [hx + 10, hy - 6]], B);
+  h.PF([[hx - 8.5, hy - 9], [hx - 8, hy - 18], [hx - 4, hy - 11]], o.ear || '#FFB3C6'); h.PF([[hx + 4, hy - 11], [hx + 7.5, hy - 18], [hx + 8.5, hy - 9]], o.ear || '#FFB3C6');
+  h.C(hx, hy + 2, 12, B); h.F(hx + 1, hy + 7, 7, 4.5, 0, L);
+  const E = o.eye || '#7FD068';
+  if (o.three) { [[hx - 5, hy], [hx + 5, hy], [hx, hy - 6]].forEach(([x, y]) => { h.C(x, y, 2.8, E); h.F(x, y, .8, 2.2, 0, '#1E1A16'); }); }
+  else { h.C(hx - 4.5, hy, 3.4, E); h.C(hx + 4.5, hy, 3.4, E); h.F(hx - 4.5, hy, 1, 2.8, 0, '#1E1A16'); h.F(hx + 4.5, hy, 1, 2.8, 0, '#1E1A16'); }
+  h.P([[hx - 1.6, hy + 5], [hx + 1.6, hy + 5], [hx, hy + 7]], '#FF9BB3');
+  h.arc(hx - 1.6, hy + 8, 1.6, 0, Math.PI, 1.2); h.arc(hx + 1.6, hy + 8, 1.6, 0, Math.PI, 1.2);
+  const W = o.whisk || '#8A8A9A';
+  [[-1, 6], [1, 9]].forEach(([d, y]) => { h.line([[hx + 6, hy + y - 2], [hx + 15, hy + y - 3 + d * 2]], W, 1); h.line([[hx - 6, hy + y - 2], [hx - 15, hy + y - 3 + d * 2]], W, 1); });
+  return [hx, hy];
+}
+const WC_MODELS = {
+  wolf: (h) => wolfShape(h, { body: '#8A8E96', dark: '#6E727A', belly: '#D8DCE2' }),
+  emberwolf: (h) => {
+    wolfShape(h, { body: '#3A2A2A', dark: '#2A1E1E', belly: '#FF9A2A', tail: '#3A2A2A', tailTip: '#FF7A1A' });
+    [[16, -36], [30, -38], [-48, 10]].forEach(([x, y]) => h.P([[x - 3, y + 4], [x, y - 5], [x + 3, y + 4]], '#FF7A1A'));
+    h.line([[-14, 2], [-8, 8], [-12, 12]], '#FF9A2A', 2); h.line([[2, 0], [6, 8]], '#FF9A2A', 2);
+  },
+  thunderwolf: (h) => {
+    wolfShape(h, { body: '#4A5A7A', dark: '#36425A', belly: '#BFD4F0', howl: true });
+    h.L([[-20, 0], [-12, 6], [-6, 2], [2, 8]], '#FFE066', 2.5);
+    [[-38, -16], [44, -20]].forEach(([x, y]) => h.P([[x, y], [x + 5, y], [x + 1, y + 7], [x + 6, y + 7], [x - 2, y + 18], [x + 1, y + 9], [x - 4, y + 9]], '#FFE066'));
+  },
+  martianwolf: (h) => {
+    wolfShape(h, { body: '#5FD068', dark: '#3FA84A', belly: '#D8FFDC' });
+    h.line([[22, -22], [18, -40]], '#2B2219', 1.4); h.line([[30, -22], [36, -40]], '#2B2219', 1.4);
+    h.C(18, -41, 2.6, '#C88AFF'); h.C(36, -41, 2.6, '#C88AFF');
+    [[-14, 4], [-4, 6], [6, 2]].forEach(([x, y]) => h.dot(x, y, 2, '#3FA84A'));
+  },
+  blossomwolf: (h) => {
+    wolfShape(h, { body: '#F4E4EC', dark: '#DCC4D0', belly: '#FFFFFF' });
+    [[-30, -4], [-40, 6], [8, -30], [-12, -10], [48, -24]].forEach(([x, y], k) => h.F(x, y, 3.2, 2, k, k % 2 ? '#FF9AC8' : '#FFC4DA'));
+    h.C(20, -30, 3.2, '#FF8AB8'); h.dot(20, -30, 1.2, '#FFE066');
+  },
+  elfcat: (h) => {
+    const [hx, hy] = catShape(h, { body: '#FFFFFF', dark: '#E4E4EC', belly: '#FFF4F8', eye: '#5FB04A' });
+    h.B(c => { c.moveTo(hx - 12, hy - 8); c.quadraticCurveTo(hx - 4, hy - 30, hx + 16, hy - 26); c.quadraticCurveTo(hx + 6, hy - 18, hx + 12, hy - 8); }, '#2FA35A');
+    h.E(hx, hy - 8, 13, 3, 0, '#E8402C'); h.C(hx + 17, hy - 26, 3, '#FFD23F');
+    h.L([[-14, 6], [-2, 6]], '#E8402C', 3);
+  },
+  giftcat: (h) => {
+    h.P([[-46, 22], [-22, 22], [-22, 40], [-46, 40]], '#E8402C'); h.P([[-48, 17], [-20, 17], [-20, 23], [-48, 23]], '#FF5A4A');
+    h.line([[-34, 17], [-34, 40]], '#FFD23F', 4); h.line([[-46, 31], [-22, 31]], '#FFD23F', 3); h.E(-38, 14, 4, 3, -0.5, '#FFD23F'); h.E(-30, 14, 4, 3, 0.5, '#FFD23F');
+    const [hx, hy] = catShape(h, { body: '#FFF4E6', dark: '#F0DEC8', belly: '#FFFFFF', eye: '#3B95F0', sit: true, stripes: null });
+    h.P([[hx - 2, hy - 14], [hx - 10, hy - 20], [hx - 10, hy - 10]], '#FFD23F'); h.P([[hx - 2, hy - 14], [hx + 6, hy - 20], [hx + 6, hy - 10]], '#FFD23F'); h.C(hx - 2, hy - 14, 2.4, '#FFB13B');
+  },
+  templecat: (h) => {
+    h.P([[-20, 34], [26, 34], [28, 42], [-22, 42]], '#C8A860');
+    const [hx, hy] = catShape(h, { body: '#E8C878', dark: '#C8A458', belly: '#F8E4B0', eye: '#3FC8E8', sit: true, whisk: '#8A6A30' });
+    h.E(hx, hy + 13, 9, 3, 0, '#3B95F0'); [-5, 0, 5].forEach(d => h.dot(hx + d, hy + 14, 1.2, '#FFD23F'));
+    h.line([[hx - 9, hy - 2], [hx - 13, hy + 1]], '#2B2219', 1.4); h.line([[hx + 9, hy - 2], [hx + 13, hy + 1]], '#2B2219', 1.4);
+    h.C(hx + 9, hy - 2, 1.6, '#FFD23F');
+  },
+  zorpcat: (h) => {
+    const [hx, hy] = catShape(h, { body: '#8AE07A', dark: '#6AC05A', belly: '#D8FFD0', eye: '#C88AFF', three: true, ear: '#C88AFF' });
+    h.line([[hx, hy - 10], [hx + 2, hy - 22]], '#2B2219', 1.3); h.C(hx + 2, hy - 23, 2.4, '#C88AFF');
+    [[-14, 6], [-2, 8], [-8, 14]].forEach(([x, y]) => h.dot(x, y, 2, '#6AC05A'));
+  },
+  nightblossomcat: (h) => {
+    const [hx, hy] = catShape(h, { body: '#3A2A4A', dark: '#2A1E36', belly: '#5A4A6A', eye: '#FF8AC8', sit: true, whisk: '#B8A8C8', ear: '#FF8AC8' });
+    [[hx - 9, hy - 14, 3.2], [hx - 4, hy - 16, 2.4]].forEach(([x, y, r]) => { for (let k = 0; k < 5; k++) { const a = k * 1.256; h.F(x + Math.cos(a) * r * .6, y + Math.sin(a) * r * .6, r * .55, r * .35, a, '#FFC4DA'); } h.dot(x, y, r * .25, '#FFE066'); });
+    [[-30, 0], [26, 18], [-20, -16]].forEach(([x, y]) => h.F(x, y, 3, 1.8, x, '#FF9AC8'));
+  },
+};
+Object.assign(MODELS, WC_MODELS);
+for (const k of ['emberwolf', 'thunderwolf', 'martianwolf', 'blossomwolf', 'elfcat', 'giftcat', 'templecat', 'zorpcat', 'nightblossomcat']) delete VAR[k];
 function rawModelImg(key) {
   if (!rawModelCache[key]) {
     const c = document.createElement('canvas'); c.width = c.height = 192;
