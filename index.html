@@ -3907,7 +3907,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 205;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 206;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -4521,7 +4521,159 @@ const COS_CATS = [['shirt', 'Shirts'], ['hat', 'Hats'], ['back', 'On your back']
 const cosItem = (cat, id) => (COS[cat] || []).find(i => i.id === id) || null;
 const cosOwned = (cat, id) => { const it = cosItem(cat, id); return !!it && (it.price === 0 || G.cos.own.includes(cat + ':' + id)); };
 const myLook = () => ({ shirt: G.cos.shirt, hat: G.cos.hat, back: G.cos.back, tone: G.cos.tone, batType: G.bat || 'wood' });
+// ---------- lots more cosmetics: shirts with patterns, hats, back items, trails and skins ----------
+const COS_MORE = (() => {
+  const shirt = [], hat = [], back = [], trail = [], tone = [];
+  const p = (i, a, b) => Math.round(a * Math.pow(b / a, i)), steps = (n, a, b) => k => p(n > 1 ? k / (n - 1) : 0, a, b);
+  // shirts: colours and patterns
+  const SH = [['red', 'Red', '#E8402C'], ['yellow', 'Yellow', '#F2C230'], ['teal', 'Teal', '#2FB8A8'], ['navy', 'Navy', '#2A3A7A'], ['white', 'White', '#F4F4F4'], ['brown', 'Brown', '#8A5A35'], ['lime', 'Lime', '#8CE03A'], ['sky', 'Sky blue', '#7FC8F0']];
+  const PATS = [['stripes', 'striped'], ['dots', 'polka dot'], ['stars', 'star'], ['hearts', 'heart'], ['zigzag', 'zigzag'], ['checker', 'checkered'], ['flames', 'flame'], ['bolt', 'lightning']];
+  const PC = ['#FFFFFF', '#FFE066', '#FF7AB8', '#3B95F0', '#2B2B33', '#E8402C', '#8A5CF0', '#3DBB5C'];
+  const shPrice = steps(SH.length + PATS.length * 3, 500, 8e11); let si = 0;
+  SH.forEach(([id, n, c]) => shirt.push({ id: 'sh-' + id, name: n + ' shirt', price: shPrice(si++), c }));
+  PATS.forEach(([pt, pn], k) => [0, 1, 2].forEach(j => { const base = SH[(k * 3 + j) % SH.length], c2 = PC[(k + j * 3 + 1) % PC.length] === base[2] ? '#FFFFFF' : PC[(k + j * 3 + 1) % PC.length];
+    shirt.push({ id: 'sh-' + pt + j, name: `${base[1]} ${pn} shirt`, price: shPrice(si++), c: base[2], pat: pt, c2 }); }));
+  shirt.push({ id: 'sh-galaxy', name: 'Galaxy shirt', price: 2e12, c: '#1E1650', pat: 'galaxy', c2: '#FFFFFF' }, { id: 'sh-sakura', name: 'Cherry blossom shirt', price: 3e12, c: '#FFD6E6', pat: 'flowers', c2: '#FF7AB8' });
+  // hats
+  const H = [
+    ['cap', 'Red cap', '#E8402C'], ['cap', 'Green cap', '#3DBB5C'], ['cap', 'Pink cap', '#FF7AB8'], ['cap', 'Black cap', '#2B2B33'],
+    ['beanie', 'Blue beanie', '#3B95F0', '#FFFFFF'], ['beanie', 'Purple beanie', '#8A5CF0', '#FFE066'], ['beanie', 'Orange beanie', '#FF7A3D', '#FFFFFF'],
+    ['bow', 'Pink bow', '#FF7AB8'], ['bow', 'Red bow', '#E8402C'], ['band', 'Ninja headband', '#E8402C'], ['band', 'Blue headband', '#3B95F0'],
+    ['catears', 'Cat ears', '#2B2B33', '#FF9BB3'], ['bearears', 'Bear ears', '#8A5A35', '#D8A878'], ['foxears', 'Fox ears', '#FF7A3D', '#FFFFFF'],
+    ['party', 'Blue party hat', '#3B95F0', '#FFE066'], ['party', 'Green party hat', '#3DBB5C', '#FF7AB8'], ['chef', 'Chef hat', '#FFFFFF'],
+    ['headphones', 'Headphones', '#2B2B33', '#FF3FD0'], ['headphones', 'Gold headphones', '#F2C230', '#FFFFFF'], ['flowercrown', 'Flower crown', '#FF7AB8', '#FFE066'],
+    ['flowercrown', 'Daisy crown', '#FFFFFF', '#FFD23F'], ['cowboy', 'Black cowboy hat', '#2B2B33'], ['cowboy', 'White cowboy hat', '#F0E8D8'],
+    ['propeller', 'Propeller cap', '#3B95F0', '#E8402C'], ['grad', 'Graduation cap', '#2B2B33', '#FFD23F'], ['pirate', 'Pirate hat', '#2B2B33', '#FFFFFF'],
+    ['witch', 'Witch hat', '#3A2A5A', '#8CE03A'], ['wizard2', 'Red wizard hat', '#C8302A', '#FFE066'], ['mushroom', 'Mushroom hat', '#E8402C', '#FFFFFF'],
+    ['pumpkin', 'Pumpkin head', '#FF8A2A', '#3DBB5C'], ['horns', 'Devil horns', '#C8201E'], ['unihorn', 'Unicorn horn', '#FFD8F0', '#FFE066'],
+    ['star', 'Star clip', '#FFD23F'], ['tiara', 'Tiara', '#E8E8F0', '#FF7AB8'], ['helmet', 'Knight helmet', '#9AA3AD', '#E8402C'], ['space', 'Space helmet', '#FFFFFF', '#8FD8FF'],
+    ['sombrero', 'Sombrero', '#E8C060', '#E8402C'], ['tophat2', 'White top hat', '#F4F4F4', '#3B95F0'], ['crown2', 'Diamond crown', '#C8F0FF', '#3FD8E8'], ['halo2', 'Rainbow halo', 'rainbow'],
+  ];
+  const hPrice = steps(H.length, 800, 9e11);
+  H.forEach(([t, n, c, c2], k) => hat.push({ id: 'h-' + k, name: n, price: hPrice(k), t, c, c2 }));
+  // things on your back
+  const B = [
+    ['pack', 'Red backpack', '#E8402C', '#A82A1E'], ['pack', 'Pink backpack', '#FF7AB8', '#C84A88'], ['pack', 'Green backpack', '#3DBB5C', '#2A8A40'],
+    ['cape', 'Blue cape', '#3B95F0', '#2A6AB8'], ['cape', 'Purple cape', '#8A5CF0', '#6A3AC8'], ['cape', 'Black cape', '#2B2B33', '#C8201E'], ['cape', 'Gold cape', '#F2C230', '#C8961A'],
+    ['butterfly', 'Butterfly wings', '#FF7AB8', '#FFE066'], ['butterfly', 'Blue butterfly wings', '#3B95F0', '#BFE6FF'], ['bat', 'Bat wings', '#3A2A4A'], ['fairy', 'Fairy wings', '#BFF4FF'],
+    ['dragonw', 'Dragon wings', '#C8302A', '#FFB13B'], ['dragonw', 'Green dragon wings', '#3DBB5C', '#C8F07A'], ['feather', 'Black wings', '#2B2B33', '#4A4A55'], ['feather', 'Pink wings', '#FFB3D9', '#FFFFFF'],
+    ['shell', 'Turtle shell', '#5FA040', '#3A7028'], ['sword', 'Sword', '#C8D0D8', '#8A5A35'], ['guitar', 'Guitar', '#E8402C', '#2B2B33'], ['balloon', 'Red balloon', '#E8402C'],
+    ['balloon', 'Blue balloon', '#3B95F0'], ['shield', 'Shield', '#3B95F0', '#FFD23F'], ['jet', 'Rocket pack', '#E8402C', '#FFFFFF'], ['tail', 'Fox tail', '#FF7A3D', '#FFFFFF'], ['tail', 'Cat tail', '#2B2B33', '#2B2B33'],
+  ];
+  const bPrice = steps(B.length, 3000, 9e11);
+  B.forEach(([t, n, c, c2], k) => back.push({ id: 'b-' + k, name: n, price: bPrice(k), t, c, c2 }));
+  // trails
+  const T = [
+    ['Bubble trail', ['#BFF4FF', '#FFFFFF'], 'ring', -40], ['Star trail', ['#FFD23F', '#FFFFFF'], 'star', 0], ['Gold star trail', ['#F2C230'], 'star', -10],
+    ['Pink heart trail', ['#FF7AB8', '#FFB3D9'], 'heart', -20], ['Music trail', ['#2B2B33', '#8A5CF0'], 'note', -30], ['Leaf trail', ['#5FB04A', '#8CE03A', '#C8A040'], 'leaf', 40],
+    ['Petal trail', ['#FFB3D9', '#FFFFFF', '#FF7AB8'], 'leaf', 30], ['Confetti trail', ['#E8402C', '#FFD23F', '#3B95F0', '#3DBB5C', '#FF7AB8'], 'sq', 120], ['Ice trail', ['#BFEFFF', '#7FCBFF'], 'sq', 20],
+    ['Smoke trail', ['#9AA0AA', '#C8CCD2'], 'dot', -50], ['Lava trail', ['#FF7A1A', '#E8402C', '#FFD23F'], 'dot', 80], ['Slime trail', ['#8CE03A', '#5FD068'], 'dot', 100],
+    ['Coin trail', ['#FFD23F', '#F2B418'], 'ring', 60], ['Gem trail', ['#3FD8E8', '#FF3FD0', '#8A5CF0'], 'sq', 0], ['Lightning trail', ['#FFE066', '#FFFFFF'], 'spark', 0],
+    ['Ghost trail', ['rgba(255,255,255,.8)', 'rgba(200,210,240,.8)'], 'dot', -60], ['Candy trail', ['#FF7AB8', '#FFFFFF', '#8FD8FF'], 'heart', 20], ['Galaxy trail', ['#8A5CF0', '#3B95F0', '#FFFFFF'], 'star', -20],
+  ];
+  const tPrice = steps(T.length, 5e4, 9e11);
+  T.forEach(([n, cols, sh, g], k) => trail.push({ id: 't-' + k, name: n, price: tPrice(k), cols, sh, g }));
+  // fun skin colours
+  [['Blue skin', '#7FB8F0'], ['Purple skin', '#B08AE8'], ['Pink skin', '#FFB3D9'], ['Gold skin', '#F2C230'], ['Zombie skin', '#9AC88A'], ['Ghost skin', '#E8ECF4'],
+   ['Orange skin', '#FFA860'], ['Red skin', '#E87070'], ['Robot skin', '#A8B0B8'], ['Rainbow skin', 'rainbow']].forEach(([n, c], k) => tone.push({ id: 'tn-' + k, name: n, price: p(k / 9, 1e5, 5e11), c }));
+  return { shirt, hat, back, trail, tone };
+})();
+for (const k in COS_MORE) COS[k].push(...COS_MORE[k]);
+// patterns drawn on top of a shirt
+function drawShirtPat(c, it, t) {
+  c.save(); roundRect(c, -12, -32, 24, 24, 8); c.clip(); c.fillStyle = it.c2; c.strokeStyle = it.c2;
+  const star = (x, y, r) => { c.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? r * .45 : r, a = k * Math.PI / 5 - Math.PI / 2; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fill(); };
+  const heart = (x, y, r) => { c.beginPath(); c.moveTo(x, y + r); c.bezierCurveTo(x - r * 1.6, y - r * .2, x - r * .6, y - r * 1.4, x, y - r * .4); c.bezierCurveTo(x + r * .6, y - r * 1.4, x + r * 1.6, y - r * .2, x, y + r); c.fill(); };
+  if (it.pat === 'stripes') for (let y = -30; y < -8; y += 6) c.fillRect(-12, y, 24, 3);
+  else if (it.pat === 'dots') for (let y = -29; y < -8; y += 6) for (let x = -10 + (y % 12 ? 3 : 0); x < 12; x += 6) { c.beginPath(); c.arc(x, y, 1.6, 0, 7); c.fill(); }
+  else if (it.pat === 'stars') [[-6, -26], [5, -22], [-4, -14], [7, -12]].forEach(([x, y]) => star(x, y, 3));
+  else if (it.pat === 'hearts') [[-6, -25], [5, -21], [-3, -14], [7, -12]].forEach(([x, y]) => heart(x, y, 2.6));
+  else if (it.pat === 'zigzag') { c.lineWidth = 2.5; for (const y of [-26, -17]) { c.beginPath(); for (let x = -12; x <= 12; x += 4) c.lineTo(x, y + ((x / 4) % 2 ? 3 : 0)); c.stroke(); } }
+  else if (it.pat === 'checker') for (let y = -32; y < -8; y += 5) for (let x = -12; x < 12; x += 5) if (((x + y) / 5) % 2 === 0) c.fillRect(x, y, 5, 5);
+  else if (it.pat === 'flames') { c.beginPath(); c.moveTo(-12, -8); for (let x = -12; x <= 12; x += 6) { c.quadraticCurveTo(x + 1, -18, x + 3, -22); c.quadraticCurveTo(x + 4, -14, x + 6, -8); } c.closePath(); c.fill(); }
+  else if (it.pat === 'bolt') { c.beginPath(); c.moveTo(2, -32); c.lineTo(-5, -20); c.lineTo(1, -20); c.lineTo(-3, -8); c.lineTo(6, -23); c.lineTo(0, -23); c.lineTo(5, -32); c.closePath(); c.fill(); }
+  else if (it.pat === 'galaxy') { [[-6, -26], [5, -24], [-2, -18], [7, -14], [-8, -12], [2, -11]].forEach(([x, y], k) => { c.globalAlpha = .5 + .5 * Math.sin(t * 4 + k); c.beginPath(); c.arc(x, y, k % 2 ? 1 : 1.5, 0, 7); c.fill(); }); c.globalAlpha = 1; c.fillStyle = 'rgba(140,90,240,.5)'; c.beginPath(); c.ellipse(0, -20, 10, 3, -.4, 0, 7); c.fill(); }
+  else if (it.pat === 'flowers') [[-6, -25], [5, -20], [-3, -13]].forEach(([x, y]) => { for (let k = 0; k < 5; k++) { const a = k * 1.256; c.beginPath(); c.arc(x + Math.cos(a) * 2, y + Math.sin(a) * 2, 1.6, 0, 7); c.fill(); } c.fillStyle = '#FFE066'; c.beginPath(); c.arc(x, y, 1, 0, 7); c.fill(); c.fillStyle = it.c2; });
+  c.restore();
+}
+// hats made from a type and colours
+function drawHatT(c, it) {
+  const C1 = it.c === 'rainbow' ? `hsl(${(performance.now() / 8) % 360},90%,62%)` : it.c, C2 = it.c2 || '#FFFFFF';
+  const hair = () => { c.fillStyle = '#5A3A22'; c.beginPath(); c.arc(0, -44, 12.5, Math.PI, 0); c.fill(); };
+  const fill = (col, fn) => { c.fillStyle = col; c.beginPath(); fn(); c.fill(); };
+  const T = it.t;
+  if (T === 'cap') { fill(C1, () => c.arc(0, -44, 12.5, Math.PI, 0)); c.fillRect(2, -46, 15, 4); return; }
+  if (T === 'pumpkin') { fill(C1, () => c.ellipse(0, -44, 15, 13, 0, 0, 7)); c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-5, -56); c.lineTo(-5, -32); c.moveTo(5, -56); c.lineTo(5, -32); c.stroke();
+    fill('#2B2219', () => { c.moveTo(-7, -46); c.lineTo(-3, -46); c.lineTo(-5, -50); }); fill('#2B2219', () => { c.moveTo(3, -46); c.lineTo(7, -46); c.lineTo(5, -50); }); fill('#2B2219', () => { c.moveTo(-6, -40); c.lineTo(6, -40); c.lineTo(0, -36); }); c.fillStyle = C2; c.fillRect(-1.5, -61, 3, 5); return; }
+  if (T === 'space') { hair(); c.fillStyle = 'rgba(190,230,255,.45)'; c.beginPath(); c.arc(0, -42, 17, 0, 7); c.fill(); c.strokeStyle = C1; c.lineWidth = 3; c.stroke(); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(-7, -50, 3, 5, -.5, 0, 7); c.fill(); return; }
+  hair();
+  if (T === 'beanie') { fill(C1, () => c.arc(0, -46, 13, Math.PI, 0)); c.fillStyle = C2; c.fillRect(-13.5, -49, 27, 5); fill(C2, () => c.arc(0, -60, 4.5, 0, 7)); }
+  else if (T === 'bow') { fill(C1, () => { c.moveTo(6, -54); c.lineTo(-2, -60); c.lineTo(-2, -48); }); fill(C1, () => { c.moveTo(6, -54); c.lineTo(14, -60); c.lineTo(14, -48); }); fill(C1, () => c.arc(6, -54, 2.6, 0, 7)); }
+  else if (T === 'band') { c.fillStyle = C1; c.fillRect(-13, -50, 26, 5); fill(C1, () => { c.moveTo(-12, -48); c.lineTo(-22, -52); c.lineTo(-20, -44); }); }
+  else if (T === 'catears' || T === 'foxears' || T === 'bearears') {
+    for (const sd of [-1, 1]) { if (T === 'bearears') { fill(C1, () => c.arc(sd * 9, -54, 5, 0, 7)); fill(C2, () => c.arc(sd * 9, -54, 2.6, 0, 7)); }
+      else { const hh = T === 'foxears' ? 16 : 12; fill(C1, () => { c.moveTo(sd * 3, -53); c.lineTo(sd * 10, -53 - hh); c.lineTo(sd * 13, -50); }); fill(C2, () => { c.moveTo(sd * 5, -54); c.lineTo(sd * 10, -50 - hh); c.lineTo(sd * 11.5, -52); }); } } }
+  else if (T === 'party') { fill(C1, () => { c.moveTo(-9, -50); c.lineTo(9, -50); c.lineTo(0, -74); }); c.strokeStyle = C2; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-6, -56); c.lineTo(6, -60); c.moveTo(-3, -64); c.lineTo(4, -66); c.stroke(); fill(C2, () => c.arc(0, -75, 3, 0, 7)); }
+  else if (T === 'chef') { c.fillStyle = C1; c.fillRect(-10, -60, 20, 10); [[-8, -64], [0, -68], [8, -64]].forEach(([x, y]) => fill(C1, () => c.arc(x, y, 7, 0, 7))); c.strokeStyle = 'rgba(0,0,0,.15)'; c.lineWidth = 1; c.strokeRect(-10, -56, 20, 6); }
+  else if (T === 'headphones') { c.strokeStyle = C1; c.lineWidth = 3.5; c.beginPath(); c.arc(0, -44, 14, Math.PI * 1.05, Math.PI * 1.95); c.stroke(); [-1, 1].forEach(sd => { fill(C1, () => c.ellipse(sd * 13, -42, 4, 6, 0, 0, 7)); fill(C2, () => c.ellipse(sd * 13, -42, 2, 3.5, 0, 0, 7)); }); }
+  else if (T === 'flowercrown') { [-10, -5, 0, 5, 10].forEach((x, k) => { const y = -52 - Math.cos(x / 10) * 2; for (let j = 0; j < 5; j++) { const a = j * 1.256; fill(k % 2 ? C2 : C1, () => c.arc(x + Math.cos(a) * 2.2, y + Math.sin(a) * 2.2, 1.8, 0, 7)); } fill(k % 2 ? C1 : C2, () => c.arc(x, y, 1.2, 0, 7)); }); }
+  else if (T === 'cowboy') { fill(C1, () => c.ellipse(0, -51, 20, 4.5, 0, 0, 7)); c.fillStyle = C1; roundRect(c, -9, -65, 18, 15, 5); c.fill(); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(-9, -55, 18, 3); }
+  else if (T === 'propeller') { fill(C1, () => c.arc(0, -46, 13, Math.PI, 0)); c.fillStyle = C2; c.fillRect(-1, -64, 2, 6); const a = performance.now() / 60; c.save(); c.translate(0, -64); c.scale(1, .35); c.rotate(a); fill(C2, () => c.ellipse(0, 0, 13, 3, 0, 0, 7)); fill('#FFD23F', () => c.ellipse(0, 0, 3, 13, 0, 0, 7)); c.restore(); }
+  else if (T === 'grad') { c.fillStyle = C1; c.fillRect(-9, -56, 18, 6); fill(C1, () => { c.moveTo(-18, -58); c.lineTo(0, -64); c.lineTo(18, -58); c.lineTo(0, -52); }); c.strokeStyle = C2; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -58); c.lineTo(12, -58); c.lineTo(12, -48); c.stroke(); fill(C2, () => c.arc(12, -47, 2, 0, 7)); }
+  else if (T === 'pirate') { fill(C1, () => { c.moveTo(-18, -50); c.quadraticCurveTo(-10, -70, 0, -62); c.quadraticCurveTo(10, -70, 18, -50); }); c.fillStyle = C2; c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.fillText('☠', 0, -54); }
+  else if (T === 'witch' || T === 'wizard2') { fill(C1, () => c.ellipse(0, -50, 17, 4, 0, 0, 7)); fill(C1, () => { c.moveTo(-11, -50); c.lineTo(11, -50); c.lineTo(T === 'witch' ? 10 : 3, -80); }); c.fillStyle = C2; if (T === 'witch') c.fillRect(-10, -55, 20, 3.5); else [[-3, -58], [3, -66], [2, -73]].forEach(([x, y]) => fill(C2, () => c.arc(x, y, 1.8, 0, 7))); }
+  else if (T === 'mushroom') { fill(C1, () => { c.arc(0, -50, 17, Math.PI, 0); }); [[-8, -56], [3, -60], [10, -53], [-2, -53]].forEach(([x, y]) => fill(C2, () => c.arc(x, y, 2.2, 0, 7))); }
+  else if (T === 'horns') { for (const sd of [-1, 1]) fill(C1, () => { c.moveTo(sd * 5, -53); c.quadraticCurveTo(sd * 12, -58, sd * 11, -66); c.lineTo(sd * 10, -54); }); }
+  else if (T === 'unihorn') { fill(C1, () => { c.moveTo(-4, -54); c.lineTo(2, -76); c.lineTo(5, -54); }); c.strokeStyle = C2; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-2, -60); c.lineTo(4, -62); c.moveTo(-1, -66); c.lineTo(3.5, -68); c.stroke(); }
+  else if (T === 'star') { c.fillStyle = C1; c.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? 2.4 : 6, a = k * Math.PI / 5 - Math.PI / 2; c.lineTo(7 + Math.cos(a) * rr, -54 + Math.sin(a) * rr); } c.closePath(); c.fill(); }
+  else if (T === 'tiara') { c.fillStyle = C1; c.beginPath(); [[-9, -52], [-6, -58], [-3, -54], [0, -62], [3, -54], [6, -58], [9, -52]].forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); fill(C2, () => c.arc(0, -57, 2, 0, 7)); }
+  else if (T === 'helmet') { fill(C1, () => c.arc(0, -44, 14, Math.PI, 0)); c.fillStyle = C1; c.fillRect(-14, -46, 28, 10); c.fillStyle = '#2B2219'; c.fillRect(-10, -44, 20, 2.5); fill(C2, () => { c.moveTo(-2, -58); c.quadraticCurveTo(-8, -72, 6, -74); c.quadraticCurveTo(2, -66, 2, -58); }); }
+  else if (T === 'sombrero') { fill(C1, () => c.ellipse(0, -51, 26, 6, 0, 0, 7)); fill(C1, () => { c.moveTo(-9, -52); c.quadraticCurveTo(-8, -70, 0, -70); c.quadraticCurveTo(8, -70, 9, -52); }); c.fillStyle = C2; c.fillRect(-9, -57, 18, 3); }
+  else if (T === 'tophat2') { fill(C1, () => c.ellipse(0, -52, 16, 3.5, 0, 0, 7)); c.fillStyle = C1; c.fillRect(-9, -76, 18, 24); c.fillStyle = C2; c.fillRect(-9, -58, 18, 4); }
+  else if (T === 'crown2') { c.fillStyle = C1; c.beginPath(); [[-11, -50], [-12, -64], [-6, -56], [0, -67], [6, -56], [12, -64], [11, -50]].forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); [-6, 0, 6].forEach(x => fill(C2, () => { c.moveTo(x, -57); c.lineTo(x + 2, -54); c.lineTo(x, -51); c.lineTo(x - 2, -54); })); }
+  else if (T === 'halo2') { c.save(); c.strokeStyle = C1; c.lineWidth = 3; c.shadowColor = C1; c.shadowBlur = 8; c.beginPath(); c.ellipse(0, -64, 12, 4, 0, 0, 7); c.stroke(); c.restore(); }
+}
+// things on your back made from a type and colours
+function drawBackT(c, it, step, moving, t) {
+  const C1 = it.c, C2 = it.c2 || it.c, T = it.t;
+  const fill = (col, fn) => { c.fillStyle = col; c.beginPath(); fn(); c.fill(); };
+  if (T === 'pack') { c.fillStyle = C1; roundRect(c, -21, -31, 10, 21, 3); c.fill(); c.fillStyle = C2; c.fillRect(-20, -22, 8, 4); }
+  else if (T === 'cape') { const sw = Math.sin(step) * 3; fill(C1, () => { c.moveTo(-11, -31); c.lineTo(11, -31); c.lineTo(15 + sw, -1); c.lineTo(-16 + sw, -1); }); c.fillStyle = C2; c.fillRect(-11, -32, 22, 3); }
+  else if (T === 'butterfly' || T === 'fairy') { const fl = Math.sin(t * 9) * .25; for (const sd of [-1, 1]) { c.save(); c.translate(sd * 6, -26); c.rotate(sd * (.3 - fl));
+      c.globalAlpha = T === 'fairy' ? .7 : 1; fill(C1, () => c.ellipse(sd * 11, -6, 11, 8, sd * .4, 0, 7)); fill(T === 'fairy' ? C1 : C2, () => c.ellipse(sd * 8, 7, 7, 5, -sd * .3, 0, 7));
+      if (T === 'butterfly') { fill(C2, () => c.arc(sd * 13, -7, 3, 0, 7)); } c.globalAlpha = 1; c.restore(); } }
+  else if (T === 'bat' || T === 'dragonw') { const fl = Math.sin(t * 7) * .2; for (const sd of [-1, 1]) { c.save(); c.translate(sd * 7, -27); c.rotate(sd * (.25 - fl));
+      fill(C1, () => { c.moveTo(0, 0); c.lineTo(sd * 22, -14); c.lineTo(sd * 20, -4); c.lineTo(sd * 26, 0); c.lineTo(sd * 18, 4); c.lineTo(sd * 20, 12); c.lineTo(0, 6); });
+      if (T === 'dragonw') { c.strokeStyle = C2; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, 2); c.lineTo(sd * 20, -4); c.moveTo(0, 3); c.lineTo(sd * 18, 4); c.stroke(); } c.restore(); } }
+  else if (T === 'feather') { const fl = Math.sin(t * 8) * .25; for (const sd of [-1, 1]) { c.save(); c.translate(sd * 9, -27); c.rotate(sd * (.55 - fl)); fill(C1, () => c.ellipse(sd * 13, 0, 15, 6.5, 0, 0, 7)); fill(C2, () => c.ellipse(sd * 9, 5, 10, 4.5, 0, 0, 7)); c.restore(); } }
+  else if (T === 'shell') { fill(C1, () => c.ellipse(-15, -20, 10, 14, 0, 0, 7)); c.strokeStyle = C2; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-15, -32); c.lineTo(-15, -8); c.moveTo(-24, -20); c.lineTo(-6, -20); c.stroke(); }
+  else if (T === 'sword') { c.save(); c.translate(-14, -20); c.rotate(-.6); c.fillStyle = C1; c.fillRect(-2, -26, 4, 26); fill(C1, () => { c.moveTo(-2, -26); c.lineTo(0, -31); c.lineTo(2, -26); }); c.fillStyle = '#FFD23F'; c.fillRect(-6, 0, 12, 3); c.fillStyle = C2; c.fillRect(-1.5, 3, 3, 8); c.restore(); }
+  else if (T === 'guitar') { c.save(); c.translate(-14, -18); c.rotate(-.5); fill(C1, () => c.ellipse(0, 6, 8, 9, 0, 0, 7)); fill(C1, () => c.ellipse(0, -6, 6, 6, 0, 0, 7)); fill(C2, () => c.arc(0, 2, 2.5, 0, 7)); c.fillStyle = '#8A5A35'; c.fillRect(-1.5, -26, 3, 20); c.restore(); }
+  else if (T === 'balloon') { const bob = Math.sin(t * 2) * 2; c.strokeStyle = '#8A8A8A'; c.lineWidth = 1; c.beginPath(); c.moveTo(-12, -20); c.quadraticCurveTo(-20, -40, -16, -58 + bob); c.stroke(); fill(C1, () => c.ellipse(-16, -66 + bob, 8, 10, 0, 0, 7)); fill('rgba(255,255,255,.5)', () => c.ellipse(-19, -69 + bob, 2, 3, -.4, 0, 7)); }
+  else if (T === 'shield') { fill(C1, () => { c.moveTo(-26, -32); c.lineTo(-8, -32); c.lineTo(-8, -18); c.quadraticCurveTo(-10, -8, -17, -4); c.quadraticCurveTo(-24, -8, -26, -18); }); fill(C2, () => { c.moveTo(-17, -28); c.lineTo(-13, -20); c.lineTo(-17, -12); c.lineTo(-21, -20); }); }
+  else if (T === 'jet') { c.fillStyle = C1; roundRect(c, -24, -34, 12, 22, 5); c.fill(); fill(C2, () => { c.moveTo(-24, -34); c.lineTo(-18, -42); c.lineTo(-12, -34); }); if (moving) { const f = 7 + Math.random() * 7; fill('#FF7A2A', () => { c.moveTo(-23, -12); c.lineTo(-13, -12); c.lineTo(-18, -12 + f); }); fill('#FFE066', () => { c.moveTo(-21, -12); c.lineTo(-15, -12); c.lineTo(-18, -12 + f * .6); }); } }
+  else if (T === 'tail') { const sw = Math.sin(t * 4) * 3; c.strokeStyle = C1; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(-8, -12); c.quadraticCurveTo(-24, -10 + sw, -26, -26 + sw); c.stroke(); if (C2 !== C1) fill(C2, () => c.arc(-26, -27 + sw, 3.5, 0, 7)); }
+}
+// trails made from a set of colours and a shape
+function spawnTrailT(x, y, it, t) {
+  const col = it.cols[Math.floor(Math.random() * it.cols.length)];
+  parts.push({ x: x + rand(-8, 8), y: y + rand(-6, 2), vx: rand(-15, 15), vy: rand(-45, -10), t: 0, life: .8, color: col, size: rand(2.5, 4), g: it.g, sh: it.sh, rot: rand(0, 6) });
+}
+function drawPart(p) {
+  const s = p.size;
+  if (!p.sh || p.sh === 'dot') { ctx.beginPath(); ctx.arc(p.x, p.y, s, 0, 7); ctx.fill(); return; }
+  if (p.sh === 'ring') { ctx.strokeStyle = p.color; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p.x, p.y, s, 0, 7); ctx.stroke(); return; }
+  if (p.sh === 'sq') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot + p.t * 6); ctx.fillRect(-s * .8, -s * .8, s * 1.6, s * 1.6); ctx.restore(); return; }
+  ctx.beginPath();
+  if (p.sh === 'star') for (let k = 0; k < 10; k++) { const rr = k % 2 ? s * .45 : s * 1.3, a = k * Math.PI / 5 - Math.PI / 2 + p.t * 3; ctx.lineTo(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr); }
+  else if (p.sh === 'heart') { ctx.moveTo(p.x, p.y + s); ctx.bezierCurveTo(p.x - s * 1.6, p.y - s * .2, p.x - s * .6, p.y - s * 1.4, p.x, p.y - s * .4); ctx.bezierCurveTo(p.x + s * .6, p.y - s * 1.4, p.x + s * 1.6, p.y - s * .2, p.x, p.y + s); }
+  else if (p.sh === 'leaf') ctx.ellipse(p.x, p.y, s * 1.3, s * .6, p.rot + p.t * 4, 0, 7);
+  else if (p.sh === 'note') { ctx.ellipse(p.x, p.y, s * .9, s * .7, -.4, 0, 7); ctx.fill(); ctx.fillRect(p.x + s * .6, p.y - s * 2.6, 1.4, s * 2.6); ctx.beginPath(); }
+  else if (p.sh === 'spark') { ctx.moveTo(p.x, p.y - s * 1.5); ctx.lineTo(p.x + s * .5, p.y); ctx.lineTo(p.x - s * .2, p.y); ctx.lineTo(p.x + s * .2, p.y + s * 1.5); ctx.lineTo(p.x - s * .6, p.y - s * .1); ctx.lineTo(p.x + s * .1, p.y - s * .1); }
+  ctx.closePath(); ctx.fill();
+}
 function drawBack(c, id, step, moving, t) {
+  const _bt = cosItem('back', id); if (_bt && _bt.t) return drawBackT(c, _bt, step, moving, t);
   if (id === 'backpack') { c.fillStyle = '#8A5A35'; roundRect(c, -20, -31, 9, 20, 3); c.fill(); c.fillStyle = '#6B4426'; c.fillRect(-19, -24, 7, 3); }
   else if (id === 'cape') { const sw = Math.sin(step) * 3; c.fillStyle = '#D9443A'; c.beginPath(); c.moveTo(-11, -31); c.lineTo(11, -31); c.lineTo(15 + sw, -1); c.lineTo(-16 + sw, -1); c.closePath(); c.fill(); c.fillStyle = '#B8342C'; c.fillRect(-11, -32, 22, 3); }
   else if (id === 'jetpack') {
@@ -4551,6 +4703,7 @@ function drawBack(c, id, step, moving, t) {
 function drawHat(c, id, capColor) {
   const hair = () => { c.fillStyle = '#5A3A22'; c.beginPath(); c.arc(0, -44, 12.5, Math.PI, 0); c.fill(); };
   if (id === 'none') { hair(); return; }
+  const _ht = cosItem('hat', id); if (_ht && _ht.t) return drawHatT(c, _ht);
   if (id === 'cap' || !id) { c.fillStyle = capColor || '#2E6FD8'; c.beginPath(); c.arc(0, -44, 12.5, Math.PI, 0); c.fill(); c.fillRect(2, -46, 15, 4); return; }
   hair();
   if (id === 'party') { c.fillStyle = '#FF7AB8'; c.beginPath(); c.moveTo(-9, -50); c.lineTo(9, -50); c.lineTo(0, -74); c.closePath(); c.fill(); c.strokeStyle = '#FFE066'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-6, -56); c.lineTo(6, -60); c.moveTo(-3, -64); c.lineTo(4, -66); c.stroke(); c.fillStyle = '#FFE066'; c.beginPath(); c.arc(0, -75, 3.5, 0, 7); c.fill(); }
@@ -4585,6 +4738,7 @@ function drawHat(c, id, capColor) {
 }
 let trailT = 0;
 function spawnTrail(x, y, id, t) {
+  const _tt = cosItem('trail', id); if (_tt && _tt.cols) return spawnTrailT(x, y, _tt, t);
   if (id === 'sparkle') parts.push({ x: x + rand(-8, 8), y: y + rand(-6, 2), vx: rand(-15, 15), vy: rand(-40, -15), t: 0, life: .6, color: '#FFE066', size: rand(2, 3.5), g: 0 });
   else if (id === 'hearts') parts.push({ x: x + rand(-8, 8), y: y - 6, vx: rand(-10, 10), vy: rand(-50, -25), t: 0, life: .9, color: '#FF7AB0', size: rand(3, 4.5), g: -20 });
   else if (id === 'fire') parts.push({ x: x + rand(-7, 7), y: y + rand(-4, 2), vx: rand(-20, 20), vy: rand(-70, -30), t: 0, life: .5, color: ['#FF7A2A', '#FFB13B', '#E8402C'][Math.floor(Math.random() * 3)], size: rand(3, 5), g: -60 });
@@ -4597,7 +4751,7 @@ function cosThumb(cat, id) {
   const k = cat + ':' + id; if (cosThumbCache[k]) return cosThumbCache[k];
   const cv2 = document.createElement('canvas'); cv2.width = 96; cv2.height = 112; const c = cv2.getContext('2d');
   const look = { shirt: 'orange', hat: 'cap', back: 'none', tone: 't1', [cat]: id };
-  if (cat === 'trail' && id !== 'none') { for (let i = 0; i < 9; i++) { const col = id === 'sparkle' ? '#FFE066' : id === 'hearts' ? '#FF7AB0' : id === 'fire' ? ['#FF7A2A', '#FFB13B', '#E8402C'][i % 3] : id === 'snow' ? ['#FFFFFF', '#BFE6FF'][i % 2] : id === 'goo' ? ['#4AF07A', '#8AFF9A'][i % 2] : `hsl(${i * 40},90%,62%)`; c.fillStyle = col; c.beginPath(); c.arc(14 + i * 4, 98 - (i % 3) * 5 - i * 1.5, 3.2, 0, 7); c.fill(); } }
+  if (cat === 'trail' && id !== 'none') { const _tt = cosItem('trail', id); for (let i = 0; i < 9; i++) { const col = _tt && _tt.cols ? _tt.cols[i % _tt.cols.length] : id === 'sparkle' ? '#FFE066' : id === 'hearts' ? '#FF7AB0' : id === 'fire' ? ['#FF7A2A', '#FFB13B', '#E8402C'][i % 3] : id === 'snow' ? ['#FFFFFF', '#BFE6FF'][i % 2] : id === 'goo' ? ['#4AF07A', '#8AFF9A'][i % 2] : `hsl(${i * 40},90%,62%)`; c.fillStyle = col; c.beginPath(); c.arc(14 + i * 4, 98 - (i % 3) * 5 - i * 1.5, 3.2, 0, 7); c.fill(); } }
   c.save(); c.translate(56, 102); c.scale(1.2, 1.2); drawKid(0, 0, 1, false, 0, null, look, 0, 0, c); c.restore();
   return (cosThumbCache[k] = cv2.toDataURL());
 }
@@ -7944,7 +8098,7 @@ function drawEgg(x, y, w, rarity, base, t = 0, sid = null, mk = null) {
 }
 function drawKid(x, y, fx, moving, step, carry, look, t, fade, c = ctx) {
   const L = look || {}, bob = moving ? Math.abs(Math.sin(step)) * 3 : 0;
-  const tone = (cosItem('tone', L.tone) || COS.tone[0]).c;
+  let tone = (cosItem('tone', L.tone) || COS.tone[0]).c; if (tone === 'rainbow') tone = `hsl(${(t * 90) % 360},80%,68%)`;
   const sh = L.shirtColor || (L.shirt === 'rainbow' ? `hsl(${(t * 120) % 360},85%,60%)` : (cosItem('shirt', L.shirt) || COS.shirt[0]).c);
   c.save();
   if (fade) c.globalAlpha = fade;
@@ -7955,6 +8109,7 @@ function drawKid(x, y, fx, moving, step, carry, look, t, fade, c = ctx) {
   c.strokeStyle = '#2B3A55'; c.lineWidth = 6; c.lineCap = 'round';
   c.beginPath(); c.moveTo(-5, -10); c.lineTo(-5 + leg, 0); c.moveTo(5, -10); c.lineTo(5 - leg, 0); c.stroke();
   c.fillStyle = sh; roundRect(c, -12, -32, 24, 24, 8); c.fill();
+  { const _st = !L.shirtColor && cosItem('shirt', L.shirt); if (_st && _st.pat) drawShirtPat(c, _st, t); }
   if (!L.shirtColor && L.shirt === 'aliensuit') {
     c.fillStyle = '#4AF07A'; c.fillRect(-12, -16, 24, 3); c.fillRect(-2, -32, 4, 16);
     c.fillStyle = '#FFE066'; c.beginPath(); c.arc(0, -15, 2.2, 0, 7); c.fill();
@@ -8364,7 +8519,7 @@ function frame(now) {
   if (shake > 0) { sx = rand(-shake, shake); sy = rand(-shake, shake); shake = Math.max(0, shake - dt * 40); }
   ctx.setTransform(DPR * Z, 0, 0, DPR * Z, (-camX * Z + sx) * DPR, (-camY * Z + sy) * DPR);
   drawWorld(t, dt);
-  for (const p of parts) { ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 7); ctx.fill(); }
+  for (const p of parts) { ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.color; drawPart(p); }
   ctx.globalAlpha = 1;
   for (const f of floaters) { ctx.globalAlpha = 1 - (f.t / f.life) ** 2; label(f.text, f.x, f.y - f.t * 40, 18, f.color); }
   ctx.globalAlpha = 1;
