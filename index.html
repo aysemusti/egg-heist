@@ -3443,7 +3443,7 @@ function drawBoss(t, xs, xe) {
 function eventEggSize() { let r = Math.random() * EGG_SIZES.reduce((a, z) => a + z.w, 0); for (let i = 0; i < EGG_SIZES.length; i++) { if ((r -= EGG_SIZES[i].w) < 0) return i; } return 0; }
 const eggBuyNote = it => it.es ? ` It is a ${EGG_SIZES[it.es].name.toUpperCase()} egg!` : '';
 const ROYAL = { id: 'royal27', name: 'Royal Event', emoji: '👑', until: Date.UTC(2027, 5, 1), b: 10,
-  eggs: [['E', 'Velvet Egg', 30, 10, '#C8302A'], ['L', 'Jewel Egg', 90, 6, '#3B95F0'], ['M', 'Throne Egg', 250, 3, '#8A5CF0'], ['D', 'Crown Egg', 600, 2, '#FFD23F']] };   // [rarity, name, price (x shard value), how many each player may buy, colour]
+  eggs: [['E', 'Velvet Egg', 30, 0, '#C8302A'], ['L', 'Jewel Egg', 90, 0, '#3B95F0'], ['M', 'Throne Egg', 250, 0, '#8A5CF0'], ['D', 'Crown Egg', 600, 0, '#FFD23F']] };   // [rarity, name, price (x shard value, the same as when the event started), unused, colour]
 const royalOn = () => Date.now() < ROYAL.until;
 function royalState() { if (!G.royal || typeof G.royal !== 'object' || G.royal.id !== ROYAL.id) G.royal = { id: ROYAL.id, bought: {} }; if (!G.royal.bought || typeof G.royal.bought !== 'object') G.royal.bought = {}; return G.royal; }
 const royalPrice = o => Math.round(shardValue() * o[2]);
@@ -3452,7 +3452,7 @@ function royalHTML() {
   const shop = royalOn() ? `<div class="cloud-box" style="border-color:#FFD23F;background:linear-gradient(135deg,#FFF6D6,#F4E4FF)"><p><b>👑 ${esc(ROYAL.name)}</b><br>Buy royal eggs with money and hatch the kings and queens of the animal world! Ends in <b>${timeLeft(ROYAL.until - Date.now())}</b>.</p></div>
     <div class="cos-grid">${ROYAL.eggs.map(o => { const [r, nm, , , col] = o, got = st.bought[r] || 0, out = false, pr = royalPrice(o);
       return `<div class="cos"><span class="eggic" style="background:${col};box-shadow:inset -3px -3px 0 rgba(0,0,0,.15),0 0 0 3px ${RAR[r].color}"></span><b>${esc(nm)}</b><span class="chip ${r}">${RAR[r].name}</span><span class="note">bought ${got}</span><button class="buy" data-ev="royal:${r}" ${out || G.money < pr ? 'disabled' : ''}>${out ? 'Sold out' : '$' + fmt(pr)}</button></div>`; }).join('')}</div>
-    <p class="note">Royal eggs hatch Royal animals. The Crown Egg hatches the Divine <b>Royal Lion</b>! Buy as many as you like. Sometimes an egg comes Big, Huge, Giant or even Colossal! Prices go up when your pets earn more.</p>` : '';
+    <p class="note">Royal eggs hatch Royal animals. The Crown Egg hatches the Divine <b>Royal Lion</b>! Buy as many as you like. Sometimes an egg comes Big, Huge, Giant or even Colossal!</p>` : '';
   return shop + `<section class="biome"><div class="biome-head"><h3>👑 Royal Index · ${n}/${list.length}</h3><span>${royalOn() ? 'Only during the Royal Event.' : 'The Royal Event is over: these can not be found any more.'}</span></div>
     <div class="grid">${list.map(s => { const got = G.found[s.id];
       return `<div class="card ${s.r} ${got ? '' : 'locked'}">${modelTag(s.id, 'em')}<span class="nm">${got ? esc(s.name) : '???'}</span><span class="chip ${s.r}">${RAR[s.r].name}</span><span class="sub">${got ? `hatched ${got}` : 'from a royal egg'}</span></div>`; }).join('')}</div></section>`;
@@ -3941,7 +3941,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 209;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 211;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
