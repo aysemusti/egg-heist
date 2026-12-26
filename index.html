@@ -3866,7 +3866,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 201;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 202;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -7602,9 +7602,100 @@ function fishEggOutside(c, sid, t) {
   else if (sid === 'ammonite') { [0, 1, 2].forEach(k => L([[20, 18 + k * 2], [24, 19 + k * 3], [26, 18 + k * 3.5]], '#E8A0A0', 1)); }
   else if (sid === 'goldencoelacanth') { const s2 = .6 + .4 * Math.sin(t * 4); c.fillStyle = `rgba(255,255,255,${s2})`; [[-2, 4], [25, 8], [24, -1]].forEach(([x, y]) => { c.beginPath(); for (let k = 0; k < 8; k++) { const rr = k % 2 ? .6 : 1.8, an = k * Math.PI / 4; c.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } c.fill(); }); }
 }
+// every dragon has its own egg: [shell colours, inside pattern, outside parts (behind), outside parts (front)]
+const DEGG_H = c => {
+  const O = 'rgba(43,34,25,.85)';
+  const P = (pts, col, o = true) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fillStyle = col; c.fill(); if (o) { c.strokeStyle = O; c.lineWidth = .8; c.stroke(); } };
+  const L = (pts, col, w = 1) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); };
+  const D = (x, y, r, col, o = false) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.fill(); if (o) { c.strokeStyle = O; c.lineWidth = .7; c.stroke(); } };
+  const Q = (fn, col, w = 1) => { c.beginPath(); fn(c); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.stroke(); };
+  const star = (x, y, r, col) => { c.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? r * .42 : r, an = k * Math.PI / 5 - Math.PI / 2; c.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } c.closePath(); c.fillStyle = col; c.fill(); };
+  const flame = (x, y, s, c1, c2) => { P([[x - 2 * s, y], [x - 2.4 * s, y - 3 * s], [x - .6 * s, y - 2 * s], [x, y - 5 * s], [x + .8 * s, y - 2.2 * s], [x + 2.4 * s, y - 3.2 * s], [x + 2 * s, y]], c1); if (c2) P([[x - 1 * s, y], [x, y - 2.6 * s], [x + 1 * s, y]], c2, false); };
+  const bat = (col, flap = 0) => { for (const sd of [-1, 1]) { const x0 = sd < 0 ? 3.5 : 20.5; P([[x0, 9], [x0 + sd * 9, 2 + flap], [x0 + sd * 8, 7], [x0 + sd * 11, 9 + flap], [x0 + sd * 8, 12], [x0 + sd * 10, 15 + flap], [x0, 15]], col); } };
+  const feather = (col, col2) => { for (const sd of [-1, 1]) { const x0 = sd < 0 ? 4 : 20; for (let k = 0; k < 4; k++) { c.save(); c.translate(x0, 10 + k * 1.4); c.rotate(sd * (-.9 + k * .32) + (sd < 0 ? Math.PI : 0)); c.beginPath(); c.ellipse(5, 0, 5.5 - k * .6, 1.7, 0, 0, 7); c.fillStyle = k % 2 ? col2 : col; c.fill(); c.strokeStyle = O; c.lineWidth = .6; c.stroke(); c.restore(); } } };
+  const horns = (col, curl) => { P([[8, 4], [curl ? 4 : 6, -3], [10, 3]], col); P([[16, 4], [curl ? 20 : 18, -3], [14, 3]], col); };
+  return { P, L, D, Q, star, flame, bat, feather, horns };
+};
+const DRAGON_EGG = {
+  dragon: { pal: ['#E8602A', '#FFD23F'],
+    in(c) { const { P } = DEGG_H(c); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; P([[12, 14], [12 + Math.cos(a) * 14, 14 + Math.sin(a) * 14], [12 + Math.cos(a + .5) * 14, 14 + Math.sin(a + .5) * 14]], 'rgba(255,214,60,.55)', false); } c.beginPath(); c.arc(12, 14, 4.5, 0, 7); c.fillStyle = '#FFE066'; c.fill(); },
+    out(c) { const { horns } = DEGG_H(c); horns('#FFD23F'); } },
+  crystaldragon: { pal: ['#9A7AE8', '#D8F7FC'],
+    in(c) { const { L, P } = DEGG_H(c); P([[6, 8], [10, 4], [14, 9], [10, 14]], 'rgba(216,247,252,.6)', false); P([[13, 15], [18, 11], [21, 17], [16, 21]], 'rgba(216,247,252,.5)', false); L([[2, 18], [8, 14], [12, 20], [18, 16]], 'rgba(255,255,255,.7)', .8); },
+    back(c) { const { P } = DEGG_H(c); for (const sd of [-1, 1]) { const x0 = sd < 0 ? 4 : 20; P([[x0, 12], [x0 + sd * 8, 2], [x0 + sd * 5, 10], [x0 + sd * 10, 8], [x0 + sd * 3, 16]], '#C8EEFF'); } },
+    out(c) { const { P } = DEGG_H(c); P([[10, 3], [12, -4], [14, 3]], '#B8F0FF'); P([[7, 5], [6, 0], [9, 4]], '#D8F7FC'); P([[17, 5], [18, 0], [15, 4]], '#D8F7FC'); } },
+  candydragon: { pal: ['#F28DC4', '#FFFFFF'],
+    in(c) { const { Q } = DEGG_H(c); for (let k = -2; k < 6; k++) Q(cc => { cc.moveTo(k * 5 - 4, 26); cc.lineTo(k * 5 + 10, 0); }, 'rgba(255,255,255,.85)', 2); },
+    out(c) { const { D, L } = DEGG_H(c); L([[12, 2], [12, -3]], '#FFFFFF', 1.2); D(12, -5, 3, '#FF7AB8', true); c.beginPath(); c.arc(12, -5, 1.6, 0, 5); c.strokeStyle = '#FFFFFF'; c.lineWidth = .8; c.stroke(); } },
+  celestialdragon: { pal: ['#BED8EB', '#FFFFFF'],
+    in(c) { const { star } = DEGG_H(c); [[8, 9, 2], [16, 12, 1.6], [10, 18, 1.4], [17, 20, 1.8], [13, 6, 1.2]].forEach(([x, y, r]) => star(x, y, r, '#FFFFFF')); },
+    back(c) { const { feather } = DEGG_H(c); feather('#FFFFFF', '#DDEEFF'); },
+    out(c) { const { star } = DEGG_H(c); star(12, -2, 3.4, '#FFE066'); } },
+  phantomdragon: { pal: ['#C8D2E8', '#8A94B8'],
+    in(c) { const { Q } = DEGG_H(c); [[4, 20], [10, 22], [16, 20]].forEach(([x, y]) => Q(cc => { cc.moveTo(x, y); cc.quadraticCurveTo(x + 2, y - 8, x + 1, y - 14); }, 'rgba(255,255,255,.7)', 1.6)); },
+    out(c, t) { const { Q } = DEGG_H(c); c.globalAlpha = .6 + .3 * Math.sin(t * 3); Q(cc => { cc.moveTo(4, 22); cc.quadraticCurveTo(-2, 26, -4, 20); }, '#DDE4F2', 2); Q(cc => { cc.moveTo(20, 22); cc.quadraticCurveTo(26, 26, 28, 20); }, '#DDE4F2', 2); c.globalAlpha = 1; } },
+  bogdragon: { pal: ['#64903F', '#C8D78D'],
+    in(c) { const { D } = DEGG_H(c); [[7, 9, 2.4], [16, 8, 1.8], [11, 15, 2.6], [18, 17, 2], [6, 19, 1.6]].forEach(([x, y, r]) => D(x, y, r, 'rgba(60,100,40,.6)')); },
+    out(c) { const { P, D } = DEGG_H(c); P([[6, 4], [12, -1], [18, 4], [12, 2.5]], '#5FB04A'); D(12, 0.5, 1.3, '#FF9AC8', true); } },
+  galaxydragon: { pal: ['#2A2A6A', '#6541B0'],
+    in(c) { const { D, star } = DEGG_H(c); c.fillStyle = 'rgba(120,80,200,.6)'; c.beginPath(); c.ellipse(12, 14, 10, 4, -.4, 0, 7); c.fill(); [[6, 6], [18, 9], [8, 20], [17, 21], [12, 4], [4, 13]].forEach(([x, y]) => D(x, y, .6, '#FFFFFF')); star(14, 15, 1.6, '#FFE066'); },
+    back(c, t) { const { bat } = DEGG_H(c); bat('#3A2A80', Math.sin(t * 5)); },
+    out(c) {} },
+  heavenlydragon: { pal: ['#FFFFFF', '#F0A8CF'],
+    in(c) { const { D } = DEGG_H(c); [['#FF7AB8', 7, 9], ['#8FD8FF', 15, 10], ['#FFE066', 10, 17], ['#B07AF0', 17, 19]].forEach(([col, x, y]) => D(x, y, 2, col)); },
+    back(c) { const { D } = DEGG_H(c); [[0, 22, 4], [6, 25, 4.5], [18, 25, 4.5], [24, 22, 4]].forEach(([x, y, r]) => D(x, y, r, '#FFFFFF', true)); },
+    out(c) {} },
+  archangeldragon: { pal: ['#FAFAFF', '#E8E0FA'],
+    in(c) { const { Q } = DEGG_H(c); for (let k = 0; k < 5; k++) Q(cc => { cc.moveTo(12, 26); cc.lineTo(2 + k * 5, 0); }, 'rgba(255,220,120,.5)', 1.2); },
+    back(c) { const { feather } = DEGG_H(c); feather('#FFFFFF', '#F4ECC8'); c.save(); c.translate(0, 6); feather('#FFFFFF', '#F4ECC8'); c.restore(); },
+    out(c) {} },
+  fungaldragon: { pal: ['#8C6D4D', '#6B9744'],
+    in(c) { const { D } = DEGG_H(c); [[7, 10], [16, 13], [10, 19], [18, 21]].forEach(([x, y]) => D(x, y, 1.6, '#D8C8A0')); },
+    out(c) { const { P, D } = DEGG_H(c); [[7, 4, '#E8402C', 3.4], [16, 3, '#9A6AE0', 2.8]].forEach(([x, y, col, r]) => { P([[x - .8, y + 2], [x - .8, y - 1], [x + .8, y - 1], [x + .8, y + 2]], '#F4ECD8'); c.beginPath(); c.arc(x, y - 1, r, Math.PI, 0); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = 'rgba(43,34,25,.85)'; c.lineWidth = .7; c.stroke(); D(x - 1, y - 2.4, .6, '#FFFFFF'); D(x + 1.2, y - 2, .5, '#FFFFFF'); }); } },
+  mycowyrm: { pal: ['#D2A9E2', '#B88AD0'],
+    in(c) { const { Q } = DEGG_H(c); for (let y = 6; y < 26; y += 4) Q(cc => { cc.moveTo(0, y); cc.quadraticCurveTo(12, y + 3, 24, y); }, 'rgba(140,90,170,.55)', 1.2); },
+    out(c, t) { const { D } = DEGG_H(c); for (let k = 0; k < 4; k++) { const ph = (t * .5 + k / 4) % 1; c.globalAlpha = 1 - ph; D(6 + k * 4, 2 - ph * 9, .9, '#E8D0FF'); } c.globalAlpha = 1; } },
+  voltdragon: { pal: ['#3B3B4A', '#F0D352'],
+    in(c) { const { L } = DEGG_H(c); L([[14, 0], [9, 10], [15, 11], [8, 26]], '#FFE066', 2.2); },
+    out(c, t) { const { P } = DEGG_H(c); if (Math.sin(t * 8) > 0) { P([[-3, 6], [1, 6], [-2, 11], [2, 11], [-4, 18], [-2, 12], [-5, 12]], '#FFE066'); P([[25, 8], [29, 8], [26, 13], [30, 13], [24, 20], [26, 14], [23, 14]], '#FFE066'); } } },
+  emberwhelp: { pal: ['#E68142', '#FCE897'],
+    in(c) { const { D } = DEGG_H(c); [[8, 18], [14, 20], [17, 16], [10, 13]].forEach(([x, y], k) => D(x, y, 1 + k % 2 * .4, '#FFE066')); },
+    out(c) { const { flame } = DEGG_H(c); flame(12, 3, 1, '#FF9A2A', '#FFE066'); } },
+  hoarddrake: { pal: ['#C28E42', '#D9B237'],
+    in(c) { const { D } = DEGG_H(c); [[7, 10], [13, 8], [17, 13], [9, 16], [15, 19], [11, 22]].forEach(([x, y]) => { D(x, y, 2, '#FFD23F', true); D(x - .5, y - .5, .6, '#FFF4B0'); }); },
+    back(c) { const { D } = DEGG_H(c); [[0, 25], [4, 26], [20, 26], [24, 25], [2, 23], [22, 23]].forEach(([x, y]) => D(x, y, 2.4, '#FFD23F', true)); },
+    out(c) {} },
+  magmawyrm: { pal: ['#2A2226', '#FF7A1A'],
+    in(c) { const { L } = DEGG_H(c); L([[4, 8], [9, 12], [7, 18], [12, 22]], '#FF9A2A', 1.6); L([[18, 6], [14, 12], [19, 17]], '#FF9A2A', 1.6); L([[9, 12], [14, 12]], '#FFD23F', 1); },
+    out(c) { const { D } = DEGG_H(c); c.fillStyle = '#FF7A1A'; c.beginPath(); c.ellipse(12, 25.5, 11, 2.4, 0, 0, 7); c.fill(); D(6, 24, 1.2, '#FFD23F'); D(18, 24.5, 1, '#FFD23F'); } },
+  wyvernlord: { pal: ['#7E222C', '#DCA294'],
+    in(c) { const { P } = DEGG_H(c); for (let x = 2; x < 24; x += 5) P([[x, 26], [x + 2.5, 18], [x + 5, 26]], 'rgba(220,162,148,.6)', false); },
+    back(c, t) { const { bat } = DEGG_H(c); bat('#A02A36', Math.sin(t * 4) * 1.5); },
+    out(c) { const { horns } = DEGG_H(c); horns('#2B2219', true); } },
+  shadowdrake: { pal: ['#3A2A4A', '#8A5AC8'],
+    in(c) { const { Q } = DEGG_H(c); for (let k = 0; k < 4; k++) Q(cc => { cc.moveTo(0, 8 + k * 5); cc.quadraticCurveTo(8, 4 + k * 5, 14, 10 + k * 5); cc.quadraticCurveTo(20, 14 + k * 5, 24, 8 + k * 5); }, 'rgba(160,110,220,.45)', 1.4); },
+    out(c, t) { const { D } = DEGG_H(c); c.globalAlpha = .5 + .3 * Math.sin(t * 3); D(9, 10, 1.2, '#C88AFF'); D(15, 10, 1.2, '#C88AFF'); c.globalAlpha = 1; } },
+  eternalflamedragon: { pal: ['#EA792A', '#FAD849'],
+    in(c) { const { flame } = DEGG_H(c); [[6, 26], [12, 26], [18, 26]].forEach(([x, y], k) => flame(x, y, 1.6 + (k % 2) * .5, 'rgba(255,214,60,.75)', null)); },
+    out(c, t) { const { flame } = DEGG_H(c); const s = 1 + Math.sin(t * 6) * .1; flame(3, 18, s, '#FF9A2A', '#FFE066'); flame(21, 18, s, '#FF9A2A', '#FFE066'); flame(12, 3, 1.2 * s, '#FF7A1A', '#FFE066'); } },
+  dragonking: { pal: ['#F9E481', '#B18F3B'],
+    in(c) { const { P, D } = DEGG_H(c); P([[0, 15], [24, 15], [24, 18], [0, 18]], 'rgba(200,40,40,.7)', false); [6, 12, 18].forEach((x, k) => D(x, 16.5, 1.2, ['#3B95F0', '#5FD068', '#3B95F0'][k])); },
+    out(c) { const { P, D } = DEGG_H(c); P([[6, 4], [5, -3], [9, 1], [12, -4], [15, 1], [19, -3], [18, 4]], '#FFD23F'); D(12, 1, 1, '#E8402C'); } },
+  xenodragon: { pal: ['#73DE93', '#428A4F'],
+    in(c) { const { D, Q } = DEGG_H(c); [[7, 10], [16, 9], [12, 17]].forEach(([x, y]) => { D(x, y, 2.4, 'rgba(40,100,50,.6)'); D(x, y, 1, '#C8FFD0'); }); Q(cc => { cc.moveTo(4, 24); cc.quadraticCurveTo(12, 20, 20, 24); }, 'rgba(40,100,50,.5)', 1.2); },
+    out(c) { const { L, D } = DEGG_H(c); L([[9, 3], [7, -3]], '#3A8A4A', 1); L([[15, 3], [17, -3]], '#3A8A4A', 1); D(7, -3.6, 1.4, '#B07AF0', true); D(17, -3.6, 1.4, '#B07AF0', true); } },
+  'g-elderdragon': { pal: ['#C0151A', '#DB620E'],
+    in(c) { const { L } = DEGG_H(c); [[6, 8], [16, 10], [10, 18]].forEach(([x, y]) => { L([[x, y], [x + 2, y + 3], [x, y + 4]], '#FFD23F', 1.2); L([[x + 3, y], [x + 3, y + 4]], '#FFD23F', 1.2); }); },
+    back(c) { const { bat } = DEGG_H(c); bat('#8A1016', 0); },
+    out(c) { const { horns } = DEGG_H(c); horns('#F4ECD8', false); } },
+  gingerbreaddragon: { pal: ['#CE8947', '#FFFFFF'],
+    in(c) { const { L, D } = DEGG_H(c); L([[2, 9], [5, 7], [8, 9], [11, 7], [14, 9], [17, 7], [20, 9], [23, 7]], '#FFFFFF', 1.2); L([[2, 21], [5, 19], [8, 21], [11, 19], [14, 21], [17, 19], [20, 21], [23, 19]], '#FFFFFF', 1.2); [['#E8402C', 9, 14], ['#3FA84A', 15, 14]].forEach(([col, x, y]) => D(x, y, 1.6, col, true)); },
+    out(c) { const { L } = DEGG_H(c); [[8, 3, -1], [16, 3, 1]].forEach(([x, y, sd]) => { L([[x, y], [x, y - 5], [x + sd * 2.5, y - 6.5]], '#FFFFFF', 1.8); L([[x - .5, y - 1.5], [x + .5, y - 2.5]], '#E8402C', 1); L([[x - .5, y - 4], [x + .5, y - 5]], '#E8402C', 1); }); } },
+};
 function drawEgg(x, y, w, rarity, base, t = 0, sid = null, mk = null) {
   const fishE = sid && FISH_EGG_PAL[sid];
-  const pal = fishE ? FISH_EGG_PAL[sid] : sid && spIndex(sid) >= 0 ? eggPalette(sid) : null;
+  const dE = sid && !fishE && DRAGON_EGG[sid];
+  const pal = fishE ? FISH_EGG_PAL[sid] : dE ? dE.pal : sid && spIndex(sid) >= 0 ? eggPalette(sid) : null;
   const col = rarity === 'M' ? rainbow(t) : rarity === 'D' ? `hsl(46,100%,${62 + Math.sin(t * 5) * 14}%)` : rarity === 'T' ? `hsl(186,90%,${55 + Math.sin(t * 4) * 15}%)` : rarity === 'S' ? `hsl(275,60%,${30 + Math.sin(t * 6) * 12}%)` : RAR[rarity].color;
   if (rarity === 'D') base = '#FFF6D6';
   if (rarity === 'S') base = '#2A2236';
@@ -7616,7 +7707,8 @@ function drawEgg(x, y, w, rarity, base, t = 0, sid = null, mk = null) {
   if (rarity !== 'C') { ctx.fillStyle = col; ctx.globalAlpha = .25 + Math.sin(t * 4) * .1; ctx.beginPath(); ctx.ellipse(0, w * .55, w * 1.1, w * .45, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   if (rarity === 'L' || rarity === 'M' || rarity === 'D' || rarity === 'S' || rarity === 'T') { ctx.shadowColor = rarity === 'D' ? '#FFFFFF' : rarity === 'S' ? '#9A4AE0' : col; ctx.shadowBlur = rarity === 'D' ? 34 : rarity === 'M' || rarity === 'L' ? (rarity === 'M' ? 24 : 16) : 28; }
   const k = w / 17; ctx.scale(k, k); ctx.translate(-12, -13);
-  const parts = pal && !fishE ? eggParts(sid) : null;
+  const parts = pal && !fishE ? (dE ? eggParts(sid).filter(q => q === 'halo') : eggParts(sid)) : null;
+  if (dE && dE.back) { ctx.save(); ctx.shadowBlur = 0; dE.back(ctx, t); ctx.restore(); }
   if (parts) { ctx.save(); ctx.shadowBlur = 0; drawEggParts(ctx, parts, pal, true, t); ctx.restore(); }
   ctx.fillStyle = base; ctx.fill(EGG); ctx.shadowBlur = 0;
   if (pal) {
@@ -7628,6 +7720,7 @@ function drawEgg(x, y, w, rarity, base, t = 0, sid = null, mk = null) {
   }
   ctx.save(); ctx.clip(EGG);
   if (fishE) fishEggInside(ctx, sid, t);
+  else if (dE) dE.in(ctx, t);
   else if (sid) eggPattern(ctx, sid, pal || [base, base]);
   else { ctx.fillStyle = col; [[9, 11, 1.6], [15, 14, 1.3], [10, 19, 1.5], [16, 20, 1.1], [13, 7, 1]].forEach(([a, b, r]) => { ctx.beginPath(); ctx.arc(a, b, rarity === 'C' ? r * .7 : r, 0, 7); ctx.fill(); }); }
   // a round, shiny shell: lit from the top left, shadowed below
@@ -7640,6 +7733,7 @@ function drawEgg(x, y, w, rarity, base, t = 0, sid = null, mk = null) {
   ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(8.2, 7.6, 1.3, 2.6, -.45, 0, 7); ctx.fill();
   if (parts) drawEggParts(ctx, parts, pal, false, t);
   if (fishE) fishEggOutside(ctx, sid, t);
+  if (dE) { ctx.save(); ctx.shadowBlur = 0; dE.out(ctx, t); ctx.restore(); }
   ctx.restore();
 }
 function drawKid(x, y, fx, moving, step, carry, look, t, fade, c = ctx) {
