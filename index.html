@@ -727,6 +727,8 @@ const SPECIES = [
   ['sakuracrane', 'Sakura Crane', '', 20, 'E'], ['blossombear', 'Blossom Bear', '', 20, 'E'], ['sakuradeer', 'Sakura Deer', '', 20, 'L'], ['petalowl', 'Petal Owl', '', 20, 'L'],
   ['koiking', 'Koi King', '', 20, 'M'], ['blossomwolf', 'Blossom Spirit Wolf', '', 20, 'M'], ['nightblossomcat', 'Night Blossom Cat', '', 20, 'S'], ['eternalkoi', 'Eternal Koi', '', 20, 'T'],
   ['kitsune', 'Kitsune', '', 20, 'D'], ['g-onitiger', 'Guardian Oni Tiger', '', 20, 'M'],
+  ['royalcorgi', 'Royal Corgi', '', 10, 'E'], ['royalswan', 'Crowned Swan', '', 10, 'E'], ['knighthorse', 'Knight Horse', '', 10, 'L'], ['royalfalcon', 'Royal Falcon', '', 10, 'L'],
+  ['jestermonkey', 'Jester Monkey', '', 10, 'L'], ['royalelephant', 'Royal Elephant', '', 10, 'M'], ['royalpeacock', 'Royal Peacock', '', 10, 'M'], ['royallion', 'Royal Lion', '', 10, 'D'],
   ['shadowdeer', 'Shadow Deer', '', 0, 'S'], ['eternalrooster', 'Eternal Rooster', '', 0, 'T'],
   ['shadowcroc', 'Shadow Croc', '', 1, 'S'], ['eternalhydra', 'Eternal Hydra', '', 1, 'T'],
   ['shadowcobra', 'Shadow Cobra', '', 2, 'S'], ['eternalsphinx', 'Eternal Sphinx', '', 2, 'T'],
@@ -745,7 +747,7 @@ const SPECIES = [
 ].map(([id, name, e, b, r]) => ({ id, name, e, b, r }));
 // event animals: only from that event (its shard shop eggs, or its minigame), never from biome eggs
 const EXP_IDS = ['mutcroco', 'expkraken', 'atomictitan', 'longneckhydra', 'robocat', 'walfer'];
-const EVENT_ANIMALS = { exp: EXP_IDS, fish: ['alienfish', 'trilobite', 'skeletalfish', 'anglerfish', 'glyptodon', 'ammonite', 'sabertooth', 'dunkleosteus', 'megalodon', 'skeletalsabertooth', 'goldencoelacanth'], xmas26: ['gingerbreaddragon', 'giftcat', 'candycanesnake', 'nutcrackerbear', 'ornamentowl', 'frostkingstag', 'jinglepup'] };
+const EVENT_ANIMALS = { exp: EXP_IDS, fish: ['alienfish', 'trilobite', 'skeletalfish', 'anglerfish', 'glyptodon', 'ammonite', 'sabertooth', 'dunkleosteus', 'megalodon', 'skeletalsabertooth', 'goldencoelacanth'], xmas26: ['gingerbreaddragon', 'giftcat', 'candycanesnake', 'nutcrackerbear', 'ornamentowl', 'frostkingstag', 'jinglepup'], royal27: ['royalcorgi', 'royalswan', 'knighthorse', 'royalfalcon', 'jestermonkey', 'royalelephant', 'royalpeacock', 'royallion'] };
 for (const evId in EVENT_ANIMALS) for (const id of EVENT_ANIMALS[evId]) { const sp = SPECIES.find(q => q.id === id); if (sp) sp.ev = evId; }
 SPECIES.find(q => q.id === 'jinglepup').mini = 1;   // the Snow Battle minigame pet
 // Always add new animals at the END of this list. Version 5 briefly had Reef/Cave/Moon (36-53)
@@ -1723,7 +1725,7 @@ function updateHubMore(dt) {
 function makeEggItem(e) {
   const ES = EGG_SIZES[e.es || 0];
   let r = e.r, upgraded = false;
-  const fitsEgg = sp => sp.b === e.b && !!sp.ev === !!e.ev && !sp.mini;
+  const fitsEgg = sp => sp.b === e.b && (e.ev === 'royal27' || sp.ev === 'royal27' ? sp.ev === e.ev : !!sp.ev === !!e.ev) && !sp.mini;
   const has = k => SPECIES.some(sp => fitsEgg(sp) && sp.r === k);
   const nx = RORDER[RORDER.indexOf(r) + 1];
   if (!e.keep && !e.ev && r !== 'M' && r !== 'D' && nx && RORDER.indexOf(nx) < RORDER.indexOf('S') && has(nx) && Math.random() < ES.up) { r = nx; upgraded = true; }
@@ -2098,7 +2100,7 @@ function syncHud() {
   $('dropBtn').hidden = !player.carry;
   $('hitBtn').hidden = !party && !nearRock && !(boss && Math.abs(player.x - boss.x) < 1400) && !(sbOn() && scene !== 'hub');
   $('hitBtn').style.opacity = zoneAt(player.x) === 'hub' && !boss ? '.45' : '1';
-  $('eventBtn').hidden = !eventOn();
+  $('eventBtn').hidden = !eventOn() && !royalOn();
   { const bp = $('bossPill'); bp.hidden = !eventOn() && !boss; if (!bp.hidden) bp.textContent = boss ? `❄️ ${DROP.boss} in the ${bossWhere()}! ${Math.max(0, Math.ceil(boss.hp))}/${BOSS_HP} HP` : `❄️ Next ${DROP.boss} in ${timeLeft(nextBossIn())}`; }
   { const ev = evState(); $('shardPill').hidden = !(eventOn() && ev.shards > 0); $('shards').textContent = fmt(ev.shards); }
   $('rockPill').hidden = !(G.rocks > 0 || scene === THUNDER); $('rocks').textContent = fmt(G.rocks || 0);
@@ -3435,6 +3437,35 @@ function drawBoss(t, xs, xe) {
   for (const b of bossBalls) { ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.beginPath(); ctx.arc(b.x + 6, b.y + 6, 13, 0, 7); ctx.fill(); ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#A8C8E0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, 13, 0, 7); ctx.fill(); ctx.stroke(); }
 }
 
+
+// ---------- the Royal Event: royal eggs bought with money, and a Royal Index ----------
+const ROYAL = { id: 'royal27', name: 'Royal Event', emoji: '👑', until: Date.UTC(2027, 5, 1), b: 10,
+  eggs: [['E', 'Velvet Egg', 30, 10, '#C8302A'], ['L', 'Jewel Egg', 90, 6, '#3B95F0'], ['M', 'Throne Egg', 250, 3, '#8A5CF0'], ['D', 'Crown Egg', 600, 2, '#FFD23F']] };   // [rarity, name, price (x shard value), how many each player may buy, colour]
+const royalOn = () => Date.now() < ROYAL.until;
+function royalState() { if (!G.royal || typeof G.royal !== 'object' || G.royal.id !== ROYAL.id) G.royal = { id: ROYAL.id, bought: {} }; if (!G.royal.bought || typeof G.royal.bought !== 'object') G.royal.bought = {}; return G.royal; }
+const royalPrice = o => Math.round(shardValue() * o[2]);
+function royalHTML() {
+  const list = SPECIES.filter(s => s.ev === ROYAL.id).sort(byRar), n = list.filter(s => G.found[s.id]).length, st = royalState();
+  const shop = royalOn() ? `<div class="cloud-box" style="border-color:#FFD23F;background:linear-gradient(135deg,#FFF6D6,#F4E4FF)"><p><b>👑 ${esc(ROYAL.name)}</b><br>Buy royal eggs with money and hatch the kings and queens of the animal world! Ends in <b>${timeLeft(ROYAL.until - Date.now())}</b>.</p></div>
+    <div class="cos-grid">${ROYAL.eggs.map(o => { const [r, nm, , lim, col] = o, got = st.bought[r] || 0, out = got >= lim, pr = royalPrice(o);
+      return `<div class="cos"><span class="eggic" style="background:${col};box-shadow:inset -3px -3px 0 rgba(0,0,0,.15),0 0 0 3px ${RAR[r].color}"></span><b>${esc(nm)}</b><span class="chip ${r}">${RAR[r].name}</span><span class="note">${got}/${lim} bought</span><button class="buy" data-ev="royal:${r}" ${out || G.money < pr ? 'disabled' : ''}>${out ? 'Sold out' : '$' + fmt(pr)}</button></div>`; }).join('')}</div>
+    <p class="note">Royal eggs hatch Royal animals. The Crown Egg hatches the Divine <b>Royal Lion</b>! Prices go up when your pets earn more.</p>` : '';
+  return shop + `<section class="biome"><div class="biome-head"><h3>👑 Royal Index · ${n}/${list.length}</h3><span>${royalOn() ? 'Only during the Royal Event.' : 'The Royal Event is over: these can not be found any more.'}</span></div>
+    <div class="grid">${list.map(s => { const got = G.found[s.id];
+      return `<div class="card ${s.r} ${got ? '' : 'locked'}">${modelTag(s.id, 'em')}<span class="nm">${got ? esc(s.name) : '???'}</span><span class="chip ${s.r}">${RAR[s.r].name}</span><span class="sub">${got ? `hatched ${got}` : 'from a royal egg'}</span></div>`; }).join('')}</div></section>`;
+}
+function royalBuy(r) {
+  if (!royalOn()) { toast('👑', 'The Royal Event is over', '', true); return; }
+  const st = royalState(), o = ROYAL.eggs.find(q => q[0] === r); if (!o) return;
+  const pr = royalPrice(o);
+  if ((st.bought[r] || 0) >= o[3]) { toast('👑', 'Sold out', `You can only buy ${o[3]} ${o[1]}s.`, true); return; }
+  if (G.money < pr) { toast('👑', 'Not enough money', `You need $${fmt(pr)}.`, true); return; }
+  if (G.pen.length >= penSlots(G.pL) && G.inv.length >= BAG_MAX) { toast('🚧', 'Your pen and bag are full', 'Make room first.', true); return; }
+  const { item } = makeEggItem({ r, b: ROYAL.b, es: 0, ev: ROYAL.id, keep: true });
+  if (G.pen.length < penSlots(G.pL)) G.pen.push(item); else G.inv.push(item);
+  G.money -= pr; st.bought[r] = (st.bought[r] || 0) + 1; sfx.buy(); toast('👑', `You bought a ${o[1]}!`, G.pen.includes(item) ? 'It is hatching in your pen.' : 'Your pen is full, so it went into your bag.');
+}
+setTimeout(() => { try { if (royalOn() && !localStorage.getItem('eh-royal-seen')) { localStorage.setItem('eh-royal-seen', '1'); toast('royallion', '👑 The Royal Event is here!', 'Open the Event button to buy royal eggs. The Crown Egg has the Divine Royal Lion!', false, true); } } catch (e) {} }, 6000);
 // ---------- the event menu: minigame, boss, shard shop and event index ----------
 const shardValue = () => Math.max(100, Math.round(G.pen.filter(p => !p.egg).reduce((a, p) => a + petInc(p), 0) * 20));
 function eventIndexHTML() {
@@ -3443,7 +3474,8 @@ function eventIndexHTML() {
     <div class="grid">${list.map(s => { const got = G.found[s.id];
       return `<div class="card ${s.r} ${got ? '' : 'locked'}">${modelTag(s.id, 'em')}<span class="nm">${got ? esc(s.name) : '???'}</span><span class="chip ${s.r}">${RAR[s.r].name}</span><span class="sub">${got ? `hatched ${got}` : s.mini ? `from the ${DROP.game} minigame` : 'from the Shard Shop'}</span></div>`; }).join('')}</div></section>`;
 }
-function eventHTML() {
+function eventHTML() { return royalHTML() + eventHTML0(); }
+function eventHTML0() {
   if (!eventOn()) return `<div class="cloud-box"><p><b>${DROP.emoji} ${esc(DROP.name)}</b><br>The event is over. Thanks for playing!</p></div>` + eventIndexHTML();
   const ev = evState(), sh = ev.shards, v = shardValue(), slot = bossSlot();
   const bossTxt = boss ? `The ${DROP.boss} is in the <b>${esc(bossWhere())}</b> right now! (${Math.max(0, Math.ceil(boss.hp))}/${BOSS_HP} HP)` : slot >= 0 && bossDoneHas(slot) ? `You beat this one! The next ${DROP.boss} comes in <b>${timeLeft(nextBossIn())}</b>.` : `The next ${DROP.boss} comes in <b>${timeLeft(nextBossIn())}</b>.`;
@@ -3458,6 +3490,7 @@ function eventHTML() {
 function eventAction(v) {
   const [kind, k] = String(v).split(':'), ev = evState();
   if (kind === 'mini') { closeModal(); openMini(false); return; }
+  if (kind === 'royal') { royalBuy(k); save(); syncHud(); renderTab(); return; }
   if (!eventOn()) { toast(DROP.emoji, 'The event is over', '', true); renderTab(); return; }
   if (kind === 'sell') {
     const n = k === 'all' ? ev.shards : Math.min(ev.shards, +k || 0); if (n <= 0) return;
@@ -3907,7 +3940,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 206;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 207;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -4193,6 +4226,7 @@ const TR_NAMES = {
   'Bronze': 'Bronz', 'Silver': 'Gümüş', 'Golden': 'Altın', 'Singer': 'Şarkıcı', 'Enchanted': 'Büyülü', 'Dark': 'Karanlık', 'Rainbow': 'Gökkuşağı',
 };
 const TR_ANIMALS = {
+  royalcorgi: 'Kraliyet Corgisi', royalswan: 'Taçlı Kuğu', knighthorse: 'Şövalye Atı', royalfalcon: 'Kraliyet Şahini', jestermonkey: 'Soytarı Maymun', royalelephant: 'Kraliyet Fili', royalpeacock: 'Kraliyet Tavus Kuşu', royallion: 'Kraliyet Aslanı',
   blossombunny: 'Çiçek Tavşanı', petalsquirrel: 'Yaprak Sincap', koifish: 'Koi Balığı', blossomfrog: 'Çiçek Kurbağa', sakuracrane: 'Sakura Turna', blossombear: 'Çiçek Ayı', sakuradeer: 'Sakura Geyik', petalowl: 'Yaprak Baykuş', koiking: 'Koi Kral', blossomwolf: 'Çiçek Ruhu Kurt', nightblossomcat: 'Gece Çiçeği Kedi', eternalkoi: 'Sonsuz Koi', kitsune: 'Kitsune',
   'shadowdeer': 'Gölge Geyik', 'eternalrooster': 'Sonsuz Altın Horoz', 'shadowcroc': 'Gölge Timsah', 'eternalhydra': 'Sonsuz Bataklık Hidrası', 'shadowcobra': 'Gölge Kobra', 'eternalsphinx': 'Sonsuz Altın Sfenks', 'shadowtiger': 'Gölge Kaplan', 'eternalchameleon': 'Sonsuz Gökkuşağı Bukalemunu', 'shadowmammoth': 'Gölge Buz Mamutu', 'eternalwalrus': 'Sonsuz Mors', 'shadowrhino': 'Gölge Obsidyen Gergedan', 'eternalphoenix': 'Sonsuz Anka Kuşu', 'shadownarwhal': 'Gölge İnci Narval', 'eternaldolphin': 'Sonsuz Yunus', 'shadowcavebear': 'Gölge Ametist Ayı', 'eternalgeodetitan': 'Sonsuz Jeot Titanı', 'shadowunicorn': 'Gölge Galaksi Tekboynuzu', 'eternalcosmicwhale': 'Sonsuz Kozmik Balina', 'shadowchocobunny': 'Gölge Çikolata Tavşan', 'eternalsprinkleunicorn': 'Sonsuz Şekerli Tekboynuz', 'shadowgriffin': 'Gölge Griffin', 'eternalskywhale': 'Sonsuz Gök Balinası', 'shadowraptor': 'Gölge Raptor', 'eternalbrachio': 'Sonsuz Brakiyozor', 'shadowraven': 'Gölge Kuzgun', 'eternalghostunicorn': 'Sonsuz Hayalet Tekboynuz', 'shadowlion': 'Gölge Gökkuşağı Aslanı', 'eternalprismunicorn': 'Sonsuz Prizma Tekboynuz', 'shadowmothqueen': 'Gölge Ay Güvesi', 'eternalshroomstag': 'Sonsuz Işıltılı Mantar Geyik',
   bunny: 'Tavşan', squirrel: 'Sincap', fox: 'Tilki', owl: 'Baykuş', deer: 'Geyik', rooster: 'Altın Horoz',
@@ -5206,7 +5240,7 @@ const MODELS = {
     h.L([[18, -20], [15, -33], [20, -37]], '#FFFFFF', 3); h.dot(16, -27, 1.4, '#E8402C'); h.dot(17, -34, 1.4, '#E8402C');
     h.L([[26, -20], [26, -32], [31, -35]], '#FFFFFF', 3); h.dot(26, -26, 1.4, '#E8402C'); h.dot(28, -33, 1.4, '#E8402C');
     h.E(24, -12, 13, 10, .15, gb); h.E(35, -8, 8, 6, .15, gb); h.dot(27, -8, 2.4, 'rgba(255,120,140,.55)');
-    h.PF([[21.5, -14.9], [25.6, -18.7], [30.9, -12.9], [25.9, -14.2]], '#FFFFFF'); h.line([[21.5, -14.9], [25.6, -18.7], [30.9, -12.9], [25.9, -14.2], [21.5, -14.9]], '#2B2219', 1.1); h.line([[25.6, -18.4], [26, -14.3]], '#2B2219', 1.4); h.arc(33, -7, 4, .3, 2.4, 1.8); h.line([[33, -7], [37, -9]], ic, 1); h.dot(40, -9, 1.3, '#2B2219');
+    { const S = (pts) => pts.map(([x, y]) => [25.5 + (x - 25.5) * 1.35, -14.5 + (y + 14.5) * 1.35]); const EY = S([[20.5, -14.2], [23.5, -18.4], [27.5, -18.6], [31.2, -14.6], [27.8, -11.6], [23.4, -11.9]]); h.PF(EY, '#FFFFFF'); h.F(26.6, -14.9, 2.7, 2.7, 0, '#7A4520'); h.F(26.8, -14.9, 1.5, 1.5, 0, '#1E120A'); h.line([...EY, EY[0]], '#2B2219', .9); h.line(S([[20.2, -14.4], [23.4, -18.9], [27.6, -19.1], [31.6, -14.8]]), '#2B2219', 1.3); h.line(S([[30.6, -16.2], [32.4, -18]]), '#2B2219', 1); } h.arc(33, -7, 4, .3, 2.4, 1.8); h.line([[33, -7], [37, -9]], ic, 1); h.dot(40, -9, 1.3, '#2B2219');
   },
 
   wolf: (h) => {
@@ -7348,6 +7382,130 @@ const WC_MODELS = {
 };
 Object.assign(MODELS, WC_MODELS);
 for (const k of ['emberwolf', 'thunderwolf', 'martianwolf', 'blossomwolf', 'elfcat', 'giftcat', 'templecat', 'zorpcat', 'nightblossomcat']) delete VAR[k];
+// the Royal Event animals
+// ---------- Royal Event animals ----------
+const ROYAL_MODELS = {
+  // Royal Lion: a golden lion with a deep red mane, a jewelled crown and a purple royal cape
+  royallion: (h) => {
+    const G1 = '#F2B93B', G2 = '#D8962A', M = '#B8342A', M2 = '#8A1E3A', CR = '#FFD23F';
+    h.Q(c => { c.moveTo(-24, 8); c.quadraticCurveTo(-46, 10, -48, -6); }, G1, 4); h.F(-48, -9, 4, 6, 0, M);
+    h.L([[-18, 14], [-19, 38]], G2, 7); h.L([[10, 14], [11, 38]], G2, 7);
+    h.B(c => { c.moveTo(-6, -6); c.quadraticCurveTo(-30, -4, -38, 26); c.lineTo(-8, 26); c.quadraticCurveTo(-4, 8, 6, 0); }, '#6A2AA8');
+    h.P([[-39, 24], [-7, 24], [-7, 30], [-40, 30]], '#FFFFFF'); [-33, -25, -17].forEach(x => h.line([[x, 26], [x, 28.5]], '#2B2219', 1.6));
+    h.E(-4, 12, 24, 12, 0, G1); h.F(-2, 19, 16, 3.5, 0, '#FFE08A');
+    h.L([[-11, 18], [-12, 39]], G1, 7); h.L([[17, 16], [18, 39]], G1, 7);
+    [[-19, 39], [-12, 40], [11, 39], [18, 40]].forEach(([x, y]) => h.E(x, y, 4.2, 2.4, 0, G2));
+    const mane = []; for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2, r = k % 2 ? 17 : 24; mane.push([24 + Math.cos(a) * r, -6 + Math.sin(a) * r]); }
+    h.P(mane, M); const m2 = mane.map(([x, y]) => [24 + (x - 24) * .78, -6 + (y + 6) * .78]); h.PF(m2, M2);
+    h.C(26, -6, 11, G1); h.F(33, -1, 7, 5, 0, '#FFE08A');
+    h.P([[35, -5], [40, -5], [37.5, -1.5]], '#5A2A1A'); h.arc(35, 2, 2.4, .2, 2.6, 1.3); h.arc(39, 2, 2.4, .5, 2.9, 1.3);
+    h.eye(28, -9, 2.8); h.brow(24, -14, 32, -13);
+    h.P([[15, -19], [13, -33], [19, -26], [24, -37], [29, -26], [35, -33], [33, -19]], CR);
+    h.PF([[22, -24], [24, -27], [26, -24], [24, -21]], '#E8402C'); h.PF([[15.5, -23], [17, -25], [18.5, -23], [17, -21]], '#3B95F0'); h.PF([[29.5, -23], [31, -25], [32.5, -23], [31, -21]], '#3DBB5C');
+  },
+  // Royal Corgi: a short-legged corgi with a little crown and a red cape
+  royalcorgi: (h) => {
+    const O = '#E8913A', W = '#FFF4E6';
+    h.B(c => { c.moveTo(-14, 0); c.quadraticCurveTo(-30, 2, -32, 24); c.lineTo(-6, 22); c.quadraticCurveTo(-4, 8, 4, 2); }, '#C8302A');
+    h.P([[-33, 22], [-5, 20], [-5, 25], [-33, 27]], '#FFD23F');
+    h.L([[-16, 20], [-16, 38]], '#C87A2A', 7); h.L([[8, 20], [8, 38]], '#C87A2A', 7);
+    h.E(-6, 16, 23, 11, 0, O); h.F(-4, 22, 16, 4, 0, W);
+    h.L([[-9, 22], [-9, 39]], O, 7); h.L([[14, 22], [14, 39]], O, 7); [[-16, 39], [-9, 40], [8, 39], [14, 40]].forEach(([x, y]) => h.E(x, y, 4, 2.2, 0, W));
+    h.F(-30, 12, 5, 4, 0, O);
+    h.P([[14, -10], [12, -30], [22, -16]], O); h.P([[26, -16], [32, -31], [34, -10]], O); h.PF([[15.5, -13], [14.5, -25], [20, -16]], '#FFB3A0'); h.PF([[27.5, -15], [31.5, -25], [32.5, -12]], '#FFB3A0');
+    h.C(24, -4, 12, O); h.F(23, 0, 5, 7, 0, W); h.B(c => { c.moveTo(28, -2); c.quadraticCurveTo(40, -4, 42, 3); c.quadraticCurveTo(38, 8, 28, 6); }, W);
+    h.dot(41, 1, 2.2, '#2B2219'); h.eye(27, -6, 2.6); h.arc(36, 5, 2.4, .3, 2.6, 1.2);
+    h.P([[17, -16], [16, -25], [20, -21], [23, -27], [26, -21], [30, -25], [29, -16]], '#FFD23F'); h.PF([[21.5, -19], [23, -21.5], [24.5, -19], [23, -17]], '#E8402C');
+  },
+  // Crowned Swan: a white swan wearing a golden crown, gliding on water
+  royalswan: (h) => {
+    h.F(0, 36, 44, 5, 0, 'rgba(150,210,240,.6)');
+    h.B(c => { c.moveTo(-30, 18); c.quadraticCurveTo(-36, -6, -18, 0); c.quadraticCurveTo(-4, 6, 6, 12); c.quadraticCurveTo(8, 32, -10, 32); c.quadraticCurveTo(-28, 32, -30, 18); }, '#FFFFFF');
+    h.B(c => { c.moveTo(-24, 10); c.quadraticCurveTo(-30, -14, -6, -6); c.quadraticCurveTo(-8, 6, -14, 14); }, '#F4F0F8');
+    [[-22, 2], [-16, -2], [-10, -4]].forEach(([x, y]) => h.line([[x, y], [x + 4, y + 8]], '#D8D0E4', 1.2));
+    h.Q(c => { c.moveTo(4, 18); c.bezierCurveTo(22, 10, 4, -8, 14, -22); }, '#FFFFFF', 8);
+    h.C(17, -24, 7, '#FFFFFF'); h.P([[22, -26], [34, -22], [22, -20]], '#FF8A3D'); h.PF([[21, -27], [24, -24], [21, -20]], '#2B2219');
+    h.eye(18, -26, 1.9);
+    h.P([[11, -30], [10, -39], [14, -35], [17, -41], [20, -35], [24, -39], [23, -30]], '#FFD23F'); h.PF([[16, -34], [17, -36], [18, -34], [17, -32]], '#8A5CF0');
+  },
+  // Knight Horse: a horse in shining armour with a red plume and a royal blue blanket
+  knighthorse: (h) => {
+    const B = '#8A5A35', A = '#C8D0D8', A2 = '#9AA4B0';
+    h.Q(c => { c.moveTo(-26, 0); c.quadraticCurveTo(-40, 6, -38, 26); }, '#3A2A1E', 6);
+    h.L([[-20, 14], [-21, 38]], '#6E4428', 6); h.L([[10, 14], [11, 38]], '#6E4428', 6);
+    h.E(-6, 6, 26, 13, 0, B);
+    h.B(c => { c.moveTo(-30, 0); c.quadraticCurveTo(-6, -8, 18, 0); c.lineTo(16, 20); c.lineTo(-28, 20); }, '#2E5FD8');
+    h.line([[-28, 19], [16, 19]], '#FFD23F', 2.5); [[-20, 16], [-8, 16], [4, 16]].forEach(([x, y]) => h.PF([[x, y - 3], [x + 3, y], [x, y + 3], [x - 3, y]], '#FFD23F'));
+    h.L([[-13, 16], [-13, 39]], B, 6); h.L([[16, 14], [17, 39]], B, 6); [[-21, 39], [-13, 40], [11, 39], [17, 40]].forEach(([x, y]) => h.E(x, y, 3.8, 2.4, 0, '#2B2219'));
+    h.B(c => { c.moveTo(12, 4); c.quadraticCurveTo(14, -14, 22, -22); c.lineTo(30, -16); c.quadraticCurveTo(24, -4, 24, 8); }, B);
+    h.P([[22, -24], [36, -18], [44, -8], [40, -2], [26, -8]], A); h.line([[26, -14], [40, -8]], A2, 1.4);
+    h.P([[20, -26], [22, -34], [26, -26]], B);
+    h.P([[12, 0], [18, -16], [24, -20], [22, -6], [16, 6]], A2); [[15, -2], [18, -9], [21, -15]].forEach(([x, y]) => h.line([[x - 2, y + 2], [x + 3, y - 1]], A, 1));
+    h.dot(42, -5, 1.6, '#2B2219'); h.line([[28, -16], [32, -15]], '#2B2219', 2);
+    h.B(c => { c.moveTo(26, -24); c.quadraticCurveTo(18, -44, 4, -40); c.quadraticCurveTo(14, -34, 22, -22); }, '#E8402C');
+  },
+  // Royal Falcon: a hunting falcon wearing a leather hood with a golden plume
+  royalfalcon: (h) => {
+    h.P([[-24, 24], [-6, 26], [-4, 30], [-26, 30]], '#8A5A35'); h.line([[-25, 27], [-5, 28]], '#FFD23F', 1.5);
+    h.P([[-20, 10], [-38, 30], [-26, 30], [-14, 20]], '#6A4A30');
+    h.E(-6, 6, 14, 20, -.3, '#9A6A40'); h.F(-2, 10, 8, 13, -.3, '#F0DCC0');
+    [[-4, 2], [0, 8], [-2, 14], [2, 18]].forEach(([x, y]) => h.line([[x - 2, y], [x + 2, y]], '#8A5A35', 1.4));
+    h.B(c => { c.moveTo(-14, -4); c.quadraticCurveTo(-26, 6, -22, 26); c.quadraticCurveTo(-12, 16, -8, 2); }, '#6A4A30');
+    [-20, -16].forEach(x => h.line([[x, 8], [x + 2, 20]], '#4A3220', 1.2));
+    h.C(4, -16, 10, '#9A6A40'); h.P([[12, -16], [20, -12], [13, -8]], '#FFD23F'); h.PF([[17, -12], [20, -12], [17, -9]], '#2B2219');
+    h.B(c => { c.moveTo(-6, -12); c.quadraticCurveTo(-4, -28, 6, -27); c.quadraticCurveTo(14, -26, 13, -15); c.lineTo(-6, -12); }, '#8A3A2A');
+    h.line([[-4, -14], [12, -16]], '#FFD23F', 2); h.line([[3, -27], [3, -14]], '#FFD23F', 1.5);
+    h.B(c => { c.moveTo(3, -27); c.quadraticCurveTo(-4, -40, -12, -38); c.quadraticCurveTo(-4, -34, 2, -26); }, '#FFD23F');
+    [[-6, 32], [2, 32]].forEach(([x, y]) => { h.line([[x, 24], [x, y]], '#FFD23F', 2); h.line([[x - 3, y], [x + 3, y]], '#FFD23F', 1.5); });
+  },
+  // Jester Monkey: a cheeky monkey in a two-coloured jester hat with bells and a diamond collar
+  jestermonkey: (h) => {
+    const F = '#8A5A35', S = '#E8C8A0';
+    h.Q(c => { c.moveTo(-14, 18); c.bezierCurveTo(-40, 20, -38, -10, -24, -8); }, F, 4);
+    h.L([[-8, 24], [-12, 39]], F, 6); h.L([[6, 24], [10, 39]], F, 6); [[-12, 40], [10, 40]].forEach(([x, y]) => h.E(x, y, 4, 2.2, 0, S));
+    h.E(-1, 14, 14, 16, 0, '#8A5CF0'); h.PF([[-1, 0], [13, 14], [-1, 30], [-15, 14]], '#FFD23F'); h.line([[-1, 0], [-1, 30]], '#8A5CF0', 1);
+    h.P([[-14, 0], [-7, 6], [0, 0], [7, 6], [14, 0], [7, -4], [0, 2], [-7, -4]], '#E8402C');
+    h.L([[-12, 6], [-20, 20]], F, 5); h.L([[10, 6], [20, 16]], F, 5); h.C(21, 16, 3, S);
+    h.C(-12, -14, 5, F); h.C(-12, -14, 2.6, S); h.C(14, -14, 5, F); h.C(14, -14, 2.6, S);
+    h.C(1, -14, 12, F); h.F(2, -11, 9, 8, 0, S);
+    h.eye(-2, -14, 2.4); h.eye(7, -14, 2.4); h.dot(3, -9, 1.3, '#5A3A22'); h.arc(3, -7, 4, .4, 2.7, 1.3);
+    h.B(c => { c.moveTo(-12, -22); c.quadraticCurveTo(-18, -38, -30, -32); c.quadraticCurveTo(-20, -30, -4, -24); }, '#8A5CF0');
+    h.B(c => { c.moveTo(14, -22); c.quadraticCurveTo(20, -40, 32, -34); c.quadraticCurveTo(22, -30, 6, -24); }, '#3DBB5C');
+    h.B(c => { c.moveTo(-6, -24); c.quadraticCurveTo(1, -46, 8, -24); }, '#FFD23F');
+    h.P([[-13, -22], [15, -22], [15, -18], [-13, -18]], '#E8402C');
+    [[-30, -32, '#FFD23F'], [32, -34, '#FFD23F'], [1, -44, '#E8402C']].forEach(([x, y, col]) => h.PF([[x, y - 3.5], [x + 3, y], [x, y + 3.5], [x - 3, y]], col));
+  },
+  // Royal Elephant: a grey elephant with a jewelled golden headpiece and a royal red blanket
+  royalelephant: (h) => {
+    const G = '#9AA0AA', G2 = '#7E848E';
+    h.Q(c => { c.moveTo(-30, 2); c.quadraticCurveTo(-40, 8, -38, 20); }, G2, 3);
+    h.L([[-22, 16], [-22, 38]], G2, 10); h.L([[8, 16], [8, 38]], G2, 10);
+    h.E(-6, 4, 28, 18, 0, G);
+    h.B(c => { c.moveTo(-26, -10); c.quadraticCurveTo(-6, -18, 14, -10); c.lineTo(12, 14); c.lineTo(-24, 14); }, '#C8302A');
+    h.line([[-24, 13], [12, 13]], '#FFD23F', 3); [[-18, 2], [-6, 0], [6, 2]].forEach(([x, y]) => h.PF([[x, y - 4], [x + 3, y], [x, y + 4], [x - 3, y]], '#FFD23F'));
+    [-22, -14, -6, 2, 10].forEach(x => h.line([[x, 14], [x, 18]], '#FFD23F', 1.5));
+    h.L([[-14, 18], [-14, 39]], G, 10); h.L([[16, 16], [16, 39]], G, 10); [[-22, 39], [-14, 40], [8, 39], [16, 40]].forEach(([x, y]) => h.E(x, y, 5, 2.2, 0, '#E4E4E8'));
+    h.E(16, -8, 10, 14, -.2, G2);
+    h.C(26, -10, 13, G);
+    h.Q(c => { c.moveTo(34, -4); c.quadraticCurveTo(42, 10, 36, 24); c.quadraticCurveTo(34, 30, 40, 30); }, G, 7);
+    h.Q(c => { c.moveTo(31, 2); c.quadraticCurveTo(38, 8, 44, 4); }, '#FFF8EC', 3.5);
+    h.eye(30, -12, 2.6);
+    h.P([[20, -24], [26, -32], [32, -24], [36, -12], [30, -14], [26, -20], [22, -14], [18, -16]], '#FFD23F'); h.PF([[24, -24], [26, -27], [28, -24], [26, -21]], '#E8402C');
+    h.line([[36, -12], [36, -6]], '#FFD23F', 1.5); h.PF([[34.5, -6], [36, -3], [37.5, -6]], '#3B95F0');
+  },
+  // Royal Peacock: a blue peacock with a big green fan tail tipped with gold diamonds
+  royalpeacock: (h) => {
+    for (let k = 0; k < 9; k++) { const a = -2.75 + k * .2, x2 = -6 + Math.cos(a) * 44, y2 = 10 + Math.sin(a) * 40;
+      h.Q(c => { c.moveTo(-6, 12); c.lineTo(x2, y2); }, k % 2 ? '#2F9A6A' : '#3DBB7C', 9);
+      h.PF([[x2, y2 - 5], [x2 + 4, y2], [x2, y2 + 5], [x2 - 4, y2]], '#FFD23F'); h.PF([[x2, y2 - 2.5], [x2 + 2, y2], [x2, y2 + 2.5], [x2 - 2, y2]], '#2E5FD8'); }
+    h.L([[-2, 20], [-4, 39]], '#C89A5A', 2.5); h.L([[6, 20], [8, 39]], '#C89A5A', 2.5);
+    h.E(2, 12, 12, 11, 0, '#2E7FE8'); h.F(-2, 14, 6, 7, 0, '#2F9A6A');
+    h.Q(c => { c.moveTo(6, 6); c.quadraticCurveTo(12, -6, 12, -16); }, '#2E7FE8', 7);
+    h.C(13, -18, 6, '#2E7FE8'); h.P([[18, -19], [25, -17], [18, -15]], '#E8B04A'); h.eye(14, -19, 1.8); h.line([[12, -16], [17, -16]], '#FFFFFF', 1.2);
+    [[10, -26], [13, -28], [16, -26]].forEach(([x, y]) => { h.line([[13, -23], [x, y]], '#2B2219', .8); h.PF([[x, y - 2.2], [x + 1.6, y], [x, y + 2.2], [x - 1.6, y]], '#2E7FE8'); });
+  },
+};
+Object.assign(MODELS, ROYAL_MODELS);
 function rawModelImg(key) {
   if (!rawModelCache[key]) {
     const c = document.createElement('canvas'); c.width = c.height = 192;
