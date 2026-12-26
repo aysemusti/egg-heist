@@ -625,7 +625,7 @@ const BIOMES = [
   { name: 'Mushroom Grove',   req: 3600, mult: 900e6, portal: '#9B5AE8', egg: '#EDE0FF', frame: '#2A2036', pal: { g: '#34503A', p: '#2E4834', p2: '#3E5C42' },
     obs: { n: 16, kinds: [['mushroom', 26, 44], ['tree', 30, 44]] }, guard: { name: 'Toadstool Troll', m: 'g-toadstool', speed: 3900, see: 250, seeCarry: 390 }, nests: [[1200, 250], [1200, 650]] },
   { name: 'Thunder Peaks',    req: 0, mult: 4e9, portal: '#FFE066', egg: '#C8D8F0', frame: '#10141F', pal: { g: '#2A3348', p: '#252D40', p2: '#323C55' },
-    obs: { n: 14, kinds: [['stormrock', 26, 42], ['rod', 14, 18]] }, guard: { name: 'Thunder Titan', m: 'g-thunder', speed: 4500, see: 260, seeCarry: 410 }, nests: [[1200, 250], [1200, 650]] },
+    obs: { n: 14, kinds: [['stormrock', 26, 42], ['rod', 14, 18]] }, guard: { name: 'Tempest Bull', m: 'g-tempestbull', speed: 4500, see: 260, seeCarry: 410 }, nests: [[1200, 250], [1200, 650]] },
   { name: 'Christmas Village', req: 0, mult: 15e9, portal: '#E8402C', egg: '#FFF4F0', frame: '#7A1E1A', pal: { g: '#EEF4F8', p: '#E2ECF2', p2: '#F8FBFD' },
     obs: { n: 14, kinds: [['xmastree', 30, 46], ['present', 18, 26]] }, guard: { name: 'Giant Snowman', m: 'g-snowman', speed: 5000, see: 260, seeCarry: 410 }, nests: [[1200, 250], [1200, 650]] },
   // the hardest biome: you need a huge amount of speed (grind on the treadmill!) before you can take its eggs
@@ -710,7 +710,7 @@ const SPECIES = [
   ['g-ghost', 'Guardian Giant Ghost', '', 12, 'M'],
   ['g-prism', 'Guardian Prism Golem', '', 13, 'M'],
   ['g-toadstool', 'Guardian Toadstool Troll', '', 14, 'M'],
-  ['g-thunder', 'Guardian Thunder Titan', '', 15, 'M'],
+  ['g-thunder', 'Thunder Titan', '', 15, 'M'],
   ['g-snowman', 'Guardian Giant Snowman', '', 16, 'M'],
   ['g-elderdragon', 'Guardian Elder Dragon', '', 17, 'M'],
   ['g-titan', 'Guardian Temple Titan', '', 18, 'M'],
@@ -719,6 +719,7 @@ const SPECIES = [
   ['mutcroco', 'Mutant Croco', '', 19, 'S'], ['expkraken', 'Kraken', '', 19, 'S'], ['atomictitan', 'Kaiju King', '', 19, 'T'],
   ['longneckhydra', 'Long Neck Hydra', '', 19, 'D'], ['robocat', 'Robo Cat', '', 19, 'E'], ['walfer', 'Walfer', '', 19, 'M'],
   ['gingerbreaddragon', 'Gingerbread Dragon', '', 16, 'D'],
+  ['g-tempestbull', 'Guardian Tempest Bull', '', 15, 'M'],
   ['shadowdeer', 'Shadow Deer', '', 0, 'S'], ['eternalrooster', 'Eternal Rooster', '', 0, 'T'],
   ['shadowcroc', 'Shadow Croc', '', 1, 'S'], ['eternalhydra', 'Eternal Hydra', '', 1, 'T'],
   ['shadowcobra', 'Shadow Cobra', '', 2, 'S'], ['eternalsphinx', 'Eternal Sphinx', '', 2, 'T'],
@@ -3865,7 +3866,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 200;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 201;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -4143,7 +4144,7 @@ const TR_NAMES = {
   'Coral Reef': 'Mercan Resifi', 'Crystal Cave': 'Kristal Mağara', 'Moon': 'Ay', 'Candy Land': 'Şeker Diyarı', 'Sky Kingdom': 'Gökyüzü Krallığı',
   'Dino Valley': 'Dino Vadisi', 'Haunted Graveyard': 'Perili Mezarlık', 'Rainbow Realm': 'Gökkuşağı Diyarı', 'Mushroom Grove': 'Mantar Korusu', 'Toadstool Troll': 'Mantar Trolü', 'Giant mushroom': 'Dev mantar',
   'Chicken': 'Tavuk', 'Swan': 'Kuğu', 'Scorpion': 'Akrep', 'Gorilla': 'Goril', 'Polar Bear': 'Kutup Ayısı', 'Magma Golem': 'Magma Golemi',
-  'Shark': 'Köpekbalığı', 'Giant Spider': 'Dev Örümcek', 'Alien': 'Uzaylı', 'Gingerbread Giant': 'Zencefilli Dev', 'Storm Griffin': 'Fırtına Grifonu',
+  'Shark': 'Köpekbalığı', 'Giant Spider': 'Dev Örümcek', 'Alien': 'Uzaylı', 'Gingerbread Giant': 'Zencefilli Dev', 'Storm Griffin': 'Fırtına Grifonu', 'Tempest Bull': 'Fırtına Boğası',
   'T-Rex': 'T-Rex', 'Giant Ghost': 'Dev Hayalet', 'Prism Golem': 'Prizma Golemi',
   // rarities, sizes, fusions, mutations
   'Alien pen': 'Uzaylı ağılı', 'Alien bat': 'Uzaylı sopası', 'Alien Planet': 'Uzaylı Gezegeni', 'Alien Queen': 'Uzaylı Kraliçe', 'Alien plant': 'Uzaylı bitkisi', 'Crashed UFO': 'Düşmüş UFO', 'Titan Temple': 'Titan Tapınağı', 'Temple Titan': 'Tapınak Titanı', 'Fire bowl': 'Ateş kasesi', 'Fallen column': 'Yıkık sütun', "Dragon's Lair": 'Ejderha İni', 'Elder Dragon': 'Yaşlı Ejderha', 'Dragon gold': 'Ejderha altını', 'Dragon bones': 'Ejderha kemikleri', 'Common': 'Sıradan', 'Rare': 'Nadir', 'Epic': 'Destansı', 'Legendary': 'Efsanevi', 'Mythic': 'Mitik', 'Divine': 'İlahi', 'Winter pen': 'Kış ağılı', 'Candy Cane bat': 'Baston Şeker sopası', 'Winter sweater': 'Kış kazağı', 'Winter beanie': 'Kış beresi', 'Santa hat': 'Noel Baba şapkası', 'Reindeer antlers': 'Ren geyiği boynuzları', 'Gift sack': 'Hediye çuvalı', 'Snowflake wings': 'Kar tanesi kanatları', 'Snowflake trail': 'Kar tanesi izi', 'Secret': 'Gizli', 'Eternal': 'Ebedi', 'Thunder Peaks': 'Gök Gürültüsü Tepeleri', 'Christmas Village': 'Noel Köyü', 'Giant Snowman': 'Dev Kardan Adam', 'Frost Giant': 'Buz Devi', 'Thunder Titan': 'Gök Gürültüsü Titanı',
@@ -4189,7 +4190,8 @@ const TR_ANIMALS = {
   emberwhelp: 'Kor Yavru Ejderha', ashlizard: 'Mavi Alev Kertenkele', cinderhound: 'Kor Tazı', lavasalamander: 'Lav Semenderi', obsidianserpent: 'Obsidyen Yılan', hoarddrake: 'Hazine Ejderi', magmawyrm: 'Magma Ejderi', wyvernlord: 'Vivern Lordu', infernohydra: 'Cehennem Hidrası', magmarex: 'Magma Rex', shadowdrake: 'Gölge Ejder', eternalflamedragon: 'Ebedi Alev Ejderhası', dragonking: 'Ejderha Kral',
   xmaspenguin: 'Atkılı Penguen', elfcat: 'Elf Kedi', xmasreindeer: 'Ren Geyiği', snowbunny: 'Kar Tanesi Tavşanı', polarcub: 'Kutup Ayısı Yavrusu', goldreindeer: 'Altın Ren Geyiği', frostfox: 'Ayaz Tilki', auroradeer: 'Aurora Geyiği', midnightstag: 'Gece Yarısı Geyiği', eternalsnowowl: 'Ebedi Kar Baykuşu', winterstar: 'Kış Yıldızı Geyiği', giftcat: 'Hediye Kedi', candycanesnake: 'Baston Şeker Yılanı', nutcrackerbear: 'Fındıkkıran Ayı', ornamentowl: 'Süs Baykuşu', frostkingstag: 'Buz Kralı Geyiği', jinglepup: 'Çıngıraklı Köpek', titanrex: 'Titan Rex', wraithking: 'Hayalet Kral', radiantphoenix: 'Işıltılı Anka Kuşu',
 };
-for (const [i, n] of [['g-chicken', 'Chicken'], ['g-swan', 'Swan'], ['g-scorpion', 'Scorpion'], ['g-gorilla', 'Gorilla'], ['g-polarbear', 'Polar Bear'], ['g-golem', 'Magma Golem'], ['g-shark', 'Shark'], ['g-spider', 'Giant Spider'], ['g-alien', 'Alien'], ['g-gingerbread', 'Gingerbread Giant'], ['g-griffin', 'Storm Griffin'], ['g-trex', 'T-Rex'], ['g-ghost', 'Giant Ghost'], ['g-prism', 'Prism Golem'], ['g-toadstool', 'Toadstool Troll'], ['g-thunder', 'Thunder Titan'], ['g-snowman', 'Giant Snowman'], ['g-elderdragon', 'Elder Dragon'], ['g-titan', 'Temple Titan'], ['g-alienqueen', 'Alien Queen']]) TR_ANIMALS[i] = 'Muhafız ' + (TR_NAMES[n] || n);
+for (const [i, n] of [['g-chicken', 'Chicken'], ['g-swan', 'Swan'], ['g-scorpion', 'Scorpion'], ['g-gorilla', 'Gorilla'], ['g-polarbear', 'Polar Bear'], ['g-golem', 'Magma Golem'], ['g-shark', 'Shark'], ['g-spider', 'Giant Spider'], ['g-alien', 'Alien'], ['g-gingerbread', 'Gingerbread Giant'], ['g-griffin', 'Storm Griffin'], ['g-trex', 'T-Rex'], ['g-ghost', 'Giant Ghost'], ['g-prism', 'Prism Golem'], ['g-toadstool', 'Toadstool Troll'], ['g-tempestbull', 'Tempest Bull'], ['g-snowman', 'Giant Snowman'], ['g-elderdragon', 'Elder Dragon'], ['g-titan', 'Temple Titan'], ['g-alienqueen', 'Alien Queen']]) TR_ANIMALS[i] = 'Muhafız ' + (TR_NAMES[n] || n);
+TR_ANIMALS['g-thunder'] = TR_NAMES['Thunder Titan'] || 'Gök Gürültüsü Titanı';
 const TR_EXACT = {
   'Shop': 'Mağaza', 'Pen': 'Ağıl', 'Bag': 'Çanta', 'Index': 'Koleksiyon', 'Party': 'Parti', 'Slow': 'Yavaş', 'Admin': 'Yönetici', 'Style': 'Stil',
   'Speed': 'Hız', 'Home': 'Ev', 'until night': 'geceye kadar', 'until morning': 'sabaha kadar', 'off': 'kapalı', 'on': 'açık', 'Fuse': 'Birleştir',
@@ -6790,6 +6792,202 @@ Object.assign(MODELS, HUS_MODELS);
 for (const k of ['candyunicorn', 'rainbowpegasus', 'gumdrophydra', 'infernohydra', 'spectrumserpent', 'stormserpent', 'obsidianserpent']) delete VAR[k];
 Object.entries({ eternalkirin: 'kirinbase', goldpegasus: 'goldpegbase', shadowunicorn: 'shadowunibase', eternalsprinkleunicorn: 'babyunibase', eternalghostunicorn: 'grazeunibase',
   eternalprismunicorn: 'alicornbase', divinehydra: 'divinehydrabase', titanhydra: 'titanhydrabase', eternalhydra: 'eternalhydrabase' }).forEach(([k, b]) => { if (VAR[k]) VAR[k].base = b; });
+// every phoenix and every snake-shaped pet has its own look, and the Thunder Peaks guardian
+const BIRD = {
+  head(h, x, y, col, beak, o = {}) {
+    if (o.crest) o.crest.forEach(([dx, dy, c2]) => h.P([[x - 3, y - 4], [x + dx, y + dy], [x + 2, y - 5]], c2));
+    h.C(x, y, o.r || 7, col);
+    h.P([[x + 5, y - 2], [x + 14, y + 1], [x + 5, y + 3]], beak);
+    h.eye(x + 2, y - 1.5, o.eye || 2.3);
+  },
+  feathers(h, x, y, ang, len, cols, n = 5, spread = .22, w = 4.5) {
+    for (let k = 0; k < n; k++) { const a = ang + (k - (n - 1) / 2) * spread, L = len * (1 - Math.abs(k - (n - 1) / 2) * .08);
+      h.E(x + Math.cos(a) * L / 2, y + Math.sin(a) * L / 2, L / 2, w, a, cols[k % cols.length]); }
+  },
+  flame(h, x, y, s, c1, c2) { h.B(c => { c.moveTo(x - 5 * s, y); c.quadraticCurveTo(x - 6 * s, y - 8 * s, x, y - 16 * s); c.quadraticCurveTo(x + 6 * s, y - 8 * s, x + 5 * s, y); }, c1); h.F(x, y - 4 * s, 2.5 * s, 4 * s, 0, c2); },
+  legs(h, pts, col) { pts.forEach(([x, y, x2, y2]) => { h.line([[x, y], [x2, y2]], col, 2.5); h.line([[x2 - 3, y2], [x2 + 4, y2]], col, 2.2); }); },
+};
+const PH_MODELS = {
+  // Phoenix: standing tall with both wings raised in a V and three long curly flame tail feathers
+  phoenix: (h) => {
+    const R = '#E8402C', O = '#FF9A2A', Y = '#FFE066';
+    [[-6, 18, -34, 30, R], [-4, 20, -40, 18, O], [-2, 20, -28, 38, Y]].forEach(([x1, y1, x2, y2, c]) => { h.Q(cc => { cc.moveTo(x1, y1); cc.quadraticCurveTo((x1 + x2) / 2, y2 + 8, x2, y2); }, c, 4); h.C(x2, y2, 3.6, c); });
+    BIRD.feathers(h, -6, 0, -2.3, 34, [R, O, Y, O, R], 5, .2);
+    BIRD.legs(h, [[-2, 22, -4, 38], [6, 22, 8, 38]], '#C8701A');
+    h.E(0, 10, 11, 15, 0.1, O); h.F(3, 14, 6, 9, 0.1, Y);
+    BIRD.feathers(h, 4, 0, -0.85, 34, [R, O, Y, O, R], 5, .2);
+    BIRD.head(h, 8, -10, R, '#FFD23F', { crest: [[-10, -14, Y], [-4, -18, O], [2, -16, R]] });
+  },
+  // Lava Phoenix: rising up out of a bubbling lava pool, its wings held high
+  lavaphoenix: (h) => {
+    h.E(0, 36, 40, 7, 0, '#FF7A1A'); h.F(0, 35, 30, 4, 0, '#FFD23F'); [[-28, 30], [24, 31]].forEach(([x, y]) => h.C(x, y, 3, '#FF9A2A'));
+    BIRD.feathers(h, -6, -4, -2.0, 36, ['#8A1E16', '#C8301E', '#FF7A1A'], 6, .18, 5);
+    BIRD.feathers(h, 6, -4, -1.1, 36, ['#8A1E16', '#C8301E', '#FF7A1A'], 6, .18, 5);
+    h.B(c => { c.moveTo(-12, 34); c.quadraticCurveTo(-14, 4, 0, -4); c.quadraticCurveTo(14, 4, 12, 34); }, '#6A1A14');
+    h.line([[-6, 26], [-2, 16], [-6, 8]], '#FFB13B', 2); h.line([[4, 28], [6, 14]], '#FFB13B', 2);
+    BIRD.head(h, 4, -12, '#6A1A14', '#FFB13B', { crest: [[-8, -16, '#FF7A1A'], [-2, -20, '#FFD23F']] });
+    [[-20, 22], [22, 18], [0, -34]].forEach(([x, y]) => BIRD.flame(h, x, y, .6, '#FF7A1A', '#FFE066'));
+  },
+  // Ice Phoenix: perched on an ice crystal, wings folded, long icicle tail feathers hanging down
+  icephoenix: (h) => {
+    h.P([[-8, 40], [-4, 26], [4, 22], [10, 28], [12, 40]], '#BFEFFF'); h.line([[2, 24], [2, 38]], '#FFFFFF', 1.5);
+    [[-18, 20, -30, 40], [-14, 22, -22, 42], [-20, 18, -38, 36]].forEach(([x1, y1, x2, y2]) => h.P([[x1 - 2, y1], [x2, y2], [x1 + 3, y1 + 1]], '#9FDCFF'));
+    BIRD.legs(h, [[0, 18, 0, 24], [6, 18, 6, 23]], '#7AA8C8');
+    h.E(0, 6, 12, 14, 0.25, '#7FCBFF'); h.F(4, 10, 6, 8, 0.2, '#E4F6FF');
+    h.B(c => { c.moveTo(-8, -4); c.quadraticCurveTo(-24, 6, -22, 22); c.quadraticCurveTo(-8, 18, 4, 8); }, '#5AB0F0');
+    [[-16, 8], [-14, 14]].forEach(([x, y]) => h.line([[x, y], [x + 8, y - 3]], '#BFEFFF', 1.5));
+    BIRD.head(h, 8, -12, '#7FCBFF', '#E0F4FF', { crest: [[-6, -18, '#E4FBFF'], [0, -20, '#BFEFFF'], [5, -16, '#E4FBFF']] });
+  },
+  // Halo Phoenix: diving down fast, wings swept back
+  halophxbase: (h) => {
+    BIRD.feathers(h, -6, -6, -2.6, 38, ['#9FDCFF', '#7FCBFF', '#BFEFFF'], 5, .14);
+    [[-10, -4, -38, -30], [-8, -2, -44, -20]].forEach(([x1, y1, x2, y2]) => h.Q(c => { c.moveTo(x1, y1); c.quadraticCurveTo((x1 + x2) / 2 + 6, (y1 + y2) / 2 - 6, x2, y2); }, '#9FDCFF', 4));
+    h.E(2, 4, 16, 9, 0.75, '#7FCBFF'); h.F(4, 8, 9, 4, 0.75, '#E4F6FF');
+    BIRD.feathers(h, 0, 0, -2.2, 36, ['#7FCBFF', '#BFEFFF', '#9FDCFF'], 5, .14);
+    BIRD.head(h, 16, 18, '#7FCBFF', '#E0F4FF', { crest: [[-12, -4, '#BFEFFF'], [-10, -10, '#E4FBFF']] });
+    [[30, 34], [36, 28]].forEach(([x, y]) => h.line([[x - 6, y - 6], [x, y]], 'rgba(255,255,255,.8)', 2));
+  },
+  // Aurora Phoenix: gliding flat with long wavy ribbon tails
+  aurorphoenix: (h) => {
+    [['#5FE0A0', 0], ['#B07AF0', 6], ['#FF7AC8', 12]].forEach(([c2, dy]) => h.Q(c => { c.moveTo(-10, 6); c.bezierCurveTo(-26, -6 + dy, -36, 18 + dy, -54, 8 + dy); }, c2, 4));
+    BIRD.feathers(h, -4, 0, -2.5, 30, ['#5FE0A0', '#7FD8F0', '#B07AF0'], 5, .14);
+    h.E(2, 4, 16, 8, 0, '#8AE0D0'); h.F(4, 7, 10, 4, 0, '#E4FFF6');
+    BIRD.feathers(h, 2, -2, -0.6, 32, ['#7FD8F0', '#B07AF0', '#FF7AC8'], 5, .14);
+    BIRD.head(h, 20, -2, '#8AE0D0', '#FFE066', { crest: [[-12, -4, '#B07AF0'], [-10, -10, '#FF7AC8']] });
+    [[-20, 30], [10, 30], [34, 22]].forEach(([x, y]) => h.F(x, y, 6, 1.5, 0, 'rgba(160,240,220,.6)'));
+  },
+  // Radiant Phoenix: its feathers open into a big round sun fan behind it
+  radiantphxbase: (h) => {
+    for (let k = 0; k < 11; k++) { const a = Math.PI + k * Math.PI / 10; h.E(Math.cos(a) * 24, 4 + Math.sin(a) * 24, 14, 5, a, k % 2 ? '#FFD23F' : '#FF9A2A'); }
+    h.C(0, 4, 16, '#FFE066');
+    BIRD.legs(h, [[-4, 20, -5, 38], [4, 20, 5, 38]], '#C8901A');
+    h.E(0, 12, 10, 13, 0, '#FF7A1A'); h.F(0, 16, 5, 7, 0, '#FFE066');
+    BIRD.head(h, 2, -8, '#FF7A1A', '#FFD23F', { crest: [[-4, -16, '#FFD23F'], [2, -18, '#FF9A2A']] });
+  },
+  // Eternal Phoenix: sitting in a nest of flames, wings wrapped around, with a flame crown
+  eternalphxbase: (h) => {
+    [[-26, 34], [-14, 38], [0, 38], [14, 38], [26, 34]].forEach(([x, y], k) => BIRD.flame(h, x, y + 2, .8 + (k % 2) * .2, '#FF9A2A', '#FFE066'));
+    h.E(0, 36, 30, 6, 0, '#8A5A2A'); h.line([[-24, 34], [20, 38]], '#6A4018', 2); h.line([[-18, 38], [24, 34]], '#6A4018', 2);
+    h.E(0, 18, 15, 16, 0, '#E8402C');
+    h.B(c => { c.moveTo(-6, 4); c.quadraticCurveTo(-24, 14, -14, 32); c.quadraticCurveTo(-4, 24, 0, 10); }, '#C8301E');
+    h.B(c => { c.moveTo(6, 4); c.quadraticCurveTo(24, 14, 14, 32); c.quadraticCurveTo(4, 24, 0, 10); }, '#C8301E');
+    BIRD.head(h, 4, -4, '#E8402C', '#FFD23F', {});
+    [[-6, -14], [2, -18], [10, -14]].forEach(([x, y]) => BIRD.flame(h, x, y + 6, .55, '#FFB13B', '#FFF1A8'));
+  },
+  // Thunderbird: a big eagle with lightning feathers, swooping with its talons out
+  thunderbird: (h) => {
+    BIRD.feathers(h, -6, -4, -2.3, 40, ['#2E5AB8', '#3A6AD8', '#2E5AB8'], 6, .17, 5);
+    h.P([[-14, 12], [-36, 18], [-30, 22], [-38, 28], [-12, 20]], '#2E5AB8');
+    h.E(0, 6, 15, 11, -0.2, '#3A6AD8'); h.F(4, 10, 8, 5, -0.2, '#DCE8FF');
+    h.L([[2, 16], [8, 28]], '#FFD23F', 3); h.L([[8, 14], [16, 26]], '#FFD23F', 3); [[8, 28], [16, 26]].forEach(([x, y]) => { h.line([[x, y], [x + 4, y + 3]], '#2B2219', 1.6); h.line([[x, y], [x - 2, y + 4]], '#2B2219', 1.6); });
+    BIRD.feathers(h, 2, -4, -0.9, 40, ['#3A6AD8', '#4A82F0', '#3A6AD8'], 6, .17, 5);
+    h.P([[-4, -26], [2, -34], [0, -26], [8, -30], [2, -20]], '#FFE066'); h.P([[22, -38], [28, -46], [26, -38], [32, -42], [26, -32]], '#FFE066');
+    h.C(16, -6, 8, '#DCE8FF'); h.P([[21, -8], [32, -4], [22, 0]], '#FFD23F'); h.line([[24, -4], [30, -3]], '#C89A10', 1.2); h.eye(18, -8, 2.3); h.brow(13, -12, 21, -11);
+  },
+  // Shadow Storm Bird: a ragged crow standing on a dark cloud
+  stormbirdbase: (h) => {
+    [[-20, 36, 10], [-4, 38, 12], [14, 36, 10]].forEach(([x, y, r]) => h.C(x, y, r, '#8A8FA0'));
+    h.P([[-14, 10], [-40, 6], [-34, 12], [-44, 18], [-12, 20]], '#5A6070');
+    BIRD.legs(h, [[-2, 20, -4, 28], [4, 20, 6, 28]], '#3A3F4A');
+    h.E(0, 8, 13, 14, 0.2, '#6A7080');
+    h.P([[-6, -2], [-26, 4], [-20, 8], [-30, 14], [-14, 14], [-18, 22], [2, 12]], '#5A6070');
+    BIRD.head(h, 8, -10, '#6A7080', '#3A3F4A', { crest: [[-12, -10, '#5A6070'], [-8, -16, '#5A6070']] });
+  },
+  // ---- snakes ----
+  // Cobra: slithering along the sand, hood up
+  cobra: (h) => {
+    h.Q(c => { c.moveTo(-48, 34); c.bezierCurveTo(-36, 22, -26, 44, -12, 34); c.quadraticCurveTo(0, 26, 6, 12); }, '#D8B060', 9);
+    [[-40, 30], [-30, 34], [-20, 37], [-8, 32]].forEach(([x, y]) => h.line([[x, y - 4], [x + 2, y + 4]], '#8A6A30', 2.5));
+    h.B(c => { c.moveTo(6, 16); c.quadraticCurveTo(-6, -6, 10, -16); c.quadraticCurveTo(26, -6, 14, 16); }, '#C89A48');
+    h.F(10, -2, 4, 8, 0, '#F0D898');
+    h.E(12, -18, 8, 6, 0.1, '#D8B060'); h.eye(14, -20, 2.2);
+    h.Q(c => { c.moveTo(19, -16); c.lineTo(26, -16); c.moveTo(26, -16); c.lineTo(29, -19); c.moveTo(26, -16); c.lineTo(29, -13); }, '#E84A6A', 1.4);
+  },
+  // Rainbow Cobra: coiled around a branch, with rainbow bands
+  rainbowcobra: (h) => {
+    h.L([[-44, 30], [44, 18]], '#8A5A35', 7); h.E(30, 14, 4, 6, 0.5, '#5FB04A');
+    const cols = ['#FF5A5A', '#FFB13B', '#FFE066', '#5FD068', '#4AA8F0', '#A85FE8'];
+    [[-30, 0], [-14, 2], [2, 2]].forEach(([x, y], k) => { h.E(x, y + 26, 9, 12, 0.15, cols[k * 2]); h.F(x, y + 20, 7, 3, 0.1, cols[k * 2 + 1]); });
+    h.Q(c => { c.moveTo(6, 22); c.quadraticCurveTo(14, -4, 22, -10); }, '#A85FE8', 8);
+    h.E(24, -14, 8, 6, 0.1, '#4AA8F0'); h.eye(26, -16, 2.2);
+    h.Q(c => { c.moveTo(31, -12); c.lineTo(36, -12); }, '#E84A6A', 1.4);
+    h.Q(c => { c.moveTo(-38, 26); c.quadraticCurveTo(-46, 22, -46, 14); }, '#FF5A5A', 5);
+  },
+  // Mirage Cobra: rising out of a sand dune, half see-through, with heat waves
+  miragecobra: (h) => {
+    h.B(c => { c.moveTo(-54, 40); c.quadraticCurveTo(-20, 18, 14, 30); c.quadraticCurveTo(40, 36, 54, 40); }, '#E8C878');
+    h.Q(c => { c.moveTo(0, 30); c.quadraticCurveTo(-6, 10, 2, -2); }, 'rgba(110,200,220,.8)', 10);
+    h.B(c => { c.moveTo(2, -26); c.quadraticCurveTo(-18, -18, -12, 4); c.quadraticCurveTo(2, 10, 14, 4); c.quadraticCurveTo(26, -12, 2, -26); }, 'rgba(90,190,215,.85)');
+    h.C(-4, -8, 3, '#FFD23F'); h.C(10, -8, 3, '#FFD23F'); h.dot(-4, -8, 1.2, '#2B2219'); h.dot(10, -8, 1.2, '#2B2219');
+    h.E(6, -28, 8, 6, 0.1, 'rgba(110,205,225,.9)'); h.eye(8, -30, 2.2);
+    [[-40, -20], [28, -16], [-36, 0]].forEach(([x, y]) => h.Q(c => { c.moveTo(x, y); c.quadraticCurveTo(x + 4, y - 4, x + 8, y); c.quadraticCurveTo(x + 12, y + 4, x + 16, y); }, '#F0D898', 1.5));
+  },
+  // Candy Cane Snake: shaped like a candy cane, with a Santa hat
+  candycanesnake: (h) => {
+    h.E(-8, 38, 22, 4, 0, 'rgba(0,0,0,.12)');
+    h.Q(c => { c.moveTo(-4, 38); c.lineTo(-4, -6); c.quadraticCurveTo(-4, -22, 10, -22); c.quadraticCurveTo(22, -22, 22, -10); }, '#FFFFFF', 11);
+    [34, 24, 14, 4, -6].forEach(y => h.line([[-9, y + 3], [1, y - 3]], '#E8402C', 3.5));
+    h.line([[0, -18], [4, -23]], '#E8402C', 3.5); h.line([[12, -24], [14, -19]], '#E8402C', 3.5);
+    h.E(24, -4, 8, 6, 1.4, '#FFFFFF'); h.eye(26, -2, 2.2);
+    h.Q(c => { c.moveTo(25, 4); c.lineTo(25, 9); }, '#E84A6A', 1.4);
+    h.B(c => { c.moveTo(18, -10); c.quadraticCurveTo(22, -26, 36, -22); c.quadraticCurveTo(30, -16, 30, -10); }, '#E8402C'); h.E(24, -10, 8, 2.6, 0, '#FFFFFF'); h.C(37, -22, 3, '#FFFFFF');
+    h.Q(c => { c.moveTo(-4, 38); c.quadraticCurveTo(-20, 40, -24, 32); }, '#FFFFFF', 7);
+  },
+  // Shadow Cobra: rising out of a woven basket
+  basketsnake: (h) => {
+    h.Q(c => { c.moveTo(0, 22); c.quadraticCurveTo(-10, 4, 4, -10); }, '#C8A060', 9);
+    h.B(c => { c.moveTo(4, -32); c.quadraticCurveTo(-14, -26, -10, -8); c.quadraticCurveTo(4, -2, 14, -8); c.quadraticCurveTo(22, -22, 4, -32); }, '#B8904E');
+    h.E(8, -32, 8, 6, 0.1, '#C8A060'); h.eye(10, -34, 2.2);
+    h.Q(c => { c.moveTo(15, -30); c.lineTo(21, -30); }, '#E84A6A', 1.4);
+    h.B(c => { c.moveTo(-22, 16); c.lineTo(22, 16); c.lineTo(18, 40); c.lineTo(-18, 40); }, '#A8784A');
+    h.E(0, 16, 23, 5, 0, '#C8986A');
+    [22, 28, 34].forEach(y => h.line([[-20, y], [20, y]], '#7A5230', 1.6)); [-12, -4, 4, 12].forEach(x => h.line([[x, 18], [x * .85, 40]], '#7A5230', 1.4));
+  },
+  // Leviathan: a huge armoured sea monster with a frill, fins and tusks
+  leviathan: (h) => {
+    h.F(0, 36, 54, 5, 0, '#7FD0F0');
+    h.P([[-30, 10], [-54, -6], [-48, 10], [-56, 22], [-30, 20]], '#1F6A7A');
+    h.E(-6, 16, 30, 17, 0, '#2E8A9A'); h.F(-2, 24, 22, 7, 0, '#9FE6E0');
+    [[-20, 2], [-8, -2], [4, 0]].forEach(([x, y]) => h.P([[x - 5, y + 2], [x, y - 10], [x + 5, y + 2]], '#1F6A7A'));
+    h.P([[-6, 26], [-16, 40], [2, 32]], '#1F6A7A');
+    for (let k = 0; k < 5; k++) { const a = -2.4 + k * .45; h.E(18 + Math.cos(a) * 14, 0 + Math.sin(a) * 14, 8, 3.5, a, '#FFE066'); }
+    h.E(26, 6, 14, 11, 0.1, '#2E8A9A');
+    h.C(28, 0, 3.4, '#FFE066'); h.dot(28.5, 0, 1.5, '#2B2219');
+    h.line([[30, 12], [40, 10]], '#2B2219', 2); h.P([[34, 12], [40, 22], [38, 12]], '#FFFFFF');
+  },
+  // Ocean Sovereign: a manta ray king with a crown and a trident
+  sovereignbase: (h) => {
+    h.F(0, 38, 46, 4, 0, 'rgba(120,200,230,.6)');
+    h.B(c => { c.moveTo(0, -4); c.quadraticCurveTo(-40, -2, -54, 18); c.quadraticCurveTo(-24, 14, -6, 24); c.lineTo(6, 24); c.quadraticCurveTo(24, 14, 54, 18); c.quadraticCurveTo(40, -2, 0, -4); }, '#2E8A9A');
+    h.F(0, 14, 16, 7, 0, '#9FE6E0');
+    h.Q(c => { c.moveTo(0, 24); c.quadraticCurveTo(-4, 34, 4, 40); }, '#1F6A7A', 3);
+    h.P([[-8, -2], [-12, 4], [-6, 4]], '#1F6A7A'); h.P([[8, -2], [12, 4], [6, 4]], '#1F6A7A');
+    h.eye(-6, 6, 2.2); h.eye(6, 6, 2.2);
+    h.P([[-9, -6], [-10, -16], [-5, -10], [0, -18], [5, -10], [10, -16], [9, -6]], '#FFD23F');
+    h.L([[30, 30], [38, -14]], '#FFD23F', 3); h.Q(c => { c.moveTo(32, -12); c.lineTo(34, -22); c.moveTo(38, -14); c.lineTo(38, -24); c.moveTo(44, -12); c.lineTo(42, -22); c.moveTo(32, -12); c.lineTo(44, -12); }, '#FFD23F', 2.5);
+  },
+  // ---- the new Thunder Peaks guardian ----
+  // Tempest Bull: a big gray storm bull with yellow horns and lightning around it
+  'g-tempestbull': (h) => {
+    const B = '#7A808E', D = '#5A606C';
+    h.Q(c => { c.moveTo(-26, 0); c.quadraticCurveTo(-40, 4, -42, 18); }, D, 4); h.P([[-42, 18], [-46, 26], [-38, 22]], '#FFE066');
+    h.L([[-18, 12], [-20, 36]], D, 7); h.L([[12, 12], [14, 36]], D, 7);
+    [[-20, 38], [14, 38]].forEach(([x, y]) => h.E(x, y, 5, 3, 0, '#3A3F4A'));
+    h.E(-4, 4, 28, 16, 0, B); h.E(10, -4, 16, 15, 0, B); h.F(-8, 10, 16, 6, 0, '#9AA0AE');
+    h.L([[-10, 14], [-12, 38]], B, 7); h.L([[20, 12], [22, 38]], B, 7);
+    [[-12, 40], [22, 40]].forEach(([x, y]) => h.E(x, y, 5, 3, 0, '#3A3F4A'));
+    h.E(28, 0, 13, 11, 0.15, B); h.E(38, 6, 8, 6, 0.1, '#9AA0AE'); h.dot(40, 5, 1.4, '#2B2219'); h.dot(36, 7, 1.4, '#2B2219');
+    h.arc(42, 8, 3, .3, 2.2, 1.6);
+    h.Q(c => { c.moveTo(22, -8); c.quadraticCurveTo(10, -14, 12, -28); }, '#FFD23F', 5); h.Q(c => { c.moveTo(30, -10); c.quadraticCurveTo(34, -22, 46, -24); }, '#FFD23F', 5);
+    h.C(28, -2, 3, '#FFE066'); h.dot(28.6, -2, 1.4, '#2B2219'); h.brow(22, -7, 33, -5);
+    h.P([[22, -10], [18, -16], [26, -12]], D);
+    [[-40, -20], [-10, -30], [48, -36]].forEach(([x, y]) => h.P([[x, y], [x + 5, y], [x + 1, y + 7], [x + 6, y + 7], [x - 2, y + 18], [x + 1, y + 9], [x - 4, y + 9]], '#FFE066'));
+  },
+};
+Object.assign(MODELS, PH_MODELS);
+for (const k of ['lavaphoenix', 'thunderbird', 'miragecobra', 'candycanesnake']) delete VAR[k];
+Object.entries({ halophoenix: 'halophxbase', radiantphoenix: 'radiantphxbase', eternalphoenix: 'eternalphxbase', shadowstorm: 'stormbirdbase', shadowcobra: 'basketsnake', oceansovereign: 'sovereignbase' }).forEach(([k, b]) => { if (VAR[k]) VAR[k].base = b; });
+if (VAR.shadowstorm) Object.assign(VAR.shadowstorm, { to: 268, sat: .45, dim: .6 });
 function rawModelImg(key) {
   if (!rawModelCache[key]) {
     const c = document.createElement('canvas'); c.width = c.height = 192;
