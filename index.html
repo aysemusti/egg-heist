@@ -719,6 +719,21 @@ const SPECIES = [
   ['mutcroco', 'Mutant Croco', '', 19, 'S'], ['expkraken', 'Kraken', '', 19, 'S'], ['atomictitan', 'Kaiju King', '', 19, 'T'],
   ['longneckhydra', 'Long Neck Hydra', '', 19, 'D'], ['robocat', 'Robo Cat', '', 19, 'E'], ['walfer', 'Walfer', '', 19, 'M'],
   ['gingerbreaddragon', 'Gingerbread Dragon', '', 16, 'D'],
+  ['shadowdeer', 'Shadow Deer', '', 0, 'S'], ['eternalrooster', 'Eternal Rooster', '', 0, 'T'],
+  ['shadowcroc', 'Shadow Croc', '', 1, 'S'], ['eternalhydra', 'Eternal Hydra', '', 1, 'T'],
+  ['shadowcobra', 'Shadow Cobra', '', 2, 'S'], ['eternalsphinx', 'Eternal Sphinx', '', 2, 'T'],
+  ['shadowtiger', 'Shadow Tiger', '', 3, 'S'], ['eternalchameleon', 'Eternal Chameleon', '', 3, 'T'],
+  ['shadowmammoth', 'Shadow Mammoth', '', 4, 'S'], ['eternalwalrus', 'Eternal Walrus', '', 4, 'T'],
+  ['shadowrhino', 'Shadow Rhino', '', 5, 'S'], ['eternalphoenix', 'Eternal Phoenix', '', 5, 'T'],
+  ['shadownarwhal', 'Shadow Narwhal', '', 6, 'S'], ['eternaldolphin', 'Eternal Dolphin', '', 6, 'T'],
+  ['shadowcavebear', 'Shadow Cave Bear', '', 7, 'S'], ['eternalgeodetitan', 'Eternal Geode Titan', '', 7, 'T'],
+  ['shadowunicorn', 'Shadow Moon Unicorn', '', 8, 'S'], ['eternalcosmicwhale', 'Eternal Cosmic Whale', '', 8, 'T'],
+  ['shadowchocobunny', 'Shadow Choco Bunny', '', 9, 'S'], ['eternalsprinkleunicorn', 'Eternal Sprinkle Unicorn', '', 9, 'T'],
+  ['shadowgriffin', 'Shadow Griffin', '', 10, 'S'], ['eternalskywhale', 'Eternal Sky Whale', '', 10, 'T'],
+  ['shadowraptor', 'Shadow Raptor', '', 11, 'S'], ['eternalbrachio', 'Eternal Brachiosaurus', '', 11, 'T'],
+  ['shadowraven', 'Shadow Raven', '', 12, 'S'], ['eternalghostunicorn', 'Eternal Ghost Unicorn', '', 12, 'T'],
+  ['shadowlion', 'Shadow Lion', '', 13, 'S'], ['eternalprismunicorn', 'Eternal Prism Unicorn', '', 13, 'T'],
+  ['shadowmothqueen', 'Shadow Moth Queen', '', 14, 'S'], ['eternalshroomstag', 'Eternal Shroom Stag', '', 14, 'T'],
 ].map(([id, name, e, b, r]) => ({ id, name, e, b, r }));
 // event animals: only from that event (its shard shop eggs, or its minigame), never from biome eggs
 const EXP_IDS = ['mutcroco', 'expkraken', 'atomictitan', 'longneckhydra', 'robocat', 'walfer'];
@@ -845,6 +860,7 @@ const EGG_SIZES = [
   { name: 'Colossal', w: .12, scale: 2.8, carry: .7, up: .7, big: [0, 0, 0, 0, 1] },
 ];
 const RORDER = ['C', 'R', 'E', 'L', 'M', 'S', 'T', 'D'];
+const byRar = (a, b) => RORDER.indexOf(a.r) - RORDER.indexOf(b.r);
 // Day and night: 3 minutes of day, then 10 seconds of night when the biomes close and eggs reset
 let DAY = 180, NIGHT = 10;   // the game owner can change these in the admin panel
 const isNight = () => G.clock >= DAY;
@@ -1991,7 +2007,7 @@ function expFuse() {
   save(); syncHud(); renderTab();
 }
 function expIndexHTML() {
-  const list = SPECIES.filter(s => s.ev === 'exp'), n = list.filter(s => G.found[s.id]).length;
+  const list = SPECIES.filter(s => s.ev === 'exp').sort(byRar), n = list.filter(s => G.found[s.id]).length;
   return `<section class="biome"><div class="biome-head"><h3>🧪 Experiment Index · ${n}/${list.length}</h3><span>Make these in the Mutant Fuser next to the Fuse Machine (needs speed ${fmt(EXP_SPEED)}). Put in 3 different animals to get an experiment egg.</span></div>
     <div class="grid">${list.map(s => { const got = G.found[s.id], w = (EXP_TABLE.find(q => q[0] === s.id) || [0, 0])[1];
       return `<div class="card ${s.r} ${got ? '' : 'locked'}">${modelTag(s.id, 'em')}<span class="nm">${got ? esc(s.name) : '???'}</span><span class="chip ${s.r}">${RAR[s.r].name}</span><span class="sub">$${fmt(baseInc(s))}/s · ${got ? `hatched ${got}` : `${expPct(w)} chance`}</span></div>`; }).join('')}</div></section>`;
@@ -2243,7 +2259,7 @@ function renderTab() {
       BIOMES.map((b, bi) => `
       <section class="biome">
         <div class="biome-head"><h3>${b.name}</h3><span>${modelTag(b.guard.m, 'gi')} Guarded by the ${b.guard.name.toLowerCase()} (runs at speed ${fmt(b.guard.lv)}) · pets earn ×${fmt(b.mult)}</span></div>
-        <div class="grid">${SPECIES.filter(s => s.b === bi && !s.ev).map(s => {
+        <div class="grid">${SPECIES.filter(s => s.b === bi && !s.ev).sort(byRar).map(s => {
           const got = G.found[s.id], fz = G.fusedFound[s.id] || 0;
           return `<div class="card ${s.r} ${got ? '' : 'locked'}">${modelTag(s.id, 'em')}<span class="nm">${got ? esc(s.name) : '???'}</span><span class="chip ${s.r}">${RAR[s.r].name}</span><span class="sub">${got ? `$${fmt(baseInc(s))}/s · hatched ${got}${fz ? ` · ${FUSE[fz].name} ✓` : ''}` : `from ${/^[EA]/.test(RAR[s.r].name) ? 'an' : 'a'} ${RAR[s.r].name.toLowerCase()} egg`}</span></div>`;
         }).join('')}</div>
@@ -2974,7 +2990,7 @@ function drawFishing(t, xs, xe) {
   if (bite) label('!', fishing.bx, fishing.by - 22 - Math.abs(Math.sin(t * 10)) * 6, 34, '#FFE066');
 }
 function fishIndexHTML() {
-  const list = SPECIES.filter(s => s.ev === 'fish'), n = list.filter(s => G.found[s.id]).length;
+  const list = SPECIES.filter(s => s.ev === 'fish').sort(byRar), n = list.filter(s => G.found[s.id]).length;
   return `<section class="biome"><div class="biome-head"><h3>🎣 Fishing Index · ${n}/${list.length}</h3><span>Fish in the goo lake in the Alien Planet (needs speed ${fmt(BIOMES[ALIEN].req)}). Eggs are rare: most of the time you only pull up goo! Fishing can also give the Fisher mutation (×8).</span></div>
     <div class="grid">${list.map(s => { const got = G.found[s.id], how = FISH_TABLE.find(q => q[1] === s.id);
       return `<div class="card ${s.r} ${got ? '' : 'locked'}">${modelTag(s.id, 'em')}<span class="nm">${got ? esc(s.name) : '???'}</span><span class="chip ${s.r}">${RAR[s.r].name}</span><span class="sub">${got ? `$${fmt(baseInc(s))}/s · got ${got}` : 'from a fishing egg'}</span></div>`; }).join('')}</div></section>`;
@@ -3391,7 +3407,7 @@ function drawBoss(t, xs, xe) {
 // ---------- the event menu: minigame, boss, shard shop and event index ----------
 const shardValue = () => Math.max(100, Math.round(G.pen.filter(p => !p.egg).reduce((a, p) => a + petInc(p), 0) * 20));
 function eventIndexHTML() {
-  const list = SPECIES.filter(s => s.ev === DROP.id), n = list.filter(s => G.found[s.id]).length;
+  const list = SPECIES.filter(s => s.ev === DROP.id).sort(byRar), n = list.filter(s => G.found[s.id]).length;
   return `<section class="biome"><div class="biome-head"><h3>${DROP.emoji} Event Index · ${n}/${list.length}</h3><span>${esc(DROP.name)} animals. ${eventOn() ? `Only during the event (ends in ${timeLeft(eventEnd() - Date.now())}).` : 'The event is over: these can not be found any more.'}</span></div>
     <div class="grid">${list.map(s => { const got = G.found[s.id];
       return `<div class="card ${s.r} ${got ? '' : 'locked'}">${modelTag(s.id, 'em')}<span class="nm">${got ? esc(s.name) : '???'}</span><span class="chip ${s.r}">${RAR[s.r].name}</span><span class="sub">${got ? `hatched ${got}` : s.mini ? `from the ${DROP.game} minigame` : 'from the Shard Shop'}</span></div>`; }).join('')}</div></section>`;
@@ -3849,7 +3865,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 198;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 199;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -4135,6 +4151,7 @@ const TR_NAMES = {
   'Bronze': 'Bronz', 'Silver': 'Gümüş', 'Golden': 'Altın', 'Singer': 'Şarkıcı', 'Enchanted': 'Büyülü', 'Dark': 'Karanlık', 'Rainbow': 'Gökkuşağı',
 };
 const TR_ANIMALS = {
+  'shadowdeer': 'Gölge Geyik', 'eternalrooster': 'Sonsuz Altın Horoz', 'shadowcroc': 'Gölge Timsah', 'eternalhydra': 'Sonsuz Bataklık Hidrası', 'shadowcobra': 'Gölge Kobra', 'eternalsphinx': 'Sonsuz Altın Sfenks', 'shadowtiger': 'Gölge Kaplan', 'eternalchameleon': 'Sonsuz Gökkuşağı Bukalemunu', 'shadowmammoth': 'Gölge Buz Mamutu', 'eternalwalrus': 'Sonsuz Mors', 'shadowrhino': 'Gölge Obsidyen Gergedan', 'eternalphoenix': 'Sonsuz Anka Kuşu', 'shadownarwhal': 'Gölge İnci Narval', 'eternaldolphin': 'Sonsuz Yunus', 'shadowcavebear': 'Gölge Ametist Ayı', 'eternalgeodetitan': 'Sonsuz Jeot Titanı', 'shadowunicorn': 'Gölge Galaksi Tekboynuzu', 'eternalcosmicwhale': 'Sonsuz Kozmik Balina', 'shadowchocobunny': 'Gölge Çikolata Tavşan', 'eternalsprinkleunicorn': 'Sonsuz Şekerli Tekboynuz', 'shadowgriffin': 'Gölge Griffin', 'eternalskywhale': 'Sonsuz Gök Balinası', 'shadowraptor': 'Gölge Raptor', 'eternalbrachio': 'Sonsuz Brakiyozor', 'shadowraven': 'Gölge Kuzgun', 'eternalghostunicorn': 'Sonsuz Hayalet Tekboynuz', 'shadowlion': 'Gölge Gökkuşağı Aslanı', 'eternalprismunicorn': 'Sonsuz Prizma Tekboynuz', 'shadowmothqueen': 'Gölge Ay Güvesi', 'eternalshroomstag': 'Sonsuz Işıltılı Mantar Geyik',
   bunny: 'Tavşan', squirrel: 'Sincap', fox: 'Tilki', owl: 'Baykuş', deer: 'Geyik', rooster: 'Altın Horoz',
   frog: 'Kurbağa', snail: 'Salyangoz', turtle: 'Kaplumbağa', flamingo: 'Flamingo', croc: 'Timsah', bogrex: 'Bataklık Rex',
   lizard: 'Kertenkele', beetle: 'Bok Böceği', camel: 'Deve', eagle: 'Kartal', cobra: 'Kobra', dragon: 'Güneş Ejderhası',
@@ -6392,6 +6409,21 @@ const VAR = {
   stormhare: { base: 'bunny', hue: 215, shift: 185, sat: .6, dim: .8, bolt: true }, voltfox: { base: 'fox', shift: 180, sat: .6, bolt: true },
   thunderwolf: { base: 'firehound', shift: 200, sat: .6, bolt: true }, zaplynx: { base: 'tiger', shift: 175, sat: .7, bolt: true }, cloudram: { base: 'cottonsheep', shift: 170, sat: .35, bolt: true },
   voltdragon: { base: 'dragon', shift: 200, sat: .75, bolt: true }, stormserpent: { base: 'leviathan', shift: 240, sat: .7, bolt: true },
+  shadowdeer: { base: 'deer', to: 272, sat: .42, dim: .62 }, eternalrooster: { base: 'rooster', divine: true, acc: [186, .9], lt: .9 },
+  shadowcroc: { base: 'croc', to: 272, sat: .42, dim: .62 }, eternalhydra: { base: 'hydra', divine: true, acc: [186, .9], lt: .9 },
+  shadowcobra: { base: 'cobra', to: 272, sat: .42, dim: .62 }, eternalsphinx: { base: 'sphinx', divine: true, acc: [186, .9], lt: .9 },
+  shadowtiger: { base: 'tiger', to: 272, sat: .42, dim: .62 }, eternalchameleon: { base: 'chameleon', divine: true, acc: [186, .9], lt: .9 },
+  shadowmammoth: { base: 'mammoth', to: 272, sat: .42, dim: .62 }, eternalwalrus: { base: 'walrus', divine: true, acc: [186, .9], lt: .9 },
+  shadowrhino: { base: 'rhino', to: 272, sat: .42, dim: .62 }, eternalphoenix: { base: 'phoenix', divine: true, acc: [186, .9], lt: .9 },
+  shadownarwhal: { base: 'narwhal', to: 272, sat: .42, dim: .62 }, eternaldolphin: { base: 'dolphin', divine: true, acc: [186, .9], lt: .9 },
+  shadowcavebear: { base: 'cavebear', to: 272, sat: .42, dim: .62 }, eternalgeodetitan: { base: 'geodetitan', divine: true, acc: [186, .9], lt: .9 },
+  shadowunicorn: { base: 'unicorn', to: 272, sat: .42, dim: .62 }, eternalcosmicwhale: { base: 'cosmicwhale', divine: true, acc: [186, .9], lt: .9 },
+  shadowchocobunny: { base: 'chocobunny', to: 272, sat: .42, dim: .62 }, eternalsprinkleunicorn: { base: 'sprinkleunicorn', divine: true, acc: [186, .9], lt: .9 },
+  shadowgriffin: { base: 'g-griffin', to: 272, sat: .42, dim: .62 }, eternalskywhale: { base: 'skywhale', divine: true, acc: [186, .9], lt: .9 },
+  shadowraptor: { base: 'raptor', to: 272, sat: .42, dim: .62 }, eternalbrachio: { base: 'brachio', divine: true, acc: [186, .9], lt: .9 },
+  shadowraven: { base: 'raven', to: 272, sat: .42, dim: .62 }, eternalghostunicorn: { base: 'ghostunicorn', divine: true, acc: [186, .9], lt: .9 },
+  shadowlion: { base: 'lion', to: 272, sat: .42, dim: .62 }, eternalprismunicorn: { base: 'prismunicorn', divine: true, acc: [186, .9], lt: .9 },
+  shadowmothqueen: { base: 'mothqueen', to: 272, sat: .42, dim: .62 }, eternalshroomstag: { base: 'shroomstag', divine: true, acc: [186, .9], lt: .9 },
   shadowstorm: { base: 'phoenix', hue: 270, shift: 250, sat: .45, dim: .55, bolt: true }, eternalkirin: { base: 'skyunicorn', divine: true, acc: [186, .9], lt: .9, bolt: true },
   thunderking: { base: 'g-griffin', divine: true, acc: [52, .95], bolt: true },
   xmaspenguin: { base: 'penguin', xmas: 'scarf' }, elfcat: { base: 'arcticfox', hue: 125, shift: 120, sat: .45, xmas: 'elf' }, xmasreindeer: { base: 'deer', xmas: 'santa' },
