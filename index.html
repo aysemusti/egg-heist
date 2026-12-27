@@ -859,7 +859,7 @@ const petName = p => [SIZES[p.z || 0].name, mutsOf(p).map(k => MUT[k].name).join
 const FUSER = { x: 175, y: 640 };
 // Animal sizes: bigger animals look bigger and earn more
 const SIZES = [{ name: '', mult: 1, scale: 1 }, { name: 'Big', mult: 2, scale: 1.3 }, { name: 'Huge', mult: 5, scale: 1.65 }, { name: 'Giant', mult: 12, scale: 2 }, { name: 'Colossal', mult: 30, scale: 2.5 }];
-// Egg sizes: bigger eggs are heavier, but give bigger animals and can upgrade the rarity
+// Egg sizes: bigger eggs are heavier, but give bigger animals (they never change the rarity)
 const EGG_SIZES = [
   { name: '',     w: 84.28, scale: 1, carry: 1,   up: 0,   big: [.92, .07, .01] },
   { name: 'Big',  w: 12, scale: 1.4, carry: .92, up: .15, big: [.42, .5, .08] },
@@ -1728,7 +1728,6 @@ function makeEggItem(e) {
   const fitsEgg = sp => sp.b === e.b && (e.ev === 'royal27' || sp.ev === 'royal27' ? sp.ev === e.ev : !!sp.ev === !!e.ev) && !sp.mini;
   const has = k => SPECIES.some(sp => fitsEgg(sp) && sp.r === k);
   const nx = RORDER[RORDER.indexOf(r) + 1];
-  if (!e.keep && !e.ev && r !== 'M' && r !== 'D' && nx && RORDER.indexOf(nx) < RORDER.indexOf('S') && has(nx) && Math.random() < ES.up) { r = nx; upgraded = true; }
   if (!has(r)) { const i0 = RORDER.indexOf(r); const alt = RORDER.slice(0, i0).reverse().find(has) || RORDER.find(has); if (alt) r = alt; }
   const rz = Math.random(), g4 = ES.big[4] || 0, g3 = g4 + (ES.big[3] || 0), z = rz < g4 ? 4 : rz < g3 ? 3 : rz < g3 + ES.big[2] ? 2 : rz < g3 + ES.big[2] + ES.big[1] ? 1 : 0;
   const known = e.sid && spIndex(e.sid) >= 0 && SPECIES[spIndex(e.sid)].b === e.b && SPECIES[spIndex(e.sid)].r === r ? SPECIES[spIndex(e.sid)] : null;
@@ -2249,7 +2248,7 @@ function renderTab() {
       ${batsHTML()}
       <h3>Guardian speeds</h3><p class="note">You can take eggs anywhere. To get away with one, be faster than its guardian.</p>
       <div class="reqs">${BIOMES.map(b => `<div class="req ${G.speed >= b.guard.lv ? 'ok' : ''}"><span>${esc(b.name)}</span><b>Guardian ${fmt(b.guard.lv)}</b><span>${modelTag(b.guard.m, 'gi')} ${b.guard.name} · pets ×${fmt(b.mult)}</span></div>`).join('')}</div>
-      <p class="note">Carrying an egg takes away speed: rare eggs −30, epic −100, legendary −250, mythic −300, divine −2000 (common eggs −0). Big eggs take −600 more, huge eggs −2000 more and giant eggs −5000 more, but they hatch bigger animals that earn 2× or 5×, and can turn up a rarity. Build enough speed to outrun the guardian while holding one.</p>
+      <p class="note">Carrying an egg takes away speed: rare eggs −30, epic −100, legendary −250, mythic −300, divine −2000 (common eggs −0). Big eggs take −600 more, huge eggs −2000 more and giant eggs −5000 more, but they hatch bigger animals that earn 2× or 5×. Build enough speed to outrun the guardian while holding one.</p>
       <div class="cloud-box"><p><b>Cloud save</b><br>${cloud ? (cloudState === 'error' ? 'Could not reach the cloud just now. It will try again.' : cloudAt ? `Saved ${Math.max(0, Math.round((Date.now() - cloudAt) / 1000))} seconds ago. Open the game on another device to keep playing.` : 'Saving…') : 'Your progress is saved in this browser. Play on the same device and browser to keep it.'}</p>${cloud ? '<button class="buy" id="cloudBtn">Save now</button>' : ''}</div>
       ${window.__siteAdmin && !isAdmin ? '<button class="reset" id="ownerLogin" style="color:var(--muted)">Owner login</button>' : ''}
       <div class="cloud-box"><p><b>Language</b><br>Choose the language of the game.</p><button class="sell" data-lang="en">English</button><button class="sell" data-lang="tr">T\u00fcrk\u00e7e</button></div>
@@ -3941,7 +3940,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 211;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 212;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
