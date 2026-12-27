@@ -3942,7 +3942,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 213;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 214;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -8212,6 +8212,33 @@ const DRAGON_EGG = {
     in(c) { const { L, D } = DEGG_H(c); L([[2, 9], [5, 7], [8, 9], [11, 7], [14, 9], [17, 7], [20, 9], [23, 7]], '#FFFFFF', 1.2); L([[2, 21], [5, 19], [8, 21], [11, 19], [14, 21], [17, 19], [20, 21], [23, 19]], '#FFFFFF', 1.2); [['#E8402C', 9, 14], ['#3FA84A', 15, 14]].forEach(([col, x, y]) => D(x, y, 1.6, col, true)); },
     out(c) { const { L } = DEGG_H(c); [[8, 3, -1], [16, 3, 1]].forEach(([x, y, sd]) => { L([[x, y], [x, y - 5], [x + sd * 2.5, y - 6.5]], '#FFFFFF', 1.8); L([[x - .5, y - 1.5], [x + .5, y - 2.5]], '#E8402C', 1); L([[x - .5, y - 4], [x + .5, y - 5]], '#E8402C', 1); }); } },
 };
+// the Kitsune and Oni Tiger eggs get their own special look too
+Object.assign(DRAGON_EGG, {
+  // Kitsune: a white egg with nine fluffy pink-tipped tails fanned out behind it, fox ears and floating fox fire
+  kitsune: { pal: ['#FFF0F6', '#FF9AC8'],
+    back(c, t) { for (let k = 0; k < 9; k++) { const a = Math.PI * (1.05 + k * .1125) + Math.sin(t * 2 + k) * .04, x2 = 12 + Math.cos(a) * 17, y2 = 16 + Math.sin(a) * 15;
+      c.save(); c.translate(12, 16); c.rotate(a); c.beginPath(); c.ellipse(9, 0, 10, 3.2, 0, 0, 7); c.fillStyle = '#FFFFFF'; c.fill(); c.strokeStyle = 'rgba(43,34,25,.6)'; c.lineWidth = .6; c.stroke();
+      c.beginPath(); c.ellipse(16, 0, 3.4, 2.6, 0, 0, 7); c.fillStyle = '#FF8AC0'; c.fill(); c.restore(); } },
+    in(c) { const { Q, P } = DEGG_H(c);
+      Q(cc => { cc.moveTo(4, 20); cc.bezierCurveTo(8, 12, 16, 24, 20, 14); }, 'rgba(255,138,192,.7)', 1.6);
+      P([[9, 9], [11, 7], [12, 9], [10.5, 11]], '#E8402C', false); P([[15, 9], [13, 7], [12, 9], [13.5, 11]], '#E8402C', false);
+      P([[11, 15], [12, 13], [13, 15], [12, 17]], '#FF8AC0', false); },
+    out(c, t) { const { P } = DEGG_H(c);
+      P([[6, 5], [6.5, -4], [11, 2]], '#FFFFFF'); P([[18, 5], [17.5, -4], [13, 2]], '#FFFFFF'); P([[7.2, 3.6], [7.4, -1.5], [9.8, 2]], '#FF9AC8', false); P([[16.8, 3.6], [16.6, -1.5], [14.2, 2]], '#FF9AC8', false);
+      [[-3, 6, 0], [27, 9, 2], [-2, 22, 4]].forEach(([x, y, ph]) => { const yy = y + Math.sin(t * 3 + ph) * 1.5; c.globalAlpha = .85;
+        P([[x - 2, yy + 2], [x - 2.4, yy - 1], [x, yy - 4.5], [x + 2.4, yy - 1], [x + 2, yy + 2]], 'rgba(255,140,200,.8)', false); P([[x - 1, yy + 1.5], [x, yy - 2], [x + 1, yy + 1.5]], '#BFF4FF', false); c.globalAlpha = 1; }); } },
+  // Oni Tiger: a pink egg with dark pink tiger stripes, yellow oni horns and a sacred rope with paper charms
+  'g-onitiger': { pal: ['#FFB3D6', '#FFF4F8'],
+    in(c) { const { P } = DEGG_H(c); const D = '#B8306A';
+      [[5], [10], [19], [23]].forEach(([y]) => { P([[-1, y - 2], [9, y], [-1, y + 2.6]], D, false); P([[25, y - 1], [15, y + 1], [25, y + 3.6]], D, false); });
+      P([[8, 1], [12, 6], [16, 1]], D, false); P([[9.5, 24], [12, 20.5], [14.5, 24]], D, false); },
+    out(c, t) { const { P, L, Q } = DEGG_H(c);
+      P([[7.5, 4], [4.5, -5], [10.5, 2.5]], '#FFE066'); P([[16.5, 4], [19.5, -5], [13.5, 2.5]], '#FFE066');
+      L([[6, 0], [8, -.5]], '#D8A020', .8); L([[18, 0], [16, -.5]], '#D8A020', .8);
+      Q(cc => { cc.moveTo(.5, 13); cc.quadraticCurveTo(12, 17, 23.5, 13); }, '#C8963A', 2.4);
+      Q(cc => { cc.moveTo(.5, 13); cc.quadraticCurveTo(12, 17, 23.5, 13); }, '#FFE6A0', .8);
+      [[6, 15.2], [12, 16.4], [18, 15.2]].forEach(([x, y], k) => { const sw = Math.sin(t * 3 + k) * .6; P([[x - 1.2, y], [x + 1.2, y], [x + .4 + sw, y + 2.5], [x + 1.6 + sw, y + 2.5], [x + .6 + sw, y + 5.5], [x - 1 + sw, y + 5.5], [x - .2 + sw, y + 3], [x - 1.4 + sw, y + 3]], '#FFFFFF'); }); } },
+});
 function drawEgg(x, y, w, rarity, base, t = 0, sid = null, mk = null) {
   const fishE = sid && FISH_EGG_PAL[sid];
   const dE = sid && !fishE && DRAGON_EGG[sid];
