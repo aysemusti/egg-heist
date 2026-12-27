@@ -645,6 +645,7 @@ const BIOMES = [
 const LAKE = { x: 560, y: 980, r: 130 };
 // Biomes were designed on a 1400x900 map; they are now this much bigger.
 const BW = 2200, BH = 1300, SX = BW / 1400, SY = BH / 900;
+const BWI = i => BW + 120 * i;   // every biome is a bit longer than the one before it (the first is 2200 wide, each next one +120)
 // guardian speeds use the same speed numbers as the player: a guardian with speed 75 runs like a player with speed 75
 const GUARD_SPEED = [0, 75, 120, 250, 320, 450, 620, 800, 1200, 1750, 2200, 4000, 7000, 10000, 25000, 45000, 48000, 50000, 52000, 54000, 56000];
 const speedPx = sp => sp <= 280 ? 160 + 2.2 * Math.max(0, sp) : 776 + 300 * Math.log(1 + (sp - 280) / 280);
@@ -655,7 +656,7 @@ const BIOME_REQ = [0, 100, 400, 1200, 3000, 7000, 15000, 30000, 60000, 110000, 2
 // run just under that top speed and you can still escape them)
 BIOMES.forEach((b, i) => { b.req = Math.max(b.hard || 0, BIOME_REQ[i] || 0); b.guard.lv = b.req;
   b.guard.speed = Math.floor(Math.min(speedPx(b.guard.lv), speedPx(80000) * .97)); });
-BIOMES.forEach(b => { b.nests = b.nests.map(([x, y]) => [Math.round(x * SX), Math.round(y * SY)]); b.obs.n = Math.round(b.obs.n * 2.1); });
+BIOMES.forEach((b, bi) => { b.nests = b.nests.map(([x, y]) => [Math.round(x * BWI(bi) / 1400), Math.round(y * SY)]); b.obs.n = Math.round(b.obs.n * 2.1 * BWI(bi) / BW); });
 const SPECIES = [
   ['bunny', 'Bunny', '🐰', 0, 'C'], ['squirrel', 'Squirrel', '🐿️', 0, 'C'], ['fox', 'Fox', '🦊', 0, 'R'], ['owl', 'Owl', '🦉', 0, 'R'], ['deer', 'Deer', '🦌', 0, 'E'], ['rooster', 'Golden Rooster', '🐓', 0, 'L'],
   ['frog', 'Frog', '🐸', 1, 'C'], ['snail', 'Snail', '🐌', 1, 'C'], ['turtle', 'Turtle', '🐢', 1, 'R'], ['flamingo', 'Flamingo', '🦩', 1, 'R'], ['croc', 'Crocodile', '🐊', 1, 'E'], ['bogrex', 'Bog Rex', '🦖', 1, 'L'],
@@ -963,9 +964,10 @@ let scene = 'hub';                 // 'hub' or biome index 0..2
 let worldW = 1200, worldH = 800;
 const HUB = { w: 1100, h: BH };
 const HOME_W = HUB.w;                                   // home is x 0..HOME_W
-const ZX = i => HOME_W + i * BW;                        // left edge of biome i
-const WORLD_W = HOME_W + BIOMES.length * BW;
-const zoneAt = x => x < HOME_W ? 'hub' : Math.min(BIOMES.length - 1, Math.floor((x - HOME_W) / BW));
+const ZX0 = []; { let zx = HOME_W; for (let i = 0; i <= BIOMES.length; i++) { ZX0.push(zx); zx += BWI(i); } }
+const ZX = i => ZX0[i];                                  // left edge of biome i
+const WORLD_W = ZX0[BIOMES.length];
+const zoneAt = x => { if (x < HOME_W) return 'hub'; for (let i = BIOMES.length - 1; i > 0; i--) if (x >= ZX0[i]) return i; return 0; };
 const zones = {};                                       // runtime per biome: obstacles, eggs, guards
 const PEN = { x: 70, y: 110, get w() { return penDims(penLvl || G.pL).w; }, get h() { return penDims(penLvl || G.pL).h; } };
 let penLvl = 0;   // set while a friend's pen is drawn
@@ -1009,7 +1011,7 @@ function genObstacles(bi) {
   if (BIOMES[bi].name === 'Alien Planet') { list.push({ x: LAKE.x, y: LAKE.y, r: LAKE.r, kind: 'goolake' }); }
   const extra = list.length;
   for (let k = 0; k < 600 && list.length < want + extra; k++) {
-    const x = 270 + r() * (BW - 420), y = 70 + r() * (BH - 140);
+    const x = 270 + r() * (BWI(bi) - 420), y = 70 + r() * (BH - 140);
     const kd = kinds[Math.floor(r() * kinds.length)], rad = kd[1] + r() * (kd[2] - kd[1]);
     if (nests.some(([nx, ny]) => dist(x, y, nx, ny) < 170 + rad)) continue;
     if (Math.abs(y - EXIT.y) < 70 && x < 420) continue;
@@ -1087,7 +1089,7 @@ function spawnEgg(i, forced, R = Math.random, meta = null) {
     const [nx, ny] = B.nests[Math.floor(R() * B.nests.length)];
     const a = rnd(0, 6.28), d = r === 'C' ? rnd(150, see - 40) : r === 'R' ? rnd(100, 220) : r === 'E' ? rnd(60, 150) : r === 'L' ? rnd(35, 90) : r === 'M' ? rnd(14, 45) : rnd(0, 18);
     let x = nx + Math.cos(a) * d, y = ny + Math.sin(a) * d;
-    if (x < 40 || x > BW - 40 || y < 40 || y > BH - 40) continue;
+    if (x < 40 || x > BWI(i) - 40 || y < 40 || y > BH - 40) continue;
     x += zd.x0;
     if (zd.obst.some(o => dist(x, y, o.x, o.y) < o.r + 22)) continue;
     if (t < 45 && zd.eggs.some(e => dist(x, y, e.x, e.y) < 50)) continue;
@@ -1111,7 +1113,7 @@ const tileCache = new Map();
 function getTile(z) {
   if (tileCache.has(z)) { const tl = tileCache.get(z); tileCache.delete(z); tileCache.set(z, tl); return tl; }
   const keep = [scene, worldW, worldH, biome];
-  scene = z; worldW = z === 'hub' ? HOME_W : BW; worldH = BH; biome = z === 'hub' ? null : { obst: getZone(z).obstL };
+  scene = z; worldW = z === 'hub' ? HOME_W : BWI(z); worldH = BH; biome = z === 'hub' ? null : { obst: getZone(z).obstL };
   const cvs = document.createElement('canvas');
   try { if (z === 'hub') withBaseHome(() => buildBg(cvs)); else buildBg(cvs); } finally { [scene, worldW, worldH, biome] = keep; }
   tileCache.set(z, cvs);
@@ -1119,7 +1121,7 @@ function getTile(z) {
   return cvs;
 }
 function buildBg(cvs) {
-  const bgRes = Math.min(1.5, DPR * Z);
+  const bgRes = Math.min(1.5, DPR * Z, 5200 / worldW);
   cvs.width = Math.ceil(worldW * bgRes); cvs.height = Math.ceil(worldH * bgRes);
   const c = cvs.getContext('2d'); c.setTransform(bgRes, 0, 0, bgRes, 0, 0);
   const r = seeded(scene === 'hub' ? 5 : 900 + scene * 31);
@@ -2925,7 +2927,7 @@ function updateMeteors(dt) {
       meteorT = .35;
       const x0 = ZX(THUNDER), near = scene === THUNDER;
       for (let tries = 0; tries < 8; tries++) {
-        const x = near ? clamp(player.x + rand(-700, 700), x0 + 60, x0 + BW - 60) : x0 + rand(80, BW - 80), y = rand(60, BH - 60);
+        const x = near ? clamp(player.x + rand(-700, 700), x0 + 60, x0 + BWI(THUNDER) - 60) : x0 + rand(80, BWI(THUNDER) - 80), y = rand(60, BH - 60);
         if (zones[THUNDER] && zones[THUNDER].obst.some(o => dist(x, y, o.x, o.y) < o.r + 26)) continue;
         if (dist(x, y, traderPos().x, traderPos().y) < 80) continue;
         meteors.push({ x, y, t: 0, big: Math.random() < .12 }); break;
@@ -3029,7 +3031,7 @@ function fishIndexHTML() {
 }
 function drawThunder(t, xs, xe) {
   if (THUNDER < 0) return;
-  const x0 = ZX(THUNDER); if (x0 > xe || x0 + BW < xs) return;
+  const x0 = ZX(THUNDER); if (x0 > xe || x0 + BWI(THUNDER) < xs) return;
   // the trader
   const tp = traderPos();
   ctx.fillStyle = 'rgba(255,224,102,.25)'; ctx.beginPath(); ctx.ellipse(tp.x, tp.y + 14, 50, 16, 0, 0, 7); ctx.fill();
@@ -3062,7 +3064,7 @@ function drawThunder(t, xs, xe) {
     ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(m.x, m.y + 6, 18 * k, 6 * k, 0, 0, 7); ctx.stroke();
   }
   // storm: rain and lightning
-  const a0 = Math.max(xs, x0), a1 = Math.min(xe, x0 + BW);
+  const a0 = Math.max(xs, x0), a1 = Math.min(xe, x0 + BWI(THUNDER));
   if (a1 > a0) {
     ctx.strokeStyle = 'rgba(190,215,255,.35)'; ctx.lineWidth = 1.5; ctx.beginPath();
     for (let i = 0; i < 90; i++) { const rx = a0 + ((i * 97 + t * 900) % (a1 - a0 + 1)), ry = (i * 53 + t * 1400) % BH; ctx.moveTo(rx, ry); ctx.lineTo(rx - 6, ry + 22); }
@@ -3567,7 +3569,7 @@ function startSB(tok, left) {
   if (party) setTimeout(() => sendPresence(true), 50);
   $('mini').hidden = true; modalOpen = false; joy = null; for (const k in keys) keys[k] = false;
   const zi = XMAS >= 0 ? XMAS : 0;
-  player.x = ZX(zi) + BW / 2; player.y = BH / 2; player.fly = null; player.jz = 0; player.vz = 0;
+  player.x = ZX(zi) + BWI(zi) / 2; player.y = BH / 2; player.fly = null; player.jz = 0; player.vz = 0;
   snapCam(); sfx.swing(); syncHud();
   toast('❄️', 'Snow Battle!', 'Bonk the winter animals with Space, F or HIT. 5 minutes, go!', false, true);
 }
@@ -3940,7 +3942,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 212;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 213;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -8616,7 +8618,7 @@ function drawWorld(t, dt) {
   if (xs < HOME_W) vis.push('hub');
   if (xe > HOME_W) for (let i = zoneAt(Math.max(xs, HOME_W)); i <= zoneAt(xe); i++) vis.push(i);
   drawPlots(performance.now() / 1000, xs, xe);
-  for (const z of vis) ctx.drawImage(getTile(z), z === 'hub' ? homeOff : ZX(z), 0, z === 'hub' ? HOME_W : BW, BH);
+  for (const z of vis) ctx.drawImage(getTile(z), z === 'hub' ? homeOff : ZX(z), 0, z === 'hub' ? HOME_W : BWI(z), BH);
   drawSnowCover(t, xs, xe);
   if (vis.includes('hub')) drawHub(t, dt);
   drawObjs(xs, xe);
