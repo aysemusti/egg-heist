@@ -772,14 +772,14 @@ const rainbow = t => `hsl(${(t * 140) % 360},95%,62%)`;
 const spIndex = id => SPECIES.findIndex(s => s.id === id);
 
 // upgrades
-const TREAD_MAX = 41, PEN_MAX = 30;
+const TREAD_MAX = 42, PEN_MAX = 30;
 // speed you gain every second while standing on the treadmill (no limit on how high it goes)
 const TREAD_GAIN = [0, 1, 5, 10, 15, 20, 30, 40, 50, 65, 80, 100, 120, 145, 170, 200, 240, 280, 330, 380, 450, 520, 600, 700, 800, 950, 1100, 1300, 1500, 1750, 2000, 2500, 3200,
-  4000, 5000, 6500, 8000, 10000, 12500, 16000, 20000, 26000];   // levels 33-40
+  4000, 5000, 6500, 8000, 10000, 12500, 16000, 20000, 26000, 34000];   // levels 33-40, 41 alien, 42 arctic dragon
 const treadIdle = L => TREAD_GAIN[L] || 1;
 const treadCost = L => (L <= 1 ? 2.5 : 100) * [0, 40, 300, 1800, 9000, 40000, 180000, 800000, 3500000, 15000000, 70e6, 300e6, 1.3e9, 6e9, 30e9, 150e9, 800e9, 4e12, 20e12, 100e12,
   500e12, 2.5e15, 12e15, 60e15, 300e15, 1.5e18, 7.5e18, 40e18, 200e18, 1e21, 5e21, 25e21,
-  125e21, 625e21, 3e24, 15e24, 75e24, 375e24, 2e27, 1e28, 6e28][L];       // cost to go from L to L+1
+  125e21, 625e21, 3e24, 15e24, 75e24, 375e24, 2e27, 1e28, 6e28, 4e29][L];       // cost to go from L to L+1
 // how running moves you: more speed is faster, but it levels off very high up
 const MOVE_SPEED_CAP = 80000;   // running speed stops growing at 80k, even if your speed number keeps going up
 const penSlots = L => 2 + L;
@@ -3954,7 +3954,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 215;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 216;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -8477,6 +8477,8 @@ const TREAD_SKINS = [null,
   ['#14103A', '#04020E', '#8A6AFF', 'galaxy'], ['#FF4AA8', '#2A0618', '#FFC0E0', 'hearts'], ['rainbow', '#101018', 'rainbow', 'prism'], ['#FFF4C0', '#2A1E00', 'rainbow', 'legend'],
   // level 41: alien
   ['#8A3AE8', '#14081F', '#4AF07A', 'alien'],
+  // level 42: arctic dragon
+  ['#9ADCF5', '#0A1E36', '#E8FAFF', 'arctic'],
 ];
 function drawTreadmill(t, Lv) {
   const L = clamp(Lv || G.tL, 1, TREAD_MAX), [fr, belt, st, fx] = TREAD_SKINS[L], hue = (t * 90) % 360;
@@ -8491,7 +8493,7 @@ function drawTreadmill(t, Lv) {
   // the belt: stripes, chevrons or dots, moving
   ctx.save(); roundRect(ctx, TM.x, TM.y, TM.w, TM.h, 12); ctx.clip();
   ctx.fillStyle = belt; ctx.fillRect(TM.x, TM.y, TM.w, TM.h);
-  const pat = L % 3, off = (-(beltPhase) % 28 + 28) % 28;
+  const pat = fx === 'arctic' ? 2 : L % 3, off = (-(beltPhase) % 28 + 28) % 28;
   let k = 0;
   for (let x = -40 + off; x < TM.w + 40; x += 28, k++) {
     ctx.fillStyle = st === 'rainbow' ? `hsl(${(hue + k * 30) % 360},85%,60%)` : st;
@@ -8514,6 +8516,8 @@ function drawTreadmill(t, Lv) {
     else if (fx === 'stars' || fx === 'galaxy' || fx === 'moon') { ctx.fillStyle = `rgba(255,255,255,${tw})`; ctx.beginPath(); ctx.arc(ex, ey, 1.5 + tw * 1.5, 0, 7); ctx.fill(); }
     else if (fx === 'alien') { const on = Math.floor(t * 4 + q) % 2; ctx.fillStyle = q % 2 ? '#4AF07A' : '#C88AFF'; ctx.globalAlpha = on ? 1 : .35; ctx.beginPath(); ctx.arc(ex, ey, 4, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
     else if (fx === 'winter') { const on = Math.floor(t * 3 + q) % 2; ctx.fillStyle = ['#E8402C', '#2FA35A', '#FFD23F', '#3FA8F0'][q % 4]; ctx.globalAlpha = on ? 1 : .35; ctx.beginPath(); ctx.ellipse(ex, ey, 3.5, 5, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+    else if (fx === 'arctic') { ctx.save(); ctx.translate(ex, ey); ctx.rotate(q % 2 ? .3 : -.3); ctx.fillStyle = `rgba(220,248,255,${.6 + tw * .4})`; ctx.strokeStyle = '#5AB8E0'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(0, -7 - tw * 2); ctx.lineTo(3.5, 0); ctx.lineTo(0, 5); ctx.lineTo(-3.5, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
     else if (fx === 'snow') { ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(ex, ey, 3, 0, 7); ctx.fill(); }
     else if (fx === 'candy') { ctx.fillStyle = q % 2 ? '#FFFFFF' : '#FF4F8A'; ctx.beginPath(); ctx.arc(ex, ey, 3.5, 0, 7); ctx.fill(); }
     else if (fx === 'ghost') { ctx.fillStyle = `rgba(200,255,230,${tw * .7})`; ctx.beginPath(); ctx.arc(ex, ey - tw * 4, 3, 0, 7); ctx.fill(); }
@@ -8538,6 +8542,32 @@ function drawTreadmill(t, Lv) {
     ctx.fillStyle = '#8A3AE8'; ctx.beginPath(); ctx.ellipse(ux, uy, 26, 7, 0, 0, 7); ctx.fill(); ctx.stroke();
     for (let k = -2; k <= 2; k++) { ctx.fillStyle = (Math.floor(t * 6) + k) % 2 ? '#4AF07A' : '#FFE066'; ctx.beginPath(); ctx.arc(ux + k * 9, uy + 1, 2.2, 0, 7); ctx.fill(); }
     ctx.fillStyle = '#4AF07A'; ctx.beginPath(); ctx.arc(ux - 3, uy - 7, 2, 0, 7); ctx.arc(ux + 3, uy - 7, 2, 0, 7); ctx.fill();
+  }
+  if (fx === 'arctic') {
+    // the arctic dragon: big icy wings that slowly flap at the sides, ice horns and spikes on top, frosty breath and snow on the belt
+    const flap = Math.sin(t * 1.6) * .12;
+    for (const sd of [-1, 1]) {
+      const wx = sd < 0 ? TM.x - 8 : TM.x + TM.w + 8, wy = TM.y + 10;
+      ctx.save(); ctx.translate(wx, wy); ctx.rotate(sd * flap); ctx.scale(sd, 1);
+      ctx.fillStyle = 'rgba(170,225,250,.75)'; ctx.strokeStyle = '#2A5A80'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(28, -44); ctx.lineTo(70, -58); ctx.lineTo(62, -34); ctx.lineTo(80, -24); ctx.lineTo(60, -10); ctx.lineTo(74, 6); ctx.lineTo(50, 8); ctx.lineTo(58, 28); ctx.lineTo(22, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(42,90,128,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(62, -34); ctx.moveTo(4, 2); ctx.lineTo(60, -10); ctx.moveTo(4, 4); ctx.lineTo(50, 8); ctx.stroke();
+      ctx.fillStyle = '#E8FAFF'; ctx.beginPath(); ctx.moveTo(28, -44); ctx.lineTo(26, -56); ctx.lineTo(34, -46); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    // ice spikes along the top and two curved ice horns
+    for (let x = TM.x + 40; x <= TM.x + TM.w - 40; x += 22) { const hh = 10 + ((x * 13) % 7); ctx.fillStyle = '#CFF2FF'; ctx.strokeStyle = '#2A5A80'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(x - 6, TM.y - 3); ctx.lineTo(x, TM.y - 3 - hh); ctx.lineTo(x + 6, TM.y - 3); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    for (const [hx, dir] of [[TM.x + 20, -1], [TM.x + TM.w - 20, 1]]) { ctx.fillStyle = '#E8FAFF'; ctx.strokeStyle = '#2A5A80'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(hx - 9, TM.y - 2); ctx.quadraticCurveTo(hx + dir * 2, TM.y - 34, hx + dir * 22, TM.y - 46); ctx.quadraticCurveTo(hx + dir * 10, TM.y - 22, hx + 9, TM.y - 2); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    // icicles hanging below
+    for (let x = TM.x - 2; x <= TM.x + TM.w + 2; x += 14) { const len = 7 + ((x * 11) % 10); ctx.fillStyle = 'rgba(200,240,255,.95)'; ctx.beginPath(); ctx.moveTo(x - 4, TM.y + TM.h + 4); ctx.lineTo(x + 4, TM.y + TM.h + 4); ctx.lineTo(x, TM.y + TM.h + 4 + len); ctx.closePath(); ctx.fill(); }
+    // frosty breath puffs drifting up from the top
+    for (let k = 0; k < 6; k++) { const ph = (t * .45 + k / 6) % 1, bx = TM.x + TM.w / 2 + Math.sin(k * 2.3 + t) * 50, by = TM.y - 50 - ph * 60;
+      ctx.globalAlpha = (1 - ph) * .7; ctx.fillStyle = '#E8FAFF'; ctx.beginPath(); ctx.arc(bx, by, 5 + ph * 10, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    // snowflakes drifting across the belt
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.4;
+    for (let k = 0; k < 8; k++) { const sx = TM.x + 6 + ((k * 61 + t * 25) % (TM.w - 12)), sy = TM.y + 6 + ((k * 29 + t * 18) % (TM.h - 12)); ctx.beginPath(); for (let a = 0; a < 3; a++) { const an = a * Math.PI / 3; ctx.moveTo(sx - Math.cos(an) * 4, sy - Math.sin(an) * 4); ctx.lineTo(sx + Math.cos(an) * 4, sy + Math.sin(an) * 4); } ctx.stroke(); }
+    label('🐉❄', TM.x + TM.w / 2, TM.y - 70, 22, '#BFE6FF');
   }
   if (fx === 'winter') {
     // snow on top, icicles below, little trees at the sides and snow falling on the belt
