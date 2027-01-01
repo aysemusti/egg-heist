@@ -238,6 +238,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .card.D:not(.locked){border-color:#F2C230;background:radial-gradient(circle at 50% 30%,#FFFFFF,#FFF1C2);box-shadow:0 0 14px rgba(242,194,48,.55)}
 .card.M:not(.locked){border-color:#FF3FD0;background:linear-gradient(160deg,#FFE6F8,#E8E4FF 55%,#DDF6FB)}
 .card.E:not(.locked){border-color:#DCC2F5}
+.card.S:not(.locked){border-color:#9A4AE0;color:#F4ECFF;box-shadow:0 0 12px rgba(154,74,224,.6);background:radial-gradient(circle at 18% 22%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 80% 16%,#E8D8FF 0 1px,transparent 1.6px),radial-gradient(circle at 88% 64%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 12% 70%,#C8A8FF 0 1px,transparent 1.6px),radial-gradient(ellipse at 50% 38%,#6A3AA0,#2E1A44 58%,#150C20)}
+.card.S:not(.locked) .nm{color:#F4ECFF}.card.S:not(.locked) .sub{color:#C8B4E8}
+.card.S.locked{background:linear-gradient(160deg,#E6DEF0,#D2C6E4)}
+.card.T:not(.locked){border-color:#2AD8E8;box-shadow:0 0 12px rgba(42,216,232,.55);background:linear-gradient(120deg,#E8FFFF,#B8F0F8,#F2FFFF,#BFFBEA,#E8FFFF);background-size:300% 300%;animation:eternalShine 6s ease-in-out infinite}
+.card.T.locked{background:linear-gradient(160deg,#E6FAFC,#D4F2F6)}
+@keyframes eternalShine{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 @media (prefers-reduced-motion:reduce){.toast,.toast.out{animation-duration:.01s}}
 
 /* phones and small screens: smaller buttons so you can see the game */
@@ -3985,7 +3991,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 222;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 223;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
