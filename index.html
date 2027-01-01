@@ -203,6 +203,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .mini-win .em{width:72px;height:72px;font-size:56px}
 .mini-win .em img{width:72px;height:72px}
 .xmasbox{background:linear-gradient(135deg,#FFE8E4,#E8F6EC)!important}
+.chip.X{background:linear-gradient(90deg,#1A1450,#5A4AE8,#FF7AD8,#1A1450);box-shadow:0 0 6px rgba(120,100,255,.9)}
+.card.X:not(.locked){border-color:#5A4AE8;background:linear-gradient(160deg,#E4E0FF,#F4E0FF 55%,#DDEBFF)}
 .chip.S{background:linear-gradient(90deg,#1E1828,#5A2E8A,#1E1828);box-shadow:0 0 6px rgba(154,74,224,.8)}
 .chip.T{background:linear-gradient(90deg,#3FD8E8,#E4FBFF 50%,#3FD8E8);color:#0A4A55;box-shadow:0 0 6px rgba(63,216,232,.8)}
 .sell{border:0;cursor:pointer;font-weight:800;font-size:13px;background:#fff;color:var(--ink);border-radius:10px;padding:7px 10px;box-shadow:0 3px 0 var(--line);flex:none}
@@ -589,6 +591,7 @@ const RAR = {
   E: { name: 'Epic',      inc: 10, hatch: 15, carry: 0.85, color: '#A85FE8', w: 14 },
   L: { name: 'Legendary', inc: 40, hatch: 30, carry: 0.75, color: '#F2B418', w: 5 },
   M: { name: 'Mythic',    inc: 150, hatch: 60, carry: 0.68, color: '#FF3FD0', w: 1.4 },
+  X: { name: 'Cosmic',    inc: 200, hatch: 75, carry: 0.66, color: '#5A4AE8', w: 0.9 },   // Cosmic: between Mythic and Secret, about 1 egg in 110
   S: { name: 'Secret',    inc: 250, hatch: 90, carry: 0.64, color: '#3A2E48', w: 0.6 },
   T: { name: 'Eternal',   inc: 400, hatch: 105, carry: 0.62, color: '#3FD8E8', w: 0.4 },
   D: { name: 'Divine',    inc: 600, hatch: 120, carry: 0.6, color: '#F2C230', w: 0.27 },   // rare eggs: Mythic about 1 egg in 72, Secret 1 in 170, Eternal 1 in 250, Divine 1 in 370
@@ -728,6 +731,12 @@ const SPECIES = [
   ['sakuracrane', 'Sakura Crane', '', 20, 'E'], ['blossombear', 'Blossom Bear', '', 20, 'E'], ['sakuradeer', 'Sakura Deer', '', 20, 'L'], ['petalowl', 'Petal Owl', '', 20, 'L'],
   ['koiking', 'Koi King', '', 20, 'M'], ['blossomwolf', 'Blossom Spirit Wolf', '', 20, 'M'], ['nightblossomcat', 'Night Blossom Cat', '', 20, 'S'], ['eternalkoi', 'Eternal Koi', '', 20, 'T'],
   ['kitsune', 'Kitsune', '', 20, 'D'], ['g-onitiger', 'Guardian Oni Tiger', '', 20, 'M'],
+  ['cosmicmoose', 'Cosmic Moose', '', 0, 'X'], ['nebulaplatypus', 'Nebula Platypus', '', 1, 'X'], ['starlightarmadillo', 'Starlight Armadillo', '', 2, 'X'], ['orbitlemur', 'Orbit Lemur', '', 3, 'X'],
+  ['aurorayak', 'Aurora Yak', '', 4, 'X'], ['meteorboar', 'Meteor Boar', '', 5, 'X'], ['nebulamanta', 'Nebula Manta Ray', '', 6, 'X'], ['quasarpangolin', 'Quasar Pangolin', '', 7, 'X'],
+  ['lunarkangaroo', 'Lunar Kangaroo', '', 8, 'X'], ['stardustpiglet', 'Stardust Piglet', '', 9, 'X'], ['comethummingbird', 'Comet Hummingbird', '', 10, 'X'], ['galaxydodo', 'Galaxy Dodo', '', 11, 'X'],
+  ['voidhyena', 'Void Hyena', '', 12, 'X'], ['starlightalpaca', 'Starlight Alpaca', '', 13, 'X'], ['galaxymantis', 'Galaxy Mantis', '', 14, 'X'], ['stormcheetah', 'Storm Cheetah', '', 15, 'X'],
+  ['auroraotter', 'Aurora Otter', '', 16, 'X'], ['blackholetortoise', 'Black Hole Tortoise', '', 17, 'X'], ['astralbison', 'Astral Bison', '', 18, 'X'], ['orbitcapybara', 'Orbit Capybara', '', 19, 'X'],
+  ['moonredpanda', 'Moon Red Panda', '', 20, 'X'], ['arcticdragon', 'Arctic Dragon', '', 16, 'M'],
   ['royalcorgi', 'Royal Corgi', '', 10, 'E'], ['royalswan', 'Crowned Swan', '', 10, 'E'], ['knighthorse', 'Knight Horse', '', 10, 'L'], ['royalfalcon', 'Royal Falcon', '', 10, 'L'],
   ['jestermonkey', 'Jester Monkey', '', 10, 'L'], ['royalelephant', 'Royal Elephant', '', 10, 'M'], ['royalpeacock', 'Royal Peacock', '', 10, 'M'], ['royallion', 'Royal Lion', '', 10, 'D'],
   ['shadowdeer', 'Shadow Deer', '', 0, 'S'], ['eternalrooster', 'Eternal Rooster', '', 0, 'T'],
@@ -754,7 +763,7 @@ SPECIES.find(q => q.id === 'jinglepup').mini = 1;   // the Snow Battle minigame 
 // Always add new animals at the END of this list. Version 5 briefly had Reef/Cave/Moon (36-53)
 // inserted before the Volcano animals (30-35); this is that order, used only to repair those saves.
 const V5_ORDER = [...SPECIES.slice(0, 30), ...SPECIES.slice(36, 54), ...SPECIES.slice(30, 36)];
-const PSIZE = { C: 65, R: 70, E: 78, L: 86, M: 96, S: 101, T: 104, D: 108 };   // pets were made 35% bigger
+const PSIZE = { C: 65, R: 70, E: 78, L: 86, M: 96, X: 98, S: 101, T: 104, D: 108 };   // pets were made 35% bigger
 const EGG_W = 23;   // how big eggs are drawn (was 18)
 const STYLE_IDS = {
   fly: 'mothqueen fairyfox owl parrot toucan eagle emberbat phoenix ptero butterfly crystalbat nightbat raven bluebird thunderowl snowyowl glitterowl icephoenix aurorphoenix dragon crystaldragon candydragon celestialdragon phantomdragon',
@@ -763,7 +772,7 @@ const STYLE_IDS = {
   slither: 'glowworm snail lollisnail pumpkinsnail cobra rainbowcobra starfish',
 };
 STYLE_IDS.swim += ' alienfish skeletalfish anglerfish dunkleosteus megalodon coelacanth ammonite'; STYLE_IDS.slither += ' trilobite';
-STYLE_IDS.swim += ' expkraken koifish koiking eternalkoi'; STYLE_IDS.fly += ' kitsune'; STYLE_IDS.fly += ' galaxydragon eternalflamedragon heavenlydragon gingerbreaddragon'; STYLE_IDS.slither += ' mycowyrm magmawyrm shadowxeno'; STYLE_IDS.fly += ' wraithking'; STYLE_IDS.fly += ' g-ghost g-griffin g-thunder'; STYLE_IDS.swim += ' g-shark'; STYLE_IDS.hop += ' g-snowman';
+STYLE_IDS.swim += ' expkraken koifish koiking eternalkoi nebulamanta'; STYLE_IDS.fly += ' kitsune comethummingbird orbitcapybara'; STYLE_IDS.fly += ' galaxydragon eternalflamedragon heavenlydragon gingerbreaddragon'; STYLE_IDS.slither += ' mycowyrm magmawyrm shadowxeno'; STYLE_IDS.fly += ' wraithking'; STYLE_IDS.fly += ' g-ghost g-griffin g-thunder'; STYLE_IDS.swim += ' g-shark'; STYLE_IDS.hop += ' g-snowman';
 const STYLE_OF = {};
 for (const [st, ids] of Object.entries(STYLE_IDS)) for (const id of ids.split(' ')) STYLE_OF[id] = st;
 const moveStyle = id => STYLE_OF[id] || (typeof VAR !== 'undefined' && VAR[id] ? moveStyle(VAR[id].base) : 'walk');
@@ -788,7 +797,7 @@ const penBonus = L => 1 + 0.15 * (L - 1);
 const EVENT_MULT = 1e6;   // event animals earn the same for everyone, so they help new players without breaking the game
 const spMult = sp => sp.ev ? EVENT_MULT : BIOMES[sp.b].mult;
 // Christmas event animals give a set amount of money per second: epic 2500, legendary 5000, mythic 7500, divine 10000
-const EVENT_INC = { C: 500, R: 1000, E: 2500, L: 5000, M: 7500, S: 8000, T: 9000, D: 10000 };
+const EVENT_INC = { C: 500, R: 1000, E: 2500, L: 5000, M: 7500, X: 7800, S: 8000, T: 9000, D: 10000 };
 // animals with their own set money per second: the Wolf and the Mutant Fuser experiment animals
 const SP_INC = { wolf: 50, robocat: 100e6, walfer: 15e9, mutcroco: 30e9, expkraken: 10e9, atomictitan: 1.2e12, longneckhydra: 56e12 };
 const baseInc = sp => SP_INC[sp.id] || (sp.ev === 'fish' ? RAR[sp.r].inc * BIOMES[sp.b].mult : sp.ev ? EVENT_INC[sp.r] : RAR[sp.r].inc * spMult(sp));
@@ -809,7 +818,7 @@ const MUT = {
 MUT.fisher = { name: 'Fisher', mult: 8, w: 0, egg: '#3FB8E0', glow: '#5AD8FF' };   // only from fishing
 const MUT_KEYS = Object.keys(MUT), MUT_DROP = 0.25;
 // Mount: a separate mutation you put on a pet so you can ride it (it still earns in the pen)
-const MOUNT_DROP = 0.06, RIDE_MULT = { C: 1.3, R: 1.4, E: 1.5, L: 1.65, M: 1.8, D: 2 };
+const MOUNT_DROP = 0.06, RIDE_MULT = { C: 1.3, R: 1.4, E: 1.5, L: 1.65, M: 1.8, X: 1.9, D: 2 };
 const rideP = () => G.ride ? G.pen.concat(G.inv).find(q => q.id === G.ride && q.mt && !q.egg) || null : null;
 function toggleRide(id) {
   const q = G.pen.concat(G.inv).find(x => x.id === id && x.mt && !x.egg);
@@ -870,7 +879,7 @@ const EGG_SIZES = [
   // bigger than giant: the rarest and heaviest egg, and it always hatches a Colossal animal
   { name: 'Colossal', w: .12, scale: 2.8, carry: .7, up: .7, big: [0, 0, 0, 0, 1] },
 ];
-const RORDER = ['C', 'R', 'E', 'L', 'M', 'S', 'T', 'D'];
+const RORDER = ['C', 'R', 'E', 'L', 'M', 'X', 'S', 'T', 'D'];
 const byRar = (a, b) => RORDER.indexOf(a.r) - RORDER.indexOf(b.r);
 // Day and night: 3 minutes of day, then 10 seconds of night when the biomes close and eggs reset
 let DAY = 180, NIGHT = 10;   // the game owner can change these in the admin panel
@@ -882,7 +891,7 @@ const pxSpeed = () => G.slow ? 200 : speedPx(Math.min(G.speed, MOVE_SPEED_CAP));
 // ================= SAVE STATE =================
 const SAVE_KEY = 'egg-heist-save-v1';
 let G = freshSave();
-const CARRY_LOSS = { C: 0, R: 30, E: 100, L: 250, M: 300, S: 600, T: 1000, D: 2000 }, SIZE_LOSS = [0, 600, 2000, 5000, 12000];
+const CARRY_LOSS = { C: 0, R: 30, E: 100, L: 250, M: 300, X: 450, S: 600, T: 1000, D: 2000 }, SIZE_LOSS = [0, 600, 2000, 5000, 12000];
 const HATCH_MULT = [1, 1.5, 2, 3, 4];   // Big eggs take 1.5x as long to hatch, Huge 2x, Giant 3x, Colossal 4x
 const eggTime = (r, es) => Math.round(RAR[r].hatch * (HATCH_MULT[es || 0] || 1));
 const carryLoss = c => c ? (CARRY_LOSS[c.r] || 0) + (SIZE_LOSS[c.es || 0] || 0) : 0;
@@ -1099,7 +1108,7 @@ function spawnEgg(i, forced, R = Math.random, meta = null) {
   const zd = zones[i], B = BIOMES[i], r = forced ? forced.r : pickRarity(R, i), see = B.guard.seeCarry;
   for (let t = 0; t < 60; t++) {
     const [nx, ny] = B.nests[Math.floor(R() * B.nests.length)];
-    const a = rnd(0, 6.28), d = r === 'C' ? rnd(150, see - 40) : r === 'R' ? rnd(100, 220) : r === 'E' ? rnd(60, 150) : r === 'L' ? rnd(35, 90) : r === 'M' ? rnd(14, 45) : rnd(0, 18);
+    const a = rnd(0, 6.28), d = r === 'C' ? rnd(150, see - 40) : r === 'R' ? rnd(100, 220) : r === 'E' ? rnd(60, 150) : r === 'L' ? rnd(35, 90) : r === 'M' ? rnd(14, 45) : r === 'X' ? rnd(8, 30) : rnd(0, 18);
     let x = nx + Math.cos(a) * d, y = ny + Math.sin(a) * d;
     if (x < 40 || x > BWI(i) - 40 || y < 40 || y > BH - 40) continue;
     x += zd.x0;
@@ -1113,7 +1122,7 @@ function spawnEgg(i, forced, R = Math.random, meta = null) {
     const egg = zd.eggs[zd.eggs.length - 1];
     if (mut === 'rainbow' && !forced) setTimeout(() => zd.eggs.includes(egg) && toast(B.guard.m, `A RAINBOW egg appeared in the ${B.name}!`, 'Its animal hatches with the Rainbow mutation (×15 money).', false, true, 'mythic'), 1400);
     if (r === 'M' && !forced) announceMythic(i);
-    if ((r === 'S' || r === 'T') && !forced) setTimeout(() => toast(B.guard.m, `A ${RAR[r].name.toUpperCase()} egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest.`, false, true, 'mythic'), 1000);
+    if ((r === 'X' || r === 'S' || r === 'T') && !forced) setTimeout(() => toast(B.guard.m, `A ${RAR[r].name.toUpperCase()} egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest.`, false, true, 'mythic'), 1000);
     if (r === 'D' && !forced) setTimeout(() => toast(B.guard.m, `A DIVINE egg appeared in the ${B.name}!`, `It sits right on the ${B.guard.name.toLowerCase()}'s nest. The rarest egg there is!`, false, true, 'mythic'), 1200);
     return;
   }
@@ -1859,7 +1868,7 @@ function hatch(p) {
     setTimeout(() => toast('\ud83e\uddea', `You found a ${MUT[k].name} mutation!`, `Open your Bag to put it on an egg. ${MUT[k].name} animals earn \u00d7${MUT[k].mult}.`, false, true, k === 'dark' || k === 'enchanted' || k === 'rainbow' ? 'mythic' : ''), 900);
   }
   if (Math.random() < MOUNT_DROP) { G.mounts = (G.mounts || 0) + 1; setTimeout(() => toast('\ud83d\udc0e', 'You found a Mount mutation!', 'Open your Bag and put it on a pet, then ride it.', false, true), 1400); }
-  sfx.hatch(sp.r === 'L' || sp.r === 'M' || sp.r === 'D');
+  sfx.hatch(sp.r === 'L' || sp.r === 'M' || sp.r === 'X' || sp.r === 'D');
   if (scene === 'hub') { const pos = petSpot(p); burst(pos.x, pos.y, RAR[sp.r].color, 22); }
   toast(sp.id, `Hatched a ${petName(p)}!`, `${RAR[sp.r].name}${p.z ? ' · ' + SIZES[p.z].name + ' earns ' + SIZES[p.z].mult + '×' : ''} · $${fmt(petInc(p))}/s`, false, isNew);
   save(); syncHud();
@@ -3789,7 +3798,7 @@ $('eventBtn').onclick = () => openModal('event');
 // ================= ADMIN ABUSE (an event the game owner starts for everyone) =================
 // While it runs: rarer eggs spawn, eggs hatch twice as fast, and every home gets a golden admin treadmill.
 const ABUSE_KEY = 'egg-heist-abuse-v1', ABUSE_GAIN = 2500;
-const ABUSE_W = { C: .3, R: 1.5, E: 3, L: 6, M: 10, S: 10, T: 10, D: 10 };
+const ABUSE_W = { C: .3, R: 1.5, E: 3, L: 6, M: 10, X: 10, S: 10, T: 10, D: 10 };
 const ATM = { x: 545, y: 820, w: 210, h: 92 };
 const atmRect = ox => ({ x: ATM.x + ox, y: ATM.y, w: ATM.w, h: ATM.h });
 let abuseUntil = 0, abuseWas = false, onAdminTread = false;
@@ -3954,7 +3963,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 216;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 217;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -4235,11 +4244,12 @@ const TR_NAMES = {
   'Shark': 'Köpekbalığı', 'Giant Spider': 'Dev Örümcek', 'Alien': 'Uzaylı', 'Gingerbread Giant': 'Zencefilli Dev', 'Storm Griffin': 'Fırtına Grifonu', 'Tempest Bull': 'Fırtına Boğası',
   'T-Rex': 'T-Rex', 'Giant Ghost': 'Dev Hayalet', 'Prism Golem': 'Prizma Golemi',
   // rarities, sizes, fusions, mutations
-  'Alien pen': 'Uzaylı ağılı', 'Alien bat': 'Uzaylı sopası', 'Alien Planet': 'Uzaylı Gezegeni', 'Alien Queen': 'Uzaylı Kraliçe', 'Cherry Blossom': 'Kiraz Çiçeği', 'Oni Tiger': 'Oni Kaplan', 'Cherry tree': 'Kiraz ağacı', 'Stone lantern': 'Taş fener', 'Koi pond': 'Koi göleti', 'Alien plant': 'Uzaylı bitkisi', 'Crashed UFO': 'Düşmüş UFO', 'Titan Temple': 'Titan Tapınağı', 'Temple Titan': 'Tapınak Titanı', 'Fire bowl': 'Ateş kasesi', 'Fallen column': 'Yıkık sütun', "Dragon's Lair": 'Ejderha İni', 'Elder Dragon': 'Yaşlı Ejderha', 'Dragon gold': 'Ejderha altını', 'Dragon bones': 'Ejderha kemikleri', 'Common': 'Sıradan', 'Rare': 'Nadir', 'Epic': 'Destansı', 'Legendary': 'Efsanevi', 'Mythic': 'Mitik', 'Divine': 'İlahi', 'Winter pen': 'Kış ağılı', 'Candy Cane bat': 'Baston Şeker sopası', 'Winter sweater': 'Kış kazağı', 'Winter beanie': 'Kış beresi', 'Santa hat': 'Noel Baba şapkası', 'Reindeer antlers': 'Ren geyiği boynuzları', 'Gift sack': 'Hediye çuvalı', 'Snowflake wings': 'Kar tanesi kanatları', 'Snowflake trail': 'Kar tanesi izi', 'Secret': 'Gizli', 'Eternal': 'Ebedi', 'Thunder Peaks': 'Gök Gürültüsü Tepeleri', 'Christmas Village': 'Noel Köyü', 'Giant Snowman': 'Dev Kardan Adam', 'Frost Giant': 'Buz Devi', 'Thunder Titan': 'Gök Gürültüsü Titanı',
+  'Alien pen': 'Uzaylı ağılı', 'Alien bat': 'Uzaylı sopası', 'Alien Planet': 'Uzaylı Gezegeni', 'Alien Queen': 'Uzaylı Kraliçe', 'Cherry Blossom': 'Kiraz Çiçeği', 'Oni Tiger': 'Oni Kaplan', 'Cherry tree': 'Kiraz ağacı', 'Stone lantern': 'Taş fener', 'Koi pond': 'Koi göleti', 'Alien plant': 'Uzaylı bitkisi', 'Crashed UFO': 'Düşmüş UFO', 'Titan Temple': 'Titan Tapınağı', 'Temple Titan': 'Tapınak Titanı', 'Fire bowl': 'Ateş kasesi', 'Fallen column': 'Yıkık sütun', "Dragon's Lair": 'Ejderha İni', 'Elder Dragon': 'Yaşlı Ejderha', 'Dragon gold': 'Ejderha altını', 'Dragon bones': 'Ejderha kemikleri', 'Common': 'Sıradan', 'Rare': 'Nadir', 'Epic': 'Destansı', 'Legendary': 'Efsanevi', 'Mythic': 'Mitik', 'Divine': 'İlahi', 'Winter pen': 'Kış ağılı', 'Candy Cane bat': 'Baston Şeker sopası', 'Winter sweater': 'Kış kazağı', 'Winter beanie': 'Kış beresi', 'Santa hat': 'Noel Baba şapkası', 'Reindeer antlers': 'Ren geyiği boynuzları', 'Gift sack': 'Hediye çuvalı', 'Snowflake wings': 'Kar tanesi kanatları', 'Snowflake trail': 'Kar tanesi izi', 'Secret': 'Gizli', 'Eternal': 'Ebedi', 'Cosmic': 'Kozmik', 'Thunder Peaks': 'Gök Gürültüsü Tepeleri', 'Christmas Village': 'Noel Köyü', 'Giant Snowman': 'Dev Kardan Adam', 'Frost Giant': 'Buz Devi', 'Thunder Titan': 'Gök Gürültüsü Titanı',
   'Big': 'Büyük', 'Huge': 'Dev', 'Colossal': 'Kolosal', 'Fused': 'Birleşik', 'Mega': 'Mega',
   'Bronze': 'Bronz', 'Silver': 'Gümüş', 'Golden': 'Altın', 'Singer': 'Şarkıcı', 'Enchanted': 'Büyülü', 'Dark': 'Karanlık', 'Rainbow': 'Gökkuşağı',
 };
 const TR_ANIMALS = {
+  cosmicmoose: 'Kozmik Geyik', nebulaplatypus: 'Bulutsu Ornitorenk', starlightarmadillo: 'Yıldız Işığı Armadillo', orbitlemur: 'Yörünge Lemuru', aurorayak: 'Kutup Işığı Yak', meteorboar: 'Meteor Yaban Domuzu', nebulamanta: 'Bulutsu Vatoz', quasarpangolin: 'Kuasar Pangolin', lunarkangaroo: 'Ay Kangurusu', stardustpiglet: 'Yıldız Tozu Domuzcuk', comethummingbird: 'Kuyruklu Yıldız Sinekkuşu', galaxydodo: 'Galaksi Dodo', voidhyena: 'Boşluk Sırtlanı', starlightalpaca: 'Yıldız Işığı Alpaka', galaxymantis: 'Galaksi Peygamberdevesi', stormcheetah: 'Fırtına Çitası', auroraotter: 'Kutup Işığı Su Samuru', blackholetortoise: 'Kara Delik Kaplumbağası', astralbison: 'Astral Bizon', orbitcapybara: 'Yörünge Kapibarası', moonredpanda: 'Ay Kızıl Pandası', arcticdragon: 'Arktik Ejderha',
   royalcorgi: 'Kraliyet Corgisi', royalswan: 'Taçlı Kuğu', knighthorse: 'Şövalye Atı', royalfalcon: 'Kraliyet Şahini', jestermonkey: 'Soytarı Maymun', royalelephant: 'Kraliyet Fili', royalpeacock: 'Kraliyet Tavus Kuşu', royallion: 'Kraliyet Aslanı',
   blossombunny: 'Çiçek Tavşanı', petalsquirrel: 'Yaprak Sincap', koifish: 'Koi Balığı', blossomfrog: 'Çiçek Kurbağa', sakuracrane: 'Sakura Turna', blossombear: 'Çiçek Ayı', sakuradeer: 'Sakura Geyik', petalowl: 'Yaprak Baykuş', koiking: 'Koi Kral', blossomwolf: 'Çiçek Ruhu Kurt', nightblossomcat: 'Gece Çiçeği Kedi', eternalkoi: 'Sonsuz Koi', kitsune: 'Kitsune',
   'shadowdeer': 'Gölge Geyik', 'eternalrooster': 'Sonsuz Altın Horoz', 'shadowcroc': 'Gölge Timsah', 'eternalhydra': 'Sonsuz Bataklık Hidrası', 'shadowcobra': 'Gölge Kobra', 'eternalsphinx': 'Sonsuz Altın Sfenks', 'shadowtiger': 'Gölge Kaplan', 'eternalchameleon': 'Sonsuz Gökkuşağı Bukalemunu', 'shadowmammoth': 'Gölge Buz Mamutu', 'eternalwalrus': 'Sonsuz Mors', 'shadowrhino': 'Gölge Obsidyen Gergedan', 'eternalphoenix': 'Sonsuz Anka Kuşu', 'shadownarwhal': 'Gölge İnci Narval', 'eternaldolphin': 'Sonsuz Yunus', 'shadowcavebear': 'Gölge Ametist Ayı', 'eternalgeodetitan': 'Sonsuz Jeot Titanı', 'shadowunicorn': 'Gölge Galaksi Tekboynuzu', 'eternalcosmicwhale': 'Sonsuz Kozmik Balina', 'shadowchocobunny': 'Gölge Çikolata Tavşan', 'eternalsprinkleunicorn': 'Sonsuz Şekerli Tekboynuz', 'shadowgriffin': 'Gölge Griffin', 'eternalskywhale': 'Sonsuz Gök Balinası', 'shadowraptor': 'Gölge Raptor', 'eternalbrachio': 'Sonsuz Brakiyozor', 'shadowraven': 'Gölge Kuzgun', 'eternalghostunicorn': 'Sonsuz Hayalet Tekboynuz', 'shadowlion': 'Gölge Gökkuşağı Aslanı', 'eternalprismunicorn': 'Sonsuz Prizma Tekboynuz', 'shadowmothqueen': 'Gölge Ay Güvesi', 'eternalshroomstag': 'Sonsuz Işıltılı Mantar Geyik',
@@ -7247,7 +7257,7 @@ const PH_MODELS = {
     [22, 28, 34].forEach(y => h.line([[-20, y], [20, y]], '#7A5230', 1.6)); [-12, -4, 4, 12].forEach(x => h.line([[x, 18], [x * .85, 40]], '#7A5230', 1.4));
   },
   // Leviathan: a huge armoured sea monster with a frill, fins and tusks
-  leviathan: (h) => {
+  newleviathan: (h) => {
     h.F(0, 36, 54, 5, 0, '#7FD0F0');
     h.P([[-30, 10], [-54, -6], [-48, 10], [-56, 22], [-30, 20]], '#1F6A7A');
     h.E(-6, 16, 30, 17, 0, '#2E8A9A'); h.F(-2, 24, 22, 7, 0, '#9FE6E0');
@@ -7396,6 +7406,262 @@ const WC_MODELS = {
 };
 Object.assign(MODELS, WC_MODELS);
 for (const k of ['emberwolf', 'thunderwolf', 'martianwolf', 'blossomwolf', 'elfcat', 'giftcat', 'templecat', 'zorpcat', 'nightblossomcat']) delete VAR[k];
+// ---------- Cosmic animals: brand new kinds of animals made of night sky, nebulas and stars ----------
+// little 4-pointed stars (never round dots)
+function cStars(h, pts, col = '#FFFFFF') { pts.forEach(([x, y, r = 2]) => h.PF([[x, y - r * 1.7], [x + r * .45, y - r * .45], [x + r * 1.7, y], [x + r * .45, y + r * .45], [x, y + r * 1.7], [x - r * .45, y + r * .45], [x - r * 1.7, y], [x - r * .45, y - r * .45]], col)); }
+const neb = (h, x, y, rx, ry, col) => h.F(x, y, rx, ry, 0, col);
+const COSMIC_MODELS = {
+  // Forest: a deep blue moose with huge glowing star antlers
+  cosmicmoose: (h) => { const B = '#2A3A8A', D = '#1C2660', A = '#8FEFFF';
+    h.P([[30, -18], [36, -30], [44, -38], [43, -30], [50, -34], [46, -22], [36, -16]], '#6FD8F0');
+    h.L([[-20, 12], [-21, 40]], D, 6); h.L([[8, 12], [9, 40]], D, 6);
+    h.E(-6, 6, 26, 14, 0, B); h.B(c => { c.moveTo(-6, -6); c.quadraticCurveTo(6, -16, 14, -6); c.lineTo(8, 4); }, B);
+    neb(h, -14, 4, 8, 5, 'rgba(130,100,255,.55)'); neb(h, 4, 10, 6, 4, 'rgba(255,120,220,.45)');
+    h.L([[-13, 14], [-14, 41]], B, 6); h.L([[15, 12], [16, 41]], B, 6);
+    h.B(c => { c.moveTo(12, -2); c.quadraticCurveTo(18, -16, 26, -18); c.lineTo(44, -12); c.quadraticCurveTo(48, -4, 42, 0); c.lineTo(26, -2); c.quadraticCurveTo(22, 6, 16, 8); }, B);
+    h.B(c => { c.moveTo(26, -2); c.quadraticCurveTo(28, 8, 24, 11); c.quadraticCurveTo(21, 4, 22, -2); }, D);
+    h.P([[24, -20], [16, -32], [12, -44], [19, -38], [21, -47], [26, -38], [30, -46], [31, -33], [28, -21]], A);
+    h.dot(45, -8, 1.6, '#0E0A20'); h.eye(31, -12, 2.4);
+    cStars(h, [[-20, 0], [-4, 2, 1.6], [8, -4, 1.4], [14, -42, 2.4], [30, -44, 2], [-30, -20, 2.4], [48, -40, 1.8]]); cStars(h, [[-10, 12, 1.3]], '#FFE066');
+  },
+  // Swamp: a purple platypus with a glowing pink bill and a beaver tail full of stars
+  nebulaplatypus: (h) => { const B = '#4A2A8A', D = '#2E1A5A';
+    h.E(-32, 16, 16, 7, -.15, D); [[-40, 14], [-32, 17], [-24, 14]].forEach(([x, y]) => cStars(h, [[x, y, 1.6]]));
+    h.E(-2, 14, 24, 13, 0, B); neb(h, -8, 12, 9, 6, 'rgba(90,232,255,.35)'); neb(h, 8, 18, 7, 4, 'rgba(255,120,220,.4)');
+    [[-14, 26], [10, 26]].forEach(([x, y]) => { h.L([[x, y], [x - 2, y + 12]], D, 5); h.P([[x - 8, y + 12], [x + 4, y + 12], [x + 2, y + 15], [x - 8, y + 15]], '#FF7AD8'); });
+    h.C(22, 6, 10, B); h.B(c => { c.moveTo(28, 2); c.quadraticCurveTo(46, 0, 48, 8); c.quadraticCurveTo(46, 14, 28, 12); }, '#FF7AD8');
+    h.line([[32, 8], [46, 8]], '#C8409A', 1); h.eye(24, 2, 2.3);
+    cStars(h, [[-10, 6, 1.6], [4, 20, 1.4], [14, 4, 1.2], [-44, -6, 2.2], [40, -14, 1.8]]);
+  },
+  // Desert: a golden armadillo whose shell bands are full of stars
+  starlightarmadillo: (h) => { const B = '#8A6A2A', S = '#2A1E5A';
+    h.B(c => { c.moveTo(-26, 18); c.quadraticCurveTo(-44, 20, -48, 30); c.quadraticCurveTo(-38, 24, -26, 26); }, B);
+    [[-16, 28], [12, 28]].forEach(([x, y]) => h.L([[x, y], [x, y + 11]], B, 6));
+    h.B(c => { c.moveTo(-28, 26); c.quadraticCurveTo(-28, -8, 0, -8); c.quadraticCurveTo(28, -8, 28, 26); }, S);
+    [-18, -8, 2, 12, 22].forEach(x => h.Q(c => { c.moveTo(x, 26); c.quadraticCurveTo(x - 1, 6, x + 2, -6 + Math.abs(x) * .1); }, '#FFD23F', 1.6));
+    neb(h, -6, 8, 10, 6, 'rgba(255,120,220,.35)');
+    h.B(c => { c.moveTo(24, 10); c.quadraticCurveTo(36, 4, 44, 16); c.quadraticCurveTo(38, 22, 24, 22); }, B);
+    h.P([[28, 6], [30, -4], [34, 6]], B); h.dot(43, 15, 1.5, '#1E1A16'); h.eye(32, 12, 2.2);
+    cStars(h, [[-13, 6, 1.6], [-3, 0, 1.4], [7, 12, 1.6], [17, 4, 1.3], [-20, 16, 1.2], [36, -14, 2.2], [-40, -4, 2]], '#FFE066');
+  },
+  // Jungle: a lemur with a long striped tail, and little planets orbiting around it
+  orbitlemur: (h) => { const B = '#3A3A9A', W = '#E8E4FF';
+    for (let k = 0; k < 7; k++) { const a = -1.2 - k * .34, x = -14 + Math.cos(a) * 30, y = 10 + Math.sin(a) * 30; h.C(x, y, 4.2, k % 2 ? W : '#2A1A6A'); }
+    h.L([[-6, 24], [-9, 40]], B, 5); h.L([[8, 24], [10, 40]], B, 5);
+    h.E(0, 14, 13, 15, 0, B); h.F(2, 18, 7, 10, 0, W);
+    h.L([[-6, 8], [-14, 22]], B, 4); h.L([[8, 8], [16, 20]], B, 4);
+    h.C(4, -10, 11, B); h.P([[-4, -16], [-8, -26], [1, -19]], B); h.P([[10, -19], [16, -26], [13, -15]], B);
+    h.F(8, -5, 6, 4, 0, W); h.dot(14, -5, 1.6, '#1E1A16');
+    h.C(1, -12, 3.6, '#FFE066'); h.C(9, -12, 3.6, '#FFE066'); h.F(1.3, -12, 1, 2.6, 0, '#1E1A16'); h.F(9.3, -12, 1, 2.6, 0, '#1E1A16');
+    h.C(32, -26, 5, '#FF8A5A'); h.line([[24, -23], [40, -29]], '#FFD6A0', 1.8); h.C(-34, -6, 3.5, '#8FEFFF');
+    h.C(-30, 30, 4, '#5AE8FF'); cStars(h, [[20, -36, 1.6], [-26, -30, 1.8], [36, 10, 1.6], [0, 10, 1.3]]);
+  },
+  // Tundra: a shaggy yak with a coat that glows like the northern lights
+  aurorayak: (h) => { const B = '#1E2A5A';
+    [[-20, 10], [-8, 12], [8, 12], [18, 10]].forEach(([x, y]) => h.L([[x, y], [x, y + 28]], '#141C40', 6));
+    h.B(c => { c.moveTo(-32, 0); c.quadraticCurveTo(-30, -18, -6, -16); c.quadraticCurveTo(18, -18, 26, -4); c.lineTo(24, 24); c.lineTo(-30, 24); }, B);
+    [-26, -18, -10, -2, 6, 14, 22].forEach((x, k) => h.P([[x - 4, 18], [x, 30], [x + 4, 18]], k % 2 ? '#2A3A7A' : B));
+    neb(h, -14, -4, 12, 5, 'rgba(80,255,170,.5)'); neb(h, 4, 2, 12, 5, 'rgba(120,120,255,.5)'); neb(h, -6, 10, 10, 4, 'rgba(255,120,220,.4)');
+    h.B(c => { c.moveTo(18, -8); c.quadraticCurveTo(36, -14, 42, 0); c.quadraticCurveTo(40, 10, 28, 10); c.quadraticCurveTo(18, 8, 18, -8); }, B);
+    h.Q(c => { c.moveTo(24, -10); c.quadraticCurveTo(14, -22, 18, -30); }, '#E8F6FF', 3.5); h.Q(c => { c.moveTo(34, -10); c.quadraticCurveTo(42, -22, 38, -30); }, '#E8F6FF', 3.5);
+    h.eye(32, -2, 2.3); h.dot(40, 4, 1.4, '#0E0A20');
+    cStars(h, [[-24, -10, 1.6], [-8, -8, 1.4], [10, -6, 1.6], [-40, -20, 2], [46, -20, 1.8]]);
+  },
+  // Volcano: a boar with a comet for a tusk and a burning meteor mane
+  meteorboar: (h) => { const B = '#3A1E4A', D = '#24102E';
+    h.Q(c => { c.moveTo(-28, 4); c.quadraticCurveTo(-36, 0, -34, -8); }, B, 2.5);
+    [[-18, 16], [12, 16]].forEach(([x, y]) => h.L([[x, y], [x, y + 22]], D, 6));
+    h.E(-4, 8, 26, 14, 0, B); neb(h, -10, 6, 10, 6, 'rgba(255,120,40,.45)'); neb(h, 6, 12, 7, 4, 'rgba(255,200,60,.4)');
+    for (let k = 0; k < 6; k++) h.P([[-20 + k * 7, -4], [-17 + k * 7, -16 - (k % 2) * 5], [-14 + k * 7, -4]], k % 2 ? '#FF7A1A' : '#FFD23F');
+    [[-11, 18], [18, 18]].forEach(([x, y]) => h.L([[x, y], [x, y + 21]], B, 6));
+    h.B(c => { c.moveTo(16, -4); c.quadraticCurveTo(36, -6, 44, 6); c.lineTo(44, 14); c.quadraticCurveTo(30, 18, 18, 14); }, B);
+    h.E(45, 10, 4, 5, 0, '#FF9AC8'); h.P([[20, -4], [22, -14], [28, -4]], B);
+    h.B(c => { c.moveTo(38, 14); c.quadraticCurveTo(46, 14, 48, 4); c.quadraticCurveTo(42, 10, 38, 10); }, '#FFE066');
+    h.P([[48, 4], [56, -6], [52, 2], [60, -2], [50, 6]], 'rgba(255,140,40,.8)');
+    h.eye(30, 2, 2.3); cStars(h, [[-14, 8, 1.6], [2, 4, 1.4], [-40, -20, 2], [10, -26, 1.8]], '#FFE066');
+  },
+  // Coral Reef: a huge manta ray made of a glowing nebula, gliding over the water
+  nebulamanta: (h) => {
+    h.F(0, 38, 46, 5, 0, 'rgba(150,210,240,.55)');
+    h.Q(c => { c.moveTo(-18, 8); c.quadraticCurveTo(-40, 12, -54, 4); }, '#2A1A6A', 2.5);
+    h.B(c => { c.moveTo(24, 2); c.quadraticCurveTo(10, -16, -4, -30); c.quadraticCurveTo(-8, -10, -20, 4); c.quadraticCurveTo(-8, 18, -4, 34); c.quadraticCurveTo(10, 20, 24, 10); }, '#2A2480');
+    neb(h, -4, -12, 8, 10, 'rgba(255,120,220,.5)'); neb(h, -2, 16, 7, 9, 'rgba(90,232,255,.45)'); neb(h, 8, 4, 8, 5, 'rgba(160,120,255,.5)');
+    h.P([[24, 2], [32, -4], [30, 6]], '#2A2480'); h.P([[24, 10], [32, 16], [30, 6]], '#2A2480');
+    h.eye(20, 2, 2); cStars(h, [[-6, -20, 1.6], [4, -6, 1.3], [-10, 6, 1.5], [2, 22, 1.4], [-30, -20, 2], [36, -20, 1.8]]);
+  },
+  // Crystal Cave: a pangolin whose scales are glowing crystals with stars inside
+  quasarpangolin: (h) => { const B = '#2A2A6A';
+    h.B(c => { c.moveTo(-22, 14); c.quadraticCurveTo(-46, 18, -44, 34); c.quadraticCurveTo(-34, 28, -20, 24); }, B);
+    [[-14, 24], [12, 24]].forEach(([x, y]) => h.L([[x, y], [x, y + 15]], '#1C1C50', 6));
+    h.E(-2, 12, 24, 14, 0, B);
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 5; k++) { const x = -20 + k * 9 + r * 3, y = 2 + r * 8; h.P([[x, y - 4], [x + 5, y], [x, y + 4], [x - 5, y]], r % 2 ? '#B8A8FF' : '#8FEFFF'); }
+    h.B(c => { c.moveTo(18, 6); c.quadraticCurveTo(38, 4, 46, 14); c.quadraticCurveTo(36, 20, 20, 20); }, '#3A3A8A');
+    h.eye(32, 10, 2.1); h.dot(45, 14, 1.3, '#0E0A20');
+    cStars(h, [[-12, 2, 1.2], [4, 10, 1.2], [-4, 18, 1.2], [-36, -12, 2], [34, -14, 1.8]]);
+  },
+  // Moon: a kangaroo with a glowing moon peeking out of its pouch
+  lunarkangaroo: (h) => { const B = '#4A4A8A', L = '#C8C8F0';
+    h.Q(c => { c.moveTo(-10, 24); c.quadraticCurveTo(-34, 30, -46, 38); }, B, 7);
+    h.B(c => { c.moveTo(-8, 30); c.lineTo(8, 40); c.lineTo(-10, 40); }, '#3A3A70');
+    h.E(0, 12, 14, 20, -.2, B); h.F(4, 18, 8, 11, -.2, L);
+    h.C(6, 22, 6, '#FFF6D6'); h.F(8, 21, 4.5, 5, 0, L);
+    h.L([[10, 0], [18, 10]], B, 4);
+    h.C(12, -14, 10, B); h.P([[6, -20], [4, -36], [12, -22]], B); h.P([[12, -22], [16, -36], [18, -20]], B);
+    h.B(c => { c.moveTo(18, -16); c.quadraticCurveTo(30, -14, 30, -8); c.quadraticCurveTo(24, -4, 16, -6); }, B);
+    h.dot(29, -10, 1.5, '#0E0A20'); h.eye(16, -15, 2.3);
+    neb(h, -6, 4, 6, 8, 'rgba(160,120,255,.45)'); cStars(h, [[-8, 0, 1.6], [-36, -10, 2.2], [30, -30, 1.8], [-40, 24, 1.4]]);
+  },
+  // Candy Land: a fat little piglet made of stardust candy, with a lollipop-star tail
+  stardustpiglet: (h) => { const B = '#FFB8E0', D = '#E888C0';
+    h.Q(c => { c.moveTo(-22, 6); c.quadraticCurveTo(-32, 0, -28, -8); c.quadraticCurveTo(-24, -12, -26, -4); }, D, 2.5); cStars(h, [[-28, -10, 2.6]], '#FFE066');
+    [[-14, 20], [-4, 22], [8, 22], [16, 20]].forEach(([x, y]) => h.L([[x, y], [x, y + 17]], D, 6));
+    h.E(0, 10, 22, 15, 0, B); neb(h, -6, 8, 8, 6, 'rgba(140,120,255,.35)'); neb(h, 8, 14, 6, 4, 'rgba(90,232,255,.35)');
+    h.P([[12, -4], [12, -16], [20, -8]], B); h.C(24, 2, 10, B); h.E(33, 4, 5, 4.5, 0, D); h.dot(32, 3, 1, '#A0406A'); h.dot(35, 3, 1, '#A0406A');
+    h.eye(24, -1, 2.2);
+    cStars(h, [[-12, 4, 1.6], [0, 0, 1.4], [6, 18, 1.5], [-16, 14, 1.2], [36, -16, 2], [-38, 16, 1.6]], '#FFFFFF');
+  },
+  // Sky Kingdom: a tiny hummingbird with a comet tail streaming behind it
+  comethummingbird: (h) => {
+    h.P([[-10, 6], [-48, -2], [-40, 6], [-52, 14], [-10, 12]], 'rgba(120,220,255,.55)'); h.P([[-10, 8], [-36, 4], [-34, 9], [-10, 11]], 'rgba(255,255,255,.7)');
+    h.P([[-4, 4], [-22, -26], [-10, -24], [6, 0]], '#5AE8FF'); h.line([[-4, 2], [-16, -22]], '#2A8AB0', 1);
+    h.E(2, 8, 13, 8, -.3, '#2A60C8'); h.F(4, 11, 8, 4, -.3, '#5AE8FF');
+    h.C(16, -2, 7, '#2A60C8'); h.line([[22, -2], [44, 2]], '#2B2219', 1.6); h.eye(18, -4, 2);
+    h.L([[2, 15], [0, 22]], '#2B2219', 1.2);
+    cStars(h, [[-30, 2, 1.6], [-44, 10, 1.4], [-20, 8, 1.2], [24, -20, 2], [36, 14, 1.6]]);
+  },
+  // Dino Valley: a dodo bird from long ago, with a galaxy on its belly and a star crest
+  galaxydodo: (h) => { const B = '#3A4A9A';
+    h.P([[-24, 0], [-36, -8], [-32, 4], [-38, 10], [-24, 10]], '#5AE8FF');
+    [[-6, 24], [6, 24]].forEach(([x, y]) => { h.L([[x, y], [x, y + 14]], '#FFB13B', 3); h.line([[x - 4, y + 15], [x + 4, y + 15]], '#FFB13B', 2.5); });
+    h.E(-2, 10, 22, 18, 0, B); h.F(2, 14, 13, 11, 0, '#1C1850'); neb(h, 0, 12, 9, 6, 'rgba(255,120,220,.55)');
+    h.Q(c => { c.moveTo(12, -2); c.quadraticCurveTo(16, -12, 18, -16); }, B, 10);
+    h.C(20, -20, 9, B); h.B(c => { c.moveTo(26, -24); c.quadraticCurveTo(44, -22, 44, -12); c.quadraticCurveTo(40, -8, 38, -12); c.quadraticCurveTo(32, -14, 26, -14); }, '#FFD23F');
+    h.eye(22, -22, 2.2); cStars(h, [[18, -34, 2.6], [12, -32, 1.8], [24, -34, 1.6]], '#FFE066');
+    cStars(h, [[-2, 10, 1.4], [6, 16, 1.2], [-4, 18, 1], [-34, -20, 2]]);
+  },
+  // Haunted Graveyard: a laughing hyena made of the darkness between the stars
+  voidhyena: (h) => { const B = '#1E1430', D = '#120A1E';
+    h.Q(c => { c.moveTo(-24, 0); c.quadraticCurveTo(-34, 8, -36, 18); }, D, 5);
+    [[-18, 12], [10, 8]].forEach(([x, y]) => h.L([[x, y], [x - 1, y + 30]], D, 5));
+    h.B(c => { c.moveTo(-26, 4); c.quadraticCurveTo(-18, -8, 4, -12); c.quadraticCurveTo(18, -12, 20, 6); c.quadraticCurveTo(0, 18, -26, 14); }, B);
+    for (let k = 0; k < 5; k++) h.P([[-14 + k * 7, -9 - k * .6], [-11 + k * 7, -18 - k], [-8 + k * 7, -10 - k * .6]], '#5A2A8A');
+    neb(h, -8, 2, 8, 5, 'rgba(160,80,255,.55)');
+    [[-11, 14], [16, 10]].forEach(([x, y]) => h.L([[x, y], [x + 1, y + 28]], B, 5));
+    h.C(24, -8, 10, B); h.P([[18, -14], [16, -26], [24, -16]], B); h.P([[26, -16], [32, -26], [32, -12]], B);
+    h.B(c => { c.moveTo(30, -10); c.lineTo(44, -6); c.lineTo(42, 2); c.lineTo(30, 2); }, B);
+    h.C(26, -11, 3, '#C88AFF'); h.F(26.3, -11, 1, 2.4, 0, '#0E0A20');
+    h.Q(c => { c.moveTo(32, 0); c.quadraticCurveTo(38, 4, 42, 0); }, '#FFFFFF', 1.5);
+    cStars(h, [[-18, 4, 1.4], [-2, -2, 1.2], [8, 6, 1.4], [-34, -22, 2], [40, -26, 1.8]], '#D8B8FF');
+  },
+  // Rainbow Realm: a fluffy alpaca whose wool is a swirling rainbow nebula
+  starlightalpaca: (h) => { const W = '#F4F0FF';
+    [[-16, 18], [-6, 20], [8, 20], [16, 18]].forEach(([x, y]) => h.L([[x, y], [x, y + 20]], '#D8D0F0', 5));
+    [['#FF7AB8', -16, 6], ['#FFD23F', -6, 2], ['#7FE07A', 4, 6], ['#5AB8FF', -10, 14], ['#B07AF2', 6, 14]].forEach(([col, x, y]) => h.C(x, y, 9, col));
+    h.E(-4, 10, 20, 12, 0, 'rgba(255,255,255,.35)');
+    h.Q(c => { c.moveTo(12, 6); c.lineTo(16, -18); }, W, 10);
+    h.C(18, -22, 8, W); h.P([[14, -28], [13, -38], [18, -30]], W); h.P([[20, -30], [24, -38], [24, -28]], W);
+    h.PF([[15, -29], [14.5, -35], [17, -30]], '#FF9AC8'); h.PF([[21, -30], [23, -35], [23, -29]], '#8FC8FF');
+    h.E(25, -18, 5, 4, 0, W); h.eye(20, -23, 2.2); h.arc(26, -16, 2, .3, 2.6, 1);
+    cStars(h, [[-12, 4, 1.6], [2, 10, 1.6], [-2, 0, 1.2], [-30, -14, 2.2], [36, -30, 1.8]]);
+  },
+  // Mushroom Grove: a praying mantis with glowing galaxy wings
+  galaxymantis: (h) => { const B = '#3AA85A', D = '#1E6A3A';
+    h.P([[-6, -2], [-44, -12], [-36, 4], [-8, 6]], 'rgba(120,100,255,.55)'); h.P([[-6, 2], [-40, 10], [-30, 16], [-6, 8]], 'rgba(255,120,220,.5)');
+    [[-14, 10, -22], [-4, 10, -8], [4, 10, 6]].forEach(([x, y, x2]) => h.L([[x, y], [x2, y + 14], [x2 - 2, y + 28]], D, 2.5));
+    h.E(-12, 6, 20, 6, -.1, B); h.L([[6, 2], [14, -14]], B, 6);
+    h.L([[14, -10], [26, -4], [24, 8]], B, 4); h.L([[24, 8], [18, 4]], B, 3);
+    h.P([[10, -18], [20, -28], [24, -16], [16, -12]], B); h.C(14, -20, 3, '#FFE066'); h.C(21, -22, 3, '#FFE066');
+    h.line([[14, -24], [6, -40]], D, 1); h.line([[20, -26], [26, -42]], D, 1);
+    cStars(h, [[-30, -4, 1.6], [-22, 10, 1.4], [-40, -20, 2], [30, -30, 1.8], [-14, 2, 1.1]]);
+  },
+  // Thunder Peaks: a cheetah covered in lightning-bolt spots that runs on starlight
+  stormcheetah: (h) => { const B = '#E8C040', D = '#C89A20';
+    h.Q(c => { c.moveTo(-26, 2); c.quadraticCurveTo(-46, 6, -48, -8); }, B, 4);
+    [[-20, 12], [8, 12]].forEach(([x, y]) => h.L([[x, y], [x - 4, y + 27]], D, 5));
+    h.E(-6, 6, 24, 10, 0, B); h.F(-4, 12, 16, 3, 0, '#FFF4C0');
+    [[-20, 2], [-10, 0], [0, 4], [-14, 8], [6, 0]].forEach(([x, y]) => h.P([[x, y - 4], [x + 2, y - 1], [x, y - 1], [x + 2, y + 4], [x - 2, y], [x, y]], '#3A2A7A'));
+    [[-12, 14], [14, 12]].forEach(([x, y]) => h.L([[x, y], [x + 4, y + 26]], B, 5));
+    h.C(22, -4, 9, B); h.P([[16, -10], [16, -17], [21, -12]], B); h.P([[25, -12], [29, -17], [29, -9]], B);
+    h.F(29, 0, 5, 3, 0, '#FFF4C0'); h.dot(33, -1, 1.5, '#1E1A16'); h.eye(24, -6, 2.2); h.line([[22, -3], [24, 4]], '#3A2A7A', 1.3);
+    h.P([[-46, -12], [-42, -22], [-44, -14], [-38, -16], [-42, -6]], '#FFE066');
+    cStars(h, [[-34, -20, 2], [36, -20, 1.8], [-2, -10, 1.4]]);
+  },
+  // Christmas Village: an otter that slides on the snow, with an aurora scarf
+  auroraotter: (h) => { const B = '#4A3A8A', L = '#C8C0F0';
+    h.F(0, 38, 46, 4, 0, 'rgba(255,255,255,.7)');
+    h.Q(c => { c.moveTo(-24, 24); c.quadraticCurveTo(-40, 30, -48, 26); }, B, 7);
+    h.E(-4, 26, 26, 10, 0, B); h.F(-2, 30, 18, 5, 0, L);
+    [[-16, 34], [8, 34]].forEach(([x, y]) => h.E(x, y + 2, 5, 3, 0, '#3A2A70'));
+    h.C(22, 18, 10, B); h.F(28, 22, 6, 4, 0, L); h.dot(33, 20, 1.6, '#0E0A20'); h.eye(24, 15, 2.2);
+    h.C(15, 10, 3, B); h.line([[29, 24], [38, 23]], '#8A84B0', 1); h.line([[29, 26], [38, 27]], '#8A84B0', 1);
+    h.B(c => { c.moveTo(12, 22); c.quadraticCurveTo(18, 30, 28, 30); c.lineTo(28, 26); c.quadraticCurveTo(18, 26, 14, 18); }, '#5AF0B0');
+    h.P([[14, 24], [4, 36], [10, 36], [16, 28]], '#B07AF2');
+    neb(h, -10, 22, 8, 4, 'rgba(80,255,170,.45)');
+    cStars(h, [[-14, 22, 1.6], [0, 20, 1.3], [-30, 6, 2], [36, 0, 1.8]]);
+  },
+  // Dragon's Lair: an ancient tortoise carrying a whole swirling galaxy on its shell
+  blackholetortoise: (h) => { const B = '#5A6A4A';
+    [[-18, 24], [14, 24]].forEach(([x, y]) => h.E(x, y + 8, 6, 8, 0, B));
+    h.B(c => { c.moveTo(-30, 26); c.quadraticCurveTo(-30, -14, 0, -14); c.quadraticCurveTo(30, -14, 30, 26); }, '#1A1040');
+    neb(h, -8, 6, 14, 9, 'rgba(160,80,255,.55)'); neb(h, 8, 2, 10, 7, 'rgba(255,120,220,.45)');
+    for (let k = 0; k < 3; k++) h.Q(c => c.ellipse(0, 6, 6 + k * 6, 3 + k * 3, -.3, .3, 5.4), ['#FFE066', '#FF9AC8', '#8FEFFF'][k], 1.4);
+    h.E(0, 6, 4, 3, -.3, '#000000');
+    h.P([[-32, 26], [32, 26], [30, 30], [-30, 30]], '#8A9A6A');
+    h.B(c => { c.moveTo(26, 14); c.quadraticCurveTo(40, 4, 48, 14); c.quadraticCurveTo(44, 22, 28, 24); }, B);
+    h.eye(38, 12, 2.2); h.arc(44, 18, 2, .2, 2.4, 1);
+    cStars(h, [[-18, -4, 1.4], [14, 14, 1.4], [-14, 16, 1.2], [18, -6, 1.2], [-38, -18, 2.2], [40, -20, 1.8]]);
+  },
+  // Titan Temple: a mighty bison with a mane of star clusters and golden cosmic horns
+  astralbison: (h) => { const B = '#3A2A5A', D = '#24183A';
+    [[-20, 14], [-8, 16], [8, 16], [18, 14]].forEach(([x, y]) => h.L([[x, y], [x, y + 24]], D, 6));
+    h.E(-8, 10, 24, 14, 0, B);
+    h.B(c => { c.moveTo(-6, 20); c.quadraticCurveTo(-8, -20, 14, -18); c.quadraticCurveTo(30, -14, 30, 10); c.lineTo(14, 24); }, '#4A3A7A');
+    neb(h, 8, -4, 10, 8, 'rgba(255,120,220,.45)'); neb(h, -14, 8, 9, 6, 'rgba(90,232,255,.4)');
+    h.C(30, 2, 10, B); h.E(38, 8, 5, 4, 0, D);
+    h.Q(c => { c.moveTo(24, -6); c.quadraticCurveTo(16, -16, 22, -22); }, '#FFD23F', 3.5); h.Q(c => { c.moveTo(34, -6); c.quadraticCurveTo(44, -14, 40, -22); }, '#FFD23F', 3.5);
+    h.eye(32, -1, 2.2);
+    cStars(h, [[4, -12, 1.8], [14, -6, 1.6], [-2, 0, 1.4], [20, 8, 1.3], [-36, -14, 2], [46, -24, 1.8]], '#FFE066');
+  },
+  // Alien Planet: a calm capybara floating in space with planet rings around it
+  orbitcapybara: (h) => { const B = '#8A6AC8';
+    h.Q(c => c.ellipse(0, 14, 40, 9, -.08, Math.PI * .95, Math.PI * 2.05), '#5AE8FF', 2.5);
+    [[-16, 20], [12, 20]].forEach(([x, y]) => h.L([[x, y], [x, y + 14]], '#6A4AA8', 6));
+    h.E(-2, 12, 24, 14, 0, B); neb(h, -6, 10, 9, 6, 'rgba(90,232,255,.35)');
+    h.B(c => { c.moveTo(16, 2); c.quadraticCurveTo(36, -2, 40, 10); c.quadraticCurveTo(36, 18, 18, 18); }, B);
+    h.C(20, -2, 3, B); h.line([[24, 4], [30, 4]], '#2B2219', 2); h.dot(39, 8, 1.4, '#2B2219');
+    h.Q(c => c.ellipse(0, 14, 40, 9, -.08, -.05, Math.PI * .95), '#5AE8FF', 2.5);
+    h.E(-34, -20, 6, 6, 0, '#FFB13B'); h.E(36, -26, 4, 4, 0, '#7FE07A');
+    cStars(h, [[-10, 4, 1.4], [4, 16, 1.2], [-20, -30, 1.8], [10, -28, 1.6]]);
+  },
+  // Cherry Blossom: a red panda made of sunset sky, with a crescent moon on its tail
+  moonredpanda: (h) => { const B = '#C84A3A', D = '#5A1E3A', W = '#FFF0E8';
+    h.Q(c => { c.moveTo(-22, 8); c.quadraticCurveTo(-46, 4, -46, -14); }, B, 10);
+    [-30, -38, -44].forEach((x, k) => h.line([[x, -2 - k * 4], [x + 6, -4 - k * 4]], '#8A2A2A', 3));
+    h.C(-46, -20, 4.5, '#FFF6D6'); h.C(-44, -22, 3.6, B);
+    [[-16, 16], [10, 16]].forEach(([x, y]) => h.L([[x, y], [x, y + 22]], D, 6));
+    h.E(-4, 10, 20, 11, 0, B); neb(h, -8, 8, 8, 5, 'rgba(255,150,220,.45)');
+    h.C(18, -4, 11, B); h.P([[10, -12], [8, -22], [16, -14]], B); h.P([[22, -14], [28, -22], [28, -10]], B);
+    h.F(20, 1, 7, 5, 0, W); h.F(12, -6, 3, 2.5, 0, W); h.F(25, -7, 3, 2.5, 0, W);
+    h.dot(26, 0, 1.6, '#1E1A16'); h.eye(16, -6, 2); h.eye(24, -6, 2);
+    cStars(h, [[-10, 4, 1.5], [2, 12, 1.3], [-30, 20, 1.6], [34, -22, 1.8]], '#FFE8F4');
+  },
+  // the Arctic Dragon (Christmas Village): an icy white-blue dragon with frost wings and ice horns
+  arcticdragon: (h) => { const B = '#DDF3FF', D = '#8ACDEB', I = '#5AB8E0';
+    h.Q(c => { c.moveTo(-22, 10); c.quadraticCurveTo(-44, 18, -50, 0); }, D, 7); h.P([[-50, 0], [-56, -8], [-46, -4]], I);
+    h.P([[-4, -2], [-20, -36], [-30, -30], [-24, -24], [-36, -18], [-26, -12], [-34, -4], [-12, 2]], 'rgba(170,225,250,.85)');
+    h.line([[-6, -2], [-24, -24]], I, 1.2); h.line([[-6, 0], [-26, -12]], I, 1.2);
+    [[-16, 16], [10, 16]].forEach(([x, y]) => h.L([[x, y], [x, y + 22]], D, 6));
+    h.E(-4, 10, 22, 12, 0, B); h.F(-2, 16, 15, 4, 0, '#FFFFFF');
+    for (let k = 0; k < 5; k++) h.P([[-18 + k * 7, -1], [-15 + k * 7, -8], [-12 + k * 7, -1]], I);
+    [[-10, 18], [16, 16]].forEach(([x, y]) => h.L([[x, y], [x, y + 23]], B, 6));
+    h.B(c => { c.moveTo(10, 4); c.quadraticCurveTo(14, -12, 22, -16); c.lineTo(30, -10); c.quadraticCurveTo(24, -2, 22, 8); }, B);
+    h.C(26, -16, 9, B); h.B(c => { c.moveTo(30, -20); c.lineTo(46, -14); c.lineTo(44, -8); c.lineTo(30, -8); }, B);
+    h.P([[22, -22], [16, -36], [26, -25]], '#FFFFFF'); h.P([[28, -24], [30, -38], [33, -23]], '#FFFFFF');
+    h.eye(28, -17, 2.4); h.dot(44, -13, 1.3, '#2B2219');
+    [[46, -10, 0], [52, -14, 1]].forEach(([x, y, k]) => h.F(x + k * 4, y, 3 + k, 2, 0, 'rgba(200,240,255,.8)'));
+  },
+};
+Object.assign(MODELS, COSMIC_MODELS);
 // the Royal Event animals
 // ---------- Royal Event animals ----------
 const ROYAL_MODELS = {
@@ -7520,6 +7786,7 @@ const ROYAL_MODELS = {
   },
 };
 Object.assign(MODELS, ROYAL_MODELS);
+for (const k of ['mycowyrm', 'magmawyrm']) if (VAR[k] && VAR[k].base === 'leviathan') VAR[k].base = 'newleviathan';
 function rawModelImg(key) {
   if (!rawModelCache[key]) {
     const c = document.createElement('canvas'); c.width = c.height = 192;
@@ -8226,6 +8493,12 @@ const DRAGON_EGG = {
 };
 // the Kitsune and Oni Tiger eggs get their own special look too
 Object.assign(DRAGON_EGG, {
+  // Arctic Dragon: an icy egg with frost cracks, little ice wings and ice horns
+  arcticdragon: { pal: ['#CFEFFF', '#5AB8E0'],
+    back(c) { const { P } = DEGG_H(c); for (const sd of [-1, 1]) { const x0 = sd < 0 ? 4 : 20; P([[x0, 12], [x0 + sd * 9, 1], [x0 + sd * 7, 7], [x0 + sd * 11, 8], [x0 + sd * 6, 13], [x0 + sd * 8, 17], [x0, 16]], 'rgba(170,225,250,.9)'); } },
+    in(c) { const { L } = DEGG_H(c); L([[3, 8], [8, 11], [6, 15], [11, 18]], 'rgba(255,255,255,.85)', 1); L([[21, 10], [16, 13], [18, 18], [13, 21]], 'rgba(255,255,255,.85)', 1); L([[8, 11], [12, 9]], 'rgba(255,255,255,.7)', .8);
+      c.fillStyle = 'rgba(90,184,224,.5)'; [[12, 14], [8, 20], [16, 7]].forEach(([x, y]) => { c.beginPath(); c.moveTo(x, y - 2.5); c.lineTo(x + 1.6, y); c.lineTo(x, y + 2.5); c.lineTo(x - 1.6, y); c.closePath(); c.fill(); }); },
+    out(c) { const { P } = DEGG_H(c); P([[8, 4], [6, -4], [10, 3]], '#FFFFFF'); P([[16, 4], [18, -4], [14, 3]], '#FFFFFF'); P([[10.5, 2], [12, -2], [13.5, 2]], '#BFEFFF'); } },
   // Kitsune: a white egg with nine fluffy pink-tipped tails fanned out behind it, fox ears and floating fox fire
   kitsune: { pal: ['#FFF0F6', '#FF9AC8'],
     back(c, t) { for (let k = 0; k < 9; k++) { const a = Math.PI * (1.05 + k * .1125) + Math.sin(t * 2 + k) * .04, x2 = 12 + Math.cos(a) * 17, y2 = 16 + Math.sin(a) * 15;
@@ -8251,20 +8524,28 @@ Object.assign(DRAGON_EGG, {
       Q(cc => { cc.moveTo(.5, 13); cc.quadraticCurveTo(12, 17, 23.5, 13); }, '#FFE6A0', .8);
       [[6, 15.2], [12, 16.4], [18, 15.2]].forEach(([x, y], k) => { const sw = Math.sin(t * 3 + k) * .6; P([[x - 1.2, y], [x + 1.2, y], [x + .4 + sw, y + 2.5], [x + 1.6 + sw, y + 2.5], [x + .6 + sw, y + 5.5], [x - 1 + sw, y + 5.5], [x - .2 + sw, y + 3], [x - 1.4 + sw, y + 3]], '#FFFFFF'); }); } },
 });
+// Cosmic eggs: a swirl of nebula and little twinkling stars on the shell
+function cosmicEggSky(c, t) {
+  c.fillStyle = 'rgba(120,90,255,.35)'; c.beginPath(); c.ellipse(9, 16, 9, 5, -.4, 0, 7); c.fill();
+  c.fillStyle = 'rgba(255,120,220,.3)'; c.beginPath(); c.ellipse(15, 9, 6, 4, .5, 0, 7); c.fill();
+  [[7, 8], [16, 13], [10, 19], [17, 21], [13, 5], [5, 15]].forEach(([x, y], k) => { const z = 1 + .8 * Math.sin(t * 4 + k * 1.7); c.fillStyle = '#FFFFFF'; c.beginPath();
+    c.moveTo(x, y - 1.8 * z); c.lineTo(x + .5 * z, y); c.lineTo(x, y + 1.8 * z); c.lineTo(x - .5 * z, y); c.closePath(); c.moveTo(x - 1.8 * z, y); c.lineTo(x, y + .5 * z); c.lineTo(x + 1.8 * z, y); c.lineTo(x, y - .5 * z); c.closePath(); c.fill(); });
+}
 function drawEgg(x, y, w, rarity, base, t = 0, sid = null, mk = null) {
   const fishE = sid && FISH_EGG_PAL[sid];
   const dE = sid && !fishE && DRAGON_EGG[sid];
   const pal = fishE ? FISH_EGG_PAL[sid] : dE ? dE.pal : sid && spIndex(sid) >= 0 ? eggPalette(sid) : null;
-  const col = rarity === 'M' ? rainbow(t) : rarity === 'D' ? `hsl(46,100%,${62 + Math.sin(t * 5) * 14}%)` : rarity === 'T' ? `hsl(186,90%,${55 + Math.sin(t * 4) * 15}%)` : rarity === 'S' ? `hsl(275,60%,${30 + Math.sin(t * 6) * 12}%)` : RAR[rarity].color;
+  const col = rarity === 'X' ? `hsl(${250 + Math.sin(t * 3) * 30},90%,${64 + Math.sin(t * 5) * 10}%)` : rarity === 'M' ? rainbow(t) : rarity === 'D' ? `hsl(46,100%,${62 + Math.sin(t * 5) * 14}%)` : rarity === 'T' ? `hsl(186,90%,${55 + Math.sin(t * 4) * 15}%)` : rarity === 'S' ? `hsl(275,60%,${30 + Math.sin(t * 6) * 12}%)` : RAR[rarity].color;
   if (rarity === 'D') base = '#FFF6D6';
   if (rarity === 'S') base = '#2A2236';
+  if (rarity === 'X') base = '#1E1858';
   if (rarity === 'T') base = '#E4FBFF';
   ctx.save(); ctx.translate(x, y);
   ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(0, w * .62, w * .62, w * .2, 0, 0, 7); ctx.fill();
   const m0 = mk ? String(mk).split('+').find(q => MUT[q]) : null, mcol = m0 ? (m0 === 'rainbow' ? rainbow(t) : MUT[m0].egg) : null;
   if (mcol) { ctx.fillStyle = mcol; ctx.globalAlpha = .45 + Math.sin(t * 5) * .15; ctx.beginPath(); ctx.ellipse(0, w * .5, w * 1.25, w * .5, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   if (rarity !== 'C') { ctx.fillStyle = col; ctx.globalAlpha = .25 + Math.sin(t * 4) * .1; ctx.beginPath(); ctx.ellipse(0, w * .55, w * 1.1, w * .45, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
-  if (rarity === 'L' || rarity === 'M' || rarity === 'D' || rarity === 'S' || rarity === 'T') { ctx.shadowColor = rarity === 'D' ? '#FFFFFF' : rarity === 'S' ? '#9A4AE0' : col; ctx.shadowBlur = rarity === 'D' ? 34 : rarity === 'M' || rarity === 'L' ? (rarity === 'M' ? 24 : 16) : 28; }
+  if (rarity === 'L' || rarity === 'M' || rarity === 'X' || rarity === 'D' || rarity === 'S' || rarity === 'T') { ctx.shadowColor = rarity === 'D' ? '#FFFFFF' : rarity === 'S' ? '#9A4AE0' : col; ctx.shadowBlur = rarity === 'D' ? 34 : rarity === 'M' || rarity === 'L' ? (rarity === 'M' ? 24 : 16) : 28; }
   const k = w / 17; ctx.scale(k, k); ctx.translate(-12, -13);
   const parts = pal && !fishE ? (dE ? eggParts(sid).filter(q => q === 'halo') : eggParts(sid)) : null;
   if (dE && dE.back) { ctx.save(); ctx.shadowBlur = 0; dE.back(ctx, t); ctx.restore(); }
@@ -8286,6 +8567,7 @@ function drawEgg(x, y, w, rarity, base, t = 0, sid = null, mk = null) {
   const sg = ctx.createRadialGradient(8, 8, 1, 11, 12, 17); sg.addColorStop(0, 'rgba(255,255,255,.55)'); sg.addColorStop(.32, 'rgba(255,255,255,.06)'); sg.addColorStop(.75, 'rgba(0,0,0,.08)'); sg.addColorStop(1, 'rgba(0,0,0,.34)');
   ctx.fillStyle = sg; ctx.fillRect(0, 0, 24, 26);
   ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.ellipse(16, 21, 4, 2, -.5, 0, 7); ctx.fill();
+  if (rarity === 'X') cosmicEggSky(ctx, t);
   if (mk) drawEggMuts(mk, t);
   ctx.restore();
   ctx.lineWidth = mcol ? 2.2 : rarity === 'C' ? 1.1 : 1.8; ctx.strokeStyle = mcol || (rarity === 'C' ? 'rgba(0,0,0,.28)' : col); ctx.stroke(EGG);
@@ -8412,7 +8694,7 @@ function drawPenAnimals(pets, spot, t, dt, mine) {
   pets.sort((a, b) => spot(a).y - spot(b).y).forEach(p => {
     const s = spot(p), sp = SPECIES[p.sp], style = moveStyle(sp.id), ph = (typeof p.id === 'number' ? p.id : hashStr(String(p.id)) % 1000) * 1.7;
     const size = Math.min(p.z >= 4 ? 250 : 190, PSIZE[sp.r] * (1 + .14 * (p.f || 0)) * SIZES[p.z || 0].scale);
-    const glow = (mutOf(p) && mutOf(p).glow) || (sp.r === 'D' ? `hsl(46,100%,${78 + Math.sin(t * 4 + ph) * 12}%)` : sp.r === 'M' ? rainbow(t) : p.f === 2 ? '#FFD23F' : p.f === 1 ? '#C86AFF' : sp.r === 'L' ? '#FFD23F' : null);
+    const glow = (mutOf(p) && mutOf(p).glow) || (sp.r === 'D' ? `hsl(46,100%,${78 + Math.sin(t * 4 + ph) * 12}%)` : sp.r === 'X' ? `hsl(${250 + Math.sin(t * 3 + ph) * 30},90%,70%)` : sp.r === 'M' ? rainbow(t) : p.f === 2 ? '#FFD23F' : p.f === 1 ? '#C86AFF' : sp.r === 'L' ? '#FFD23F' : null);
     let lift = 0, rot = 0, sx = 1, sy = 1;
     const h = s.hop, mv = s.moving;
     if (night) { sy = 1 + Math.sin(t * 1.2 + ph) * .04; rot = .08 * (s.fx || 1); }        // asleep
