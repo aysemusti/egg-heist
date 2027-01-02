@@ -4020,7 +4020,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 227;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 228;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -8665,28 +8665,30 @@ const ENCH_MODELS = {
     h.Q(c => { c.moveTo(-22, 6); c.quadraticCurveTo(-42, 4, -44, -14); }, B, 4); h.P([[-44, -14], [-52, -24], [-46, -26], [-42, -34], [-38, -22]], G);
     [[-16, 16], [8, 16]].forEach(([x, y]) => h.L([[x, y], [x - 1, 38]], D, 7));
     h.E(-4, 10, 24, 13, 0, B); h.F(-2, 18, 16, 5, 0, '#FFD6E8');
-    [[-18, 4], [-8, 0], [2, 4]].forEach(([x, y]) => h.Q(c => { c.moveTo(x - 3, y); c.quadraticCurveTo(x, y - 4, x + 3, y); }, G, 1.8));
+    [[-18, 4], [-8, 0], [2, 4]].forEach(([x, y]) => { h.Q(c => { c.moveTo(x - 3, y); c.quadraticCurveTo(x, y - 4, x + 3, y); }, G, 1.8); h.E(x, y - 4, 2.6, 1.3, -.5, '#4CD07A'); });
     [[-10, 18], [14, 18]].forEach(([x, y]) => { h.L([[x, y], [x + 1, 39]], B, 7); h.E(x + 2, 40, 5, 2.4, 0, G); });
     for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; h.PF([[20 + Math.cos(a - .3) * 14, -8 + Math.sin(a - .3) * 14], [20 + Math.cos(a) * 25, -8 + Math.sin(a) * 25], [20 + Math.cos(a + .3) * 14, -8 + Math.sin(a + .3) * 14]], k % 2 ? 'rgba(255,200,70,.75)' : 'rgba(255,225,110,.8)'); }
-    h.C(20, -8, 20, G); h.F(20, -8, 16, 16, 0, G2); h.F(20, -8, 13, 13, 0, G);
+    h.C(20, -8, 20, G); h.F(20, -8, 16.5, 16.5, 0, '#4CD07A'); h.F(20, -8, 13.5, 13.5, 0, G);
+    [[-30, 6, .6], [-38, 0, -.4], [-43, -8, .9]].forEach(([x, y, a]) => h.E(x, y, 4, 2, a, '#4CD07A'));
     [[4, -30], [-4, -18], [38, -28]].forEach(([x, y], k) => h.PF([[x, y + 6], [x - 3, y], [x, y - 7], [x + 3, y]], 'rgba(255,230,120,.7)'));
     h.C(22, -8, 12, B); h.E(31, -3, 7, 5.5, 0, '#FFD6E8'); h.P([[30, -6], [35, -5], [32, -2]], '#C8407A');
     h.line([[32, -1], [32, 2]], '#C8407A', 1.4); h.arc(29, 2, 3, .2, 1.4, 1.4); h.arc(35, 2, 3, 1.7, 2.9, 1.4);
     h.eye(25, -12, 2.6); h.brow(21, -17, 28, -16);
-    nkDia(h, 17, -17, 2.4, G); h.line([[12, -8], [14, -4]], G, 1.4);
+    nkDia(h, 17, -17, 2.6, '#4CD07A'); h.line([[12, -8], [14, -4]], G, 1.4);
   },
   // the Spirit Tiger: the tiger cousin of the Spirit Lion, pink with golden stripes, golden spirit flames on its back and tail
   spirittiger: (h) => { const B = '#FF9AC8', D = '#D86AA0', G = '#FFD23F', W = '#FFE6F2';
     h.Q(c => { c.moveTo(-22, 8); c.quadraticCurveTo(-44, 10, -46, -8); }, B, 5); [-30, -38, -44].forEach((x, k) => h.line([[x, 8 - k * 5], [x + 4, 4 - k * 6]], G, 2.5));
     h.P([[-46, -8], [-52, -18], [-44, -16], [-42, -24], [-38, -12]], G);
+    [[-34, 10, .4], [-42, 2, -.5]].forEach(([x, y, a]) => h.E(x, y, 4, 2, a, '#4CD07A'));
     [[-16, 16], [8, 16]].forEach(([x, y]) => h.L([[x, y], [x - 1, 38]], D, 6));
     h.E(-4, 10, 24, 12, 0, B); h.F(-2, 17, 16, 5, 0, W);
-    for (let x = -22; x <= 12; x += 7) h.PF([[x - 1, 0], [x + 4, 0], [x + 1, 11]], '#F2B526');
-    [[-14, -1], [-4, -4], [6, -1]].forEach(([x, y]) => h.PF([[x - 4, y + 4], [x - 1, y - 8], [x + 1, y - 3], [x + 3, y - 9], [x + 4, y + 4]], 'rgba(255,214,90,.85)'));
+    for (let x = -22, k = 0; x <= 12; x += 7, k++) h.PF([[x - 1, 0], [x + 4, 0], [x + 1, 11]], k % 2 ? '#2A9A55' : '#F2B526');
+    [[-14, -1], [-4, -4], [6, -1]].forEach(([x, y], k) => h.PF([[x - 4, y + 4], [x - 1, y - 8], [x + 1, y - 3], [x + 3, y - 9], [x + 4, y + 4]], k === 1 ? 'rgba(90,220,130,.85)' : 'rgba(255,214,90,.85)'));
     [[-10, 18], [14, 18]].forEach(([x, y]) => { h.L([[x, y], [x + 1, 39]], B, 6); h.E(x + 2, 40, 5, 2.4, 0, G); });
     h.P([[14, -14], [12, -24], [20, -18]], B); h.P([[26, -18], [32, -24], [32, -12]], B);
     h.C(22, -6, 12, B); h.E(31, -1, 7, 5, 0, W); h.P([[30, -4], [35, -3], [32, 0]], '#C8407A');
-    [[16, -14], [20, -16], [14, -6]].forEach(([x, y]) => h.line([[x, y], [x + 3, y + 3]], G, 2));
+    [[16, -14], [20, -16], [14, -6]].forEach(([x, y]) => h.line([[x, y], [x + 3, y + 3]], G, 2)); nkDia(h, 19, -15, 2.4, '#4CD07A');
     h.line([[31, 1], [31, 4]], '#C8407A', 1.3); h.eye(25, -9, 2.5); h.brow(21, -14, 28, -13);
     h.line([[36, 0], [44, -2]], '#B0709A', 1); h.line([[36, 2], [44, 4]], '#B0709A', 1);
   },
