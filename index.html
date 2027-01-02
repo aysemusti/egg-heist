@@ -827,7 +827,7 @@ const spMult = sp => sp.ev ? EVENT_MULT : BIOMES[sp.b].mult;
 // Christmas event animals give a set amount of money per second: epic 2500, legendary 5000, mythic 7500, divine 10000
 const EVENT_INC = { C: 500, R: 1000, E: 2500, L: 5000, M: 7500, X: 7800, S: 8000, T: 9000, D: 10000 };
 // animals with their own set money per second: the Wolf and the Mutant Fuser experiment animals
-const SP_INC = { wolf: 50, robocat: 100e6, walfer: 15e9, mutcroco: 30e9, expkraken: 10e9, atomictitan: 1.2e12, longneckhydra: 56e12 };
+const SP_INC = { wolf: 3, robocat: 100e6, walfer: 15e9, mutcroco: 30e9, expkraken: 10e9, atomictitan: 1.2e12, longneckhydra: 56e12 };
 const baseInc = sp => SP_INC[sp.id] || (sp.ev === 'fish' ? RAR[sp.r].inc * BIOMES[sp.b].mult : sp.ev ? EVENT_INC[sp.r] : RAR[sp.r].inc * spMult(sp));
 const petIncome = sp => baseInc(sp) * penBonus(G.pL);
 const sellValue = sp => Math.round(baseInc(sp) * 25);
@@ -3493,15 +3493,16 @@ function drawBoss(t, xs, xe) {
 function eventEggSize() { let r = Math.random() * EGG_SIZES.reduce((a, z) => a + z.w, 0); for (let i = 0; i < EGG_SIZES.length; i++) { if ((r -= EGG_SIZES[i].w) < 0) return i; } return 0; }
 const eggBuyNote = it => it.es ? ` It is a ${EGG_SIZES[it.es].name.toUpperCase()} egg!` : '';
 const ROYAL = { id: 'royal27', name: 'Royal Event', emoji: '👑', until: Date.UTC(2027, 5, 1), b: 10,
-  eggs: [['E', 'Velvet Egg', 30, 0, '#C8302A'], ['L', 'Jewel Egg', 90, 0, '#3B95F0'], ['M', 'Throne Egg', 250, 0, '#8A5CF0'], ['D', 'Crown Egg', 600, 0, '#FFD23F']] };   // [rarity, name, price (x shard value, the same as when the event started), unused, colour]
+  eggs: [['E', 'Velvet Egg', 300, 0, '#C8302A'], ['L', 'Jewel Egg', 900, 0, '#3B95F0'], ['M', 'Throne Egg', 2500, 0, '#8A5CF0'], ['D', 'Crown Egg', 6000, 0, '#FFD23F']] };
+const ROYAL_SPEED = 2.5e6;   // you need this much speed to buy royal eggs   // [rarity, name, price (x shard value, the same as when the event started), unused, colour]
 const royalOn = () => Date.now() < ROYAL.until;
 function royalState() { if (!G.royal || typeof G.royal !== 'object' || G.royal.id !== ROYAL.id) G.royal = { id: ROYAL.id, bought: {} }; if (!G.royal.bought || typeof G.royal.bought !== 'object') G.royal.bought = {}; return G.royal; }
 const royalPrice = o => Math.round(shardValue() * o[2]);
 function royalHTML() {
   const list = SPECIES.filter(s => s.ev === ROYAL.id).sort(byRar), n = list.filter(s => G.found[s.id]).length, st = royalState();
-  const shop = royalOn() ? `<div class="cloud-box" style="border-color:#FFD23F;background:linear-gradient(135deg,#FFF6D6,#F4E4FF)"><p><b>👑 ${esc(ROYAL.name)}</b><br>Buy royal eggs with money and hatch the kings and queens of the animal world! Ends in <b>${timeLeft(ROYAL.until - Date.now())}</b>.</p></div>
+  const shop = royalOn() ? `<div class="cloud-box" style="border-color:#FFD23F;background:linear-gradient(135deg,#FFF6D6,#F4E4FF)"><p><b>👑 ${esc(ROYAL.name)}</b><br>Buy royal eggs with money and hatch the kings and queens of the animal world! Ends in <b>${timeLeft(ROYAL.until - Date.now())}</b>.</p>${G.speed + 1e-6 < ROYAL_SPEED ? `<p class="note">🔒 You need speed <b>${fmt(ROYAL_SPEED)}</b> to buy royal eggs. You have ${fmt(G.speed)}.</p>` : ''}</div>
     <div class="cos-grid">${ROYAL.eggs.map(o => { const [r, nm, , , col] = o, got = st.bought[r] || 0, out = false, pr = royalPrice(o);
-      return `<div class="cos"><span class="eggic" style="background:${col};box-shadow:inset -3px -3px 0 rgba(0,0,0,.15),0 0 0 3px ${RAR[r].color}"></span><b>${esc(nm)}</b><span class="chip ${r}">${RAR[r].name}</span><span class="note">bought ${got}</span><button class="buy" data-ev="royal:${r}" ${out || G.money < pr ? 'disabled' : ''}>${out ? 'Sold out' : '$' + fmt(pr)}</button></div>`; }).join('')}</div>
+      return `<div class="cos"><span class="eggic" style="background:${col};box-shadow:inset -3px -3px 0 rgba(0,0,0,.15),0 0 0 3px ${RAR[r].color}"></span><b>${esc(nm)}</b><span class="chip ${r}">${RAR[r].name}</span><span class="note">bought ${got}</span><button class="buy" data-ev="royal:${r}" ${out || G.money < pr || G.speed + 1e-6 < ROYAL_SPEED ? 'disabled' : ''}>${out ? 'Sold out' : '$' + fmt(pr)}</button></div>`; }).join('')}</div>
     <p class="note">Royal eggs hatch Royal animals. The Crown Egg hatches the Divine <b>Royal Lion</b>! Buy as many as you like. Sometimes an egg comes Big, Huge, Giant or even Colossal!</p>` : '';
   return shop + `<section class="biome"><div class="biome-head"><h3>👑 Royal Index · ${n}/${list.length}</h3><span>${royalOn() ? 'Only during the Royal Event.' : 'The Royal Event is over: these can not be found any more.'}</span></div>
     <div class="grid">${list.map(s => { const got = G.found[s.id];
@@ -3509,6 +3510,7 @@ function royalHTML() {
 }
 function royalBuy(r) {
   if (!royalOn()) { toast('👑', 'The Royal Event is over', '', true); return; }
+  if (G.speed + 1e-6 < ROYAL_SPEED) { toast('🔒', `You need speed ${fmt(ROYAL_SPEED)} to buy royal eggs`, `You have ${fmt(G.speed)}.`, true); return; }
   const st = royalState(), o = ROYAL.eggs.find(q => q[0] === r); if (!o) return;
   const pr = royalPrice(o);
   if (G.money < pr) { toast('👑', 'Not enough money', `You need $${fmt(pr)}.`, true); return; }
@@ -3532,7 +3534,7 @@ function eventHTML0() {
   const ev = evState(), sh = ev.shards, v = shardValue(), slot = bossSlot();
   const bossTxt = boss ? `The ${DROP.boss} is in the <b>${esc(bossWhere())}</b> right now! (${Math.max(0, Math.ceil(boss.hp))}/${BOSS_HP} HP)` : slot >= 0 && bossDoneHas(slot) ? `You beat this one! The next ${DROP.boss} comes in <b>${timeLeft(nextBossIn())}</b>.` : `The next ${DROP.boss} comes in <b>${timeLeft(nextBossIn())}</b>.`;
   return `<div class="cloud-box xmasbox"><p><b>${DROP.emoji} ${esc(DROP.name)}</b><br>New biome: <b>${esc(DROP.biome)}</b> (at the far end of the map). The event ends in <b>${timeLeft(eventEnd() - Date.now())}</b>.</p><b style="font-size:22px">❄️ ${fmt(sh)}</b></div>
-    <h3>❄️ ${DROP.game}</h3><div class="up"><span class="note">${ev.pet ? `You won your ${SPECIES[spIndex(DROP.pet)].name}! You can still play for fun (best: ${ev.best || 0}).` : `Beat elves, snowmen and winter animals for shards! Finish ${MINI_PLAYS} games to win a <b>${SPECIES[spIndex(DROP.pet)].name}</b> (only here). Games finished: <b>${ev.plays || 0}/${MINI_PLAYS}</b>`}</span><div class="adm-btns"><button class="buy" data-ev="mini">Play</button></div></div>
+    <h3>❄️ ${DROP.game}</h3><div class="up"><span class="note">${ev.pet ? `You have won ${ev.pet} ${SPECIES[spIndex(DROP.pet)].name}${ev.pet > 1 ? 's' : ''}! Every game you finish gives you another one, in a random size (best: ${ev.best || 0}).` : `Beat elves, snowmen and winter animals for shards! Finish ${MINI_PLAYS} games to win a <b>${SPECIES[spIndex(DROP.pet)].name}</b> (only here). Games finished: <b>${ev.plays || 0}/${MINI_PLAYS}</b>`}</span><div class="adm-btns"><button class="buy" data-ev="mini">Play</button></div></div>
     <h3>❄️ ${DROP.boss}</h3><div class="up"><span class="note">${bossTxt} Beat it with your bat for ${BOSS_SHARDS} shards.</span></div>
     <h3>Shard Shop</h3><div class="up"><span class="note">Sell shards for $${fmt(v)} each (more when your pets earn more).</span>
       <div class="adm-btns"><button class="sell" data-ev="sell:1" ${sh < 1 ? 'disabled' : ''}>Sell 1</button><button class="sell" data-ev="sell:10" ${sh < 10 ? 'disabled' : ''}>Sell 10</button><button class="sell" data-ev="sell:all" ${sh < 1 ? 'disabled' : ''}>Sell all</button></div></div>
@@ -3571,7 +3573,7 @@ const SB_FOES = [
 // now and then a boss dragon flies in: lots of hits, lots of shards
 const SB_BOSSES = [
   // [model, name, hp, speed, shards, size, chance]
-  ['crystaldragon', 'Ice Dragon', 20, 70, 25, 80, 70], ['sb-frostelder', 'Frost Elder Dragon', 35, 62, 50, 95, 30],
+  ['sb-icedragon', 'Ice Dragon', 20, 70, 25, 80, 70], ['sb-frostelder', 'Frost Elder Dragon', 35, 62, 50, 95, 30],
 ];
 let mini = null, sbTok = null;
 const sbSeen = new Set();
@@ -3656,12 +3658,12 @@ function endMini() {
     msg = `<p class="note">Game <b>${ev.plays}/${MINI_PLAYS}</b> done! Finish <b>${left}</b> more game${left > 1 ? 's' : ''} to win the ${SPECIES[spIndex(DROP.pet)].name}.</p>
       <div style="height:14px;border-radius:7px;background:#EDE4D3;overflow:hidden;margin:6px 0"><div style="height:100%;width:${pc}%;background:linear-gradient(90deg,#E8402C,#2FA35A)"></div></div>
       <p class="note">Best score so far: ${ev.best} (60+ = Big pet, 120+ = Huge pet)</p>`;
-  } else if (!ev.pet) {
-    const z = ev.best >= 120 ? 2 : ev.best >= 60 ? 1 : 0, it = giveEventPet(z);
-    ev.pet = 1; sfx.hatch(true);
+  } else {
+    const z = eventEggSize(), it = giveEventPet(z);
+    ev.pet = (ev.pet || 0) + 1; sfx.hatch(true);
     msg = `<div class="mini-win">${modelTag(DROP.pet, 'em')}<div><b>You won a ${esc(petName(it))}!</b><br><span class="note">${G.pen.includes(it) ? 'It is in your pen.' : 'Your pen is full, so it went into your bag.'}</span></div></div>`;
-    toast(DROP.pet, `You won a ${petName(it)}!`, 'Only the minigame gives this pet.', false, true, 'mythic');
-  } else msg = `<p class="note">Your best score: ${ev.best}. Your ${SPECIES[spIndex(DROP.pet)].name} is already yours!</p>`;
+    toast(DROP.pet, `You won a ${petName(it)}!`, 'Every game you finish gives you another one, in a random size!', false, true, 'mythic');
+  }
   save(); syncHud(); miniScreen();
   $('miniTop').innerHTML = `<h2>Time's up! You beat ${sc}</h2><p style="font-size:20px;margin:4px 0"><b>+${fmt(mini.shards)} ❄️ shards</b></p>${msg}`;
 }
@@ -3818,9 +3820,7 @@ function dropPopup() {
   if (!G.name) return;   // the username comes first
   if (!eventOn() || mini) return;
   const ev = evState(); if (ev.seen) return;
-  ev.seen = 1; save();
-  if (modalOpen) closeModal();
-  openMini(true);
+  ev.seen = 1; save();   // the minigame no longer pops up by itself: open it from the Event button
 }
 $('eventBtn').onclick = () => openModal('event');
 // ================= ADMIN ABUSE (an event the game owner starts for everyone) =================
@@ -3991,7 +3991,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 223;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 224;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -8456,6 +8456,86 @@ for (let b = 0; b < NK_PAL.length; b++) for (let ri = 0; ri < 9; ri++) {
   NK_MODELS['nk' + kind + b] = (h) => { const P = nkPal(b, ri), A = NK_KINDS[kind](h, P); nkDeco(h, A, b, ri, P); nkFlair(h, A, r, b + ri); };
 }
 Object.assign(MODELS, NK_MODELS);
+// each new animal's egg shows bits of that animal (horns, beaks, fins, wings, shells...) instead of the same little ears
+const NK_EGG_PARTS = {};
+(() => {
+  const HAND = { koala: 'roundEars feet', hippo: 'smallEars tusks feet', giraffe: 'antennae pointEars longLegs', zebra: 'pointEars mane thinTail', raccoon: 'pointEars bushyTail feet', skunk: 'smallEars bushyTail',
+    badger: 'smallEars claws feet', llama: 'longEars wool', meerkat: 'smallEars thinTail longLegs', anteater: 'bushyTail smallEars claws', lobster: 'claws antennae bugLegs', dragonfly: 'butterflyWings antennae',
+    duck: 'beak featherWings frogFeet', pelican: 'bigBeak featherWings longLegs', gecko: 'frogFeet thinTail', orca: 'fins fishTail flippers', hamster: 'roundEars puffTail', goat: 'curlyHorns pointEars feet',
+    puffin: 'bigBeak flippers', kiwi: 'beak feet', beaver: 'roundEars fishTail tusks', porcupine: 'spikes smallEars', warthog: 'tusks mane smallEars', ostrich: 'featherWings longLegs beak',
+    jellyfish: 'tentacles frill', mandrill: 'mane smallEars thinTail', chipmunk: 'roundEars bushyTail' };
+  const EAR = { point: 'pointEars', round: 'roundEars', long: 'longEars', big: 'pointEars', tuft: 'owlTufts', tiny: 'smallEars', side: 'smallEars', floppy: 'longEars' };
+  const HORN = { curl: 'curlyHorns', antler: 'antlers', nose: 'noseHorn', straight: 'triHorns', spiral: 'unicornHorn', lyre: 'curlyHorns', hook: 'curlyHorns', twin: 'dragonHorns', knob: 'antennae' };
+  const TAIL = t => t === 'bushy' ? 'bushyTail' : t === 'stub' || t === 'fluffy' ? 'puffTail' : t ? 'thinTail' : null;
+  const SEA = { fish: 'fins fishTail', shark: 'fins fishTail', tall: 'fins fishTail frill', eel: 'fins gills', ray: 'fins thinTail', puffer: 'spikes fins', squid: 'tentacles fins', shell: 'snailShell tentacles', shrimp: 'antennae claws bugLegs', blob: 'gills', sunfish: 'fins gills', whale: 'flippers fishTail' };
+  const BUG = { beetle: 'bugLegs antennae', lady: 'bugLegs antennae', hopper: 'bugLegs antennae longLegs', wasp: 'butterflyWings antennae spikes', worm: 'antennae bugLegs', milli: 'bugLegs antennae claws', centi: 'bugLegs claws antennae', cicada: 'butterflyWings antennae bugLegs', fly: 'butterflyWings antennae bugLegs', kat: 'antennae longLegs featherWings' };
+  for (let b = 0; b < NK_PAL.length; b++) for (let ri = 0; ri < 9; ri++) {
+    const kind = NK_KIND_NAMES[(ri * 3 + b) % 27], id = 'nk' + kind + b, o = [], add = p => { if (p && !o.includes(p) && o.length < 3) o.push(p); };
+    if (b < 3) { HAND[kind].split(' ').forEach(add); NK_EGG_PARTS[id] = o; continue; }
+    const [plan, g] = NK_SPECS[id];
+    if (plan === 'Q') { add(HORN[g.horn]); add(EAR[g.ear]); if (g.mane || g.mane2) add('mane'); if (g.wool) add('wool'); if (g.quills || g.spikes || g.crest) add('spikes'); if (g.hump) add('humps'); if (g.tusk) add('tusks'); if ((g.leg || 0) >= 18) add('longLegs'); add(TAIL(g.tail)); add('feet'); }
+    else if (plan === 'B') { add(g.beak === 'big' || g.beak === 'flat' || g.beak === 'wide' ? 'bigBeak' : 'beak'); if (g.crest === 'casque') add('noseHorn'); else if (g.crest) add('crest'); if (g.wattle) add('comb'); if (g.leg === 'long') add('longLegs'); add('featherWings'); }
+    else if (plan === 'S') { (SEA[g.shape] || 'fins fishTail').split(' ').forEach(add); if (g.sword) { o.pop(); add('narwhalHorn'); } if (g.spines) { o.pop(); add('spikes'); } if (g.whisk) { o.pop(); add('antennae'); } }
+    else if (plan === 'I') { (BUG[g.type] || 'bugLegs antennae').split(' ').forEach(add); if (g.horn) { o.pop(); add('noseHorn'); } if (g.snout) { o.pop(); add('tusks'); } }
+    else if (plan === 'R') { if (g.type === 'snake') { add('fangs'); add(g.rattle ? 'thinTail' : 'hood'); } else if (g.type === 'turtle') { add('turtleShell'); add('feet'); } else if (g.type === 'croc') { add('fangs'); add('spikes'); add('thinTail'); }
+      else { if (g.frill) add('frill'); if (g.horns) add('triHorns'); if (g.crest) add('crest'); if (g.spikes) add('spikes'); if (g.dewlap) add('comb'); add('frogFeet'); add('thinTail'); } }
+    else if (plan === 'U') { add(EAR[g.ear || 'round']); if (g.ruff) add('mane'); if (g.glide) add('batWings'); if (g.teeth) add('tusks'); if (g.legs === 'long') add('longLegs'); add(TAIL(g.tail)); add('feet'); }
+    NK_EGG_PARTS[id] = o;
+  }
+})();
+// new looks for the Elder Dragon guardian and the two Snow Battle boss dragons
+const NEW_DRAGONS = {
+  // Elder Dragon: an ancient black-bronze dragon with glowing lava cracks, big bat wings, swept-back horns and a spiked tail
+  'g-elderdragon': (h) => { const B = '#4A2420', D = '#2A1412', W = '#7A2A1E', L = '#FFB13B';
+    h.P([[-6, -6], [-26, -46], [-34, -34], [-44, -40], [-44, -24], [-54, -26], [-46, -8], [-14, 4]], W);
+    [[-26, -46, -14, 0], [-44, -40, -16, 0], [-54, -26, -14, 2]].forEach(([a, b, c, d]) => h.line([[a, b], [c, d]], D, 1.6));
+    h.Q(c => { c.moveTo(-20, 14); c.quadraticCurveTo(-44, 24, -50, 6); }, B, 7); h.P([[-50, 6], [-58, -4], [-54, 8], [-60, 14], [-48, 10]], D);
+    [[-16, 18], [10, 18]].forEach(([x, y]) => { h.L([[x, y], [x - 2, 38]], D, 7); h.P([[x - 7, 38], [x + 4, 38], [x + 6, 42], [x - 9, 42]], D); });
+    h.E(-4, 12, 24, 14, 0, B); h.F(0, 20, 16, 5, 0, '#8A4A2A');
+    for (let k = 0; k < 5; k++) h.P([[-20 + k * 8, 0], [-16 + k * 8, -10], [-12 + k * 8, 0]], D);
+    [[-14, 8], [-2, 14], [8, 6]].forEach(([x, y]) => h.line([[x, y], [x + 4, y + 3], [x + 2, y + 7]], L, 1.6));
+    [[-10, 20], [16, 18]].forEach(([x, y]) => { h.L([[x, y], [x + 1, 39]], B, 7); h.P([[x - 5, 39], [x + 6, 39], [x + 8, 42], [x - 6, 42]], B); [0, 3, 6].forEach(d => h.tri(x - 4 + d, 42, 2, 2.5, '#F4E8D0')); });
+    h.B(c => { c.moveTo(10, 4); c.quadraticCurveTo(14, -14, 24, -18); c.lineTo(32, -12); c.quadraticCurveTo(24, -2, 22, 10); }, B);
+    h.Q(c => { c.moveTo(22, -24); c.quadraticCurveTo(10, -32, 4, -42); }, '#E8D8B0', 3); h.Q(c => { c.moveTo(26, -25); c.quadraticCurveTo(20, -36, 18, -46); }, '#E8D8B0', 3);
+    h.B(c => { c.moveTo(18, -26); c.quadraticCurveTo(30, -30, 48, -20); c.lineTo(50, -14); c.lineTo(34, -12); c.lineTo(40, -8); c.lineTo(22, -10); c.quadraticCurveTo(16, -18, 18, -26); }, B);
+    [38, 43].forEach(x => h.tri(x, -14, 2.5, 3, '#F4E8D0'));
+    h.P([[20, -10], [18, -2], [24, -8]], D); h.P([[24, -10], [24, -1], [28, -9]], D);
+    h.F(29, -21, 4, 2.2, -.2, L); h.F(29.5, -21, 1, 2, 0, '#2A1412'); h.brow(24, -25, 34, -23);
+    h.F(49, -17, 1.5, 1, 0, L); h.PF([[52, -18], [58, -22], [56, -16]], 'rgba(255,140,40,.7)');
+  },
+  // Ice Dragon (Snow Battle boss): a flying pale-blue wyvern with frost wings, icicle spikes and a long whip tail
+  'sb-icedragon': (h) => { const B = '#BFE6FA', D = '#5AA8D8', W = 'rgba(200,236,255,.9)';
+    h.Q(c => { c.moveTo(-14, 8); c.quadraticCurveTo(-40, 20, -52, 4); c.quadraticCurveTo(-56, -6, -48, -10); }, B, 6); h.P([[-48, -10], [-56, -18], [-44, -16]], D);
+    h.P([[-2, -2], [-10, -42], [-18, -30], [-28, -38], [-32, -22], [-44, -24], [-30, -8], [-10, 4]], W);
+    [[-10, -42], [-28, -38], [-44, -24]].forEach(([a, b]) => h.line([[a, b], [-8, 0]], D, 1.4));
+    h.E(-2, 8, 18, 10, -.15, B); h.F(2, 13, 12, 4, -.15, '#F0FAFF');
+    for (let k = 0; k < 4; k++) h.P([[-14 + k * 7, -1], [-11 + k * 7, -10], [-8 + k * 7, -1]], '#FFFFFF');
+    [[-6, 16, -10, 30], [8, 14, 6, 30]].forEach(([x, y, x2, y2]) => { h.L([[x, y], [x2, y2]], D, 5); [-3, 0, 3].forEach(d => h.tri(x2 + d, y2 + 1, 2, 3, '#FFFFFF')); });
+    h.P([[4, -2], [8, -44], [22, -30], [34, -40], [32, -20], [16, 2]], W); [[8, -44], [34, -40]].forEach(([a, b]) => h.line([[a, b], [12, -2]], D, 1.4));
+    h.B(c => { c.moveTo(12, 2); c.quadraticCurveTo(18, -12, 26, -14); c.lineTo(30, -6); c.quadraticCurveTo(22, 0, 20, 10); }, B);
+    h.B(c => { c.moveTo(24, -20); c.quadraticCurveTo(38, -22, 48, -14); c.lineTo(46, -8); c.lineTo(28, -8); }, B);
+    h.P([[24, -20], [16, -30], [28, -22]], '#FFFFFF'); h.P([[28, -21], [26, -32], [32, -21]], '#FFFFFF');
+    h.F(33, -16, 3.5, 2, -.2, '#2A8AC8'); h.F(33.5, -16, .9, 1.8, 0, '#0E2A40');
+    [[50, -12], [55, -15], [53, -8]].forEach(([x, y], k) => h.F(x + k, y, 3 - k * .6, 2, 0, 'rgba(220,245,255,.85)'));
+  },
+  // Frost Elder Dragon (big Snow Battle boss): a huge navy-and-white dragon with a crystal crown, aurora mane and icy armour
+  'sb-frostelder': (h) => { const B = '#2A3E6A', D = '#1A2848', W = '#6A8AC8', I = '#BFEFFF';
+    h.P([[-8, -6], [-30, -48], [-36, -34], [-48, -42], [-48, -24], [-58, -24], [-46, -6], [-16, 4]], W);
+    [[-30, -48], [-48, -42], [-58, -24]].forEach(([a, b]) => h.line([[a, b], [-14, 0]], D, 1.6));
+    h.Q(c => { c.moveTo(-20, 14); c.quadraticCurveTo(-46, 26, -52, 8); }, B, 8); [[-44, 18], [-50, 10]].forEach(([x, y]) => h.P([[x - 3, y], [x, y - 8], [x + 3, y]], I));
+    [[-16, 18], [10, 18]].forEach(([x, y]) => h.L([[x, y], [x - 2, 38]], D, 7));
+    h.E(-4, 12, 25, 15, 0, B); h.F(0, 21, 16, 5, 0, '#E8F4FF');
+    for (let k = 0; k < 5; k++) h.P([[-22 + k * 8, -1], [-18 + k * 8, -13], [-14 + k * 8, -1]], I);
+    [[-10, 20], [16, 18]].forEach(([x, y]) => { h.L([[x, y], [x + 1, 39]], B, 7); [-3, 0, 3].forEach(d => h.tri(x + 1 + d, 41, 2, 2.5, '#FFFFFF')); });
+    h.B(c => { c.moveTo(10, 4); c.quadraticCurveTo(14, -14, 24, -18); c.lineTo(32, -12); c.quadraticCurveTo(24, -2, 22, 10); }, B);
+    ['#5AF0B0', '#8A7AFF', '#5AC8FF'].forEach((col, k) => h.Q(c => { c.moveTo(14 - k * 2, 2); c.quadraticCurveTo(8 - k * 3, -12, 16 - k * 2, -22); }, col, 2));
+    h.B(c => { c.moveTo(18, -26); c.quadraticCurveTo(32, -30, 48, -20); c.lineTo(48, -12); c.lineTo(24, -10); c.quadraticCurveTo(16, -18, 18, -26); }, B);
+    [[20, -28, 16, -42], [24, -29, 24, -46], [28, -28, 32, -42]].forEach(([x, y, x2, y2]) => h.P([[x - 2.5, y], [x2, y2], [x + 2.5, y]], I));
+    h.F(30, -21, 3.8, 2.2, -.2, '#5AF0FF'); h.F(30.5, -21, 1, 2, 0, '#0E2A40'); h.brow(25, -25, 35, -23); h.line([[36, -13], [46, -14]], '#FFFFFF', 1.5);
+    [[50, -16], [55, -18]].forEach(([x, y], k) => h.F(x, y, 3 - k, 2, 0, 'rgba(200,240,255,.8)'));
+  },
+};
+Object.assign(MODELS, NEW_DRAGONS); delete VAR['g-elderdragon']; delete VAR['sb-frostelder'];
 // the Royal Event animals
 // ---------- Royal Event animals ----------
 const ROYAL_MODELS = {
@@ -9009,6 +9089,7 @@ const EGG_RULES = [
 const eggPartCache = {};
 function eggParts(sid) {
   if (eggPartCache[sid]) return eggPartCache[sid];
+  if (NK_EGG_PARTS[sid]) { const o = NK_EGG_PARTS[sid].slice(), q = SPECIES[spIndex(sid)]; if (q && q.r === 'D') o.push('halo'); return (eggPartCache[sid] = o); }
   let names = sid; const sp = SPECIES[spIndex(sid)]; if (sp) names += ' ' + sp.name.toLowerCase();
   let b = sid; for (let n = 0; n < 4 && VAR[b]; n++) { b = VAR[b].base; names += ' ' + b; }
   const out = [];
