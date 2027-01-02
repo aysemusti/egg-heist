@@ -4020,7 +4020,7 @@ const worldClock = () => ((worldT() % (DAY + NIGHT)) + DAY + NIGHT) % (DAY + NIG
 const worldDay = () => Math.floor(worldT() / (DAY + NIGHT));
 const TAKEN_KEY = 'egg-heist-taken-v1';
 let partyDay = 0, takenSet = new Set(), myTaken = [], myDrops = [], dropSeq = 0, knownLoose = new Set(), loose = [];
-const GAME_VERSION = 226;   // raised with each update, so players in a party can tell if someone needs to refresh
+const GAME_VERSION = 227;   // raised with each update, so players in a party can tell if someone needs to refresh
 let myPeerId = '', hitSeq = 0, swingSeq = 0, myHit = null, seenHit = {}, seenSwing = {}, lastFriends = [], clockT = 0;
 const PLOT_W = HOME_W + 260;   // a whole home, plus a hedge between homes
 const friendPos = {};
@@ -8501,6 +8501,56 @@ for (let b = 0; b < NK_PAL.length; b++) for (let ri = 0; ri < 9; ri++) {
 Object.assign(MODELS, NK_MODELS);
 // each new animal's egg shows bits of that animal (horns, beaks, fins, wings, shells...) instead of the same little ears
 const NK_EGG_PARTS = {};
+// eggs that still had the plain 'little ears and feet' look now show bits of their own animal
+const EGG_FIX = {
+  'monkey': ['roundEars', 'thinTail', 'claws'],
+  'sloth': ['claws', 'mane'],
+  'mole': ['claws', 'tusks'],
+  'templemonkey': ['roundEars', 'thinTail', 'crown'],
+  'jestermonkey': ['roundEars', 'thinTail', 'antennae'],
+  'g-gorilla': ['mane', 'claws', 'smallEars'],
+  'shadowxeno': ['tentacles', 'spikes', 'antennae'],
+  'trilobite': ['bugLegs', 'antennae', 'plates'],
+  'glyptodon': ['turtleShell', 'spikes', 'thinTail'],
+  'ammonite': ['snailShell', 'tentacles'],
+  'sabertooth': ['fangs', 'pointEars', 'thinTail'],
+  'skeletalsabertooth': ['fangs', 'spikes', 'pointEars'],
+  'dunkleosteus': ['fins', 'fishTail', 'plates'],
+  'megalodon': ['fins', 'fishTail', 'fangs'],
+  'goldencoelacanth': ['fins', 'fishTail', 'crest'],
+  'g-scorpion': ['claws', 'thinTail', 'bugLegs'],
+  'g-alien': ['antennae', 'tentacles'],
+  'g-gingerbread': ['claws', 'feet', 'plates'],
+  'g-ghost': ['frill', 'tentacles'],
+  'g-snowman': ['noseHorn', 'feet'],
+  'walfer': ['pointEars', 'bushyTail', 'fangs'],
+  'g-tempestbull': ['triHorns', 'feet', 'thinTail'],
+  'cosmicmoose': ['antlers', 'longLegs'],
+  'nebulaplatypus': ['bigBeak', 'flippers', 'fishTail'],
+  'starlightarmadillo': ['plates', 'longEars', 'thinTail'],
+  'orbitlemur': ['pointEars', 'thinTail', 'claws'],
+  'aurorayak': ['triHorns', 'wool', 'feet'],
+  'meteorboar': ['tusks', 'pointEars', 'thinTail'],
+  'nebulamanta': ['fins', 'thinTail', 'gills'],
+  'quasarpangolin': ['plates', 'claws', 'thinTail'],
+  'lunarkangaroo': ['longEars', 'thinTail', 'longLegs'],
+  'stardustpiglet': ['pointEars', 'puffTail', 'feet'],
+  'galaxydodo': ['bigBeak', 'featherWings', 'feet'],
+  'voidhyena': ['roundEars', 'mane', 'fangs'],
+  'starlightalpaca': ['longEars', 'wool', 'longLegs'],
+  'galaxymantis': ['antennae', 'claws', 'bugLegs'],
+  'stormcheetah': ['smallEars', 'thinTail', 'longLegs'],
+  'auroraotter': ['roundEars', 'thinTail', 'flippers'],
+  'astralbison': ['triHorns', 'humps', 'mane'],
+  'orbitcapybara': ['smallEars', 'starPoints', 'feet'],
+  'moonredpanda': ['pointEars', 'bushyTail', 'feet'],
+  'royalcorgi': ['pointEars', 'puffTail', 'crown'],
+  'knighthorse': ['mane', 'longLegs', 'crest'],
+  'royalfalcon': ['beak', 'featherWings', 'crown'],
+  'royalelephant': ['tusks', 'longEars', 'crown'],
+  'royalpeacock': ['featherWings', 'crest', 'beak'],
+};
+
 (() => {
   const HAND = { koala: 'roundEars feet', hippo: 'smallEars tusks feet', giraffe: 'antennae pointEars longLegs', zebra: 'pointEars mane thinTail', raccoon: 'pointEars bushyTail feet', skunk: 'smallEars bushyTail',
     badger: 'smallEars claws feet', llama: 'longEars wool', meerkat: 'smallEars thinTail longLegs', anteater: 'bushyTail smallEars claws', lobster: 'claws antennae bugLegs', dragonfly: 'butterflyWings antennae',
@@ -9208,6 +9258,7 @@ const EGG_RULES = [
 const eggPartCache = {};
 function eggParts(sid) {
   if (eggPartCache[sid]) return eggPartCache[sid];
+  if (EGG_FIX[sid]) { const o = EGG_FIX[sid].slice(), q = SPECIES[spIndex(sid)]; if (q && q.r === 'D') o.push('halo'); return (eggPartCache[sid] = o); }
   if (NK_EGG_PARTS[sid]) { const o = NK_EGG_PARTS[sid].slice(), q = SPECIES[spIndex(sid)]; if (q && q.r === 'D') o.push('halo'); return (eggPartCache[sid] = o); }
   let names = sid; const sp = SPECIES[spIndex(sid)]; if (sp) names += ' ' + sp.name.toLowerCase();
   let b = sid; for (let n = 0; n < 4 && VAR[b]; n++) { b = VAR[b].base; names += ' ' + b; }
